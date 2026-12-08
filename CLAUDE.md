@@ -28,5 +28,7 @@ Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do 
 
 - Agendamento no Telegram (opcional, ainda não ligado no servidor até o dono rodar os SQLs): tabela `telegram_agenda` + bucket privado `agendadas`, função `telegram-agenda` (cron */10), botão em Criar arte. Não há publicação automática no Instagram/Facebook (exige revisão da Meta).
 
+- Aba **📎 Arte pronta**: imagens feitas fora do app vão direto para publicar (postar, baixar, Telegram, agendar), sem alterar o desenho; só ganham a faixa "Feito com Anuncia Aí" (QR) embaixo e legenda com contatos e links.
+
 ## Projeto irmão
 `age-alfa-painel` (painel de serviços da AGE) tem o seu próprio `CLAUDE.md`.

@@ -3,7 +3,7 @@
   "use strict";
   var A = window.AN, R = window.AN_ARTES, esc = A.esc, $ = A.$, $$ = A.$$;
   var app = $("#app"), sb = null, E = null, PLANOS = [], logoImg = null, logoDe = null;
-  var ABAS = [["criar", "🎨 Criar arte"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
+  var ABAS = [["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
   // código de indicação que veio no link (?ind=XXXXXX): fica guardado até a empresa ser criada
   var IND_CHAVE = "anuncia_indicacao";
   (function () { var c = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12); if (c) try { localStorage.setItem(IND_CHAVE, c); } catch (e) { /* sem armazenamento */ } })();
@@ -167,7 +167,7 @@
     $("#abas").innerHTML = ABAS.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
     faixa();
     var c = $("#conteudo");
-    ({ criar: verCriar, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, sugestoes: verSugestoes, mais: verMais })[aba](c);
+    ({ criar: verCriar, pronta: verPronta, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, sugestoes: verSugestoes, mais: verMais })[aba](c);
   }
 
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
@@ -700,6 +700,113 @@
       return navigator.share({ files: [new File([bl], "parceiro-" + x.slug + ".jpg", { type: bl.type || "image/jpeg" })], text: txt });
     }) : navigator.share({ title: x.nome, text: txt });
     pr.catch(function () { /* fechou o compartilhar: o texto já foi copiado */ }).then(function () { A.ocupado(b, false); });
+  }
+
+
+  // ---------- 📎 Arte pronta: escolhe imagens que já existem e vai direto para publicar ----------
+  var PRONTA = { itens: [], txt: "", leg: "", editada: false };
+  function verPronta(c) {
+    if (codigoInd === null) q(sb.rpc("meu_codigo_indicacao")).then(function (cod) { codigoInd = cod || ""; redesenharProntas(); }).catch(function () { codigoInd = ""; });
+    c.innerHTML = '<div class="cartao"><h3>📎 Arte pronta</h3><p class="mudo peq">Escolha as imagens que você já fez (do celular ou do computador). Elas vão direto para a publicação, <b>sem mudar o desenho</b>: só entra uma faixa fina “Feito com Anuncia Aí”, com QR code, embaixo.</p>' +
+      '<label class="botao prim" style="cursor:pointer">📎 Escolher imagens<input type="file" id="pr-arq" accept="image/*" multiple class="oculto"></label>' +
+      '<label for="pr-txt" style="margin-top:12px">Texto do post (opcional)</label><textarea id="pr-txt" rows="3" maxlength="600" placeholder="Ex.: Porteiro eletrônico com câmera e portão com sensor anti-esmagamento. Orçamento sem compromisso!"></textarea>' +
+      '<label for="pr-leg">Legenda final (contatos, links e hashtags entram sozinhos)</label><textarea id="pr-leg" rows="8"></textarea>' +
+      '<div class="acoes"><button id="pr-copiar">📋 Copiar legenda</button><button class="texto peq" id="pr-regera">↻ Gerar a legenda de novo</button></div></div>' +
+      '<div id="pr-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px"></div>';
+    $("#pr-txt", c).value = PRONTA.txt;
+    var atualizaLeg = function (forca) {
+      if (PRONTA.editada && !forca) return;
+      if (forca) PRONTA.editada = false;
+      $("#pr-leg", c).value = PRONTA.leg = R.legendaPronta($("#pr-txt", c).value, E, linksDaArte());
+    };
+    if (PRONTA.editada) $("#pr-leg", c).value = PRONTA.leg; else atualizaLeg(true);
+    $("#pr-txt", c).oninput = function () { PRONTA.txt = this.value; atualizaLeg(false); };
+    $("#pr-leg", c).oninput = function () { PRONTA.editada = true; PRONTA.leg = this.value; };
+    $("#pr-regera", c).onclick = function () { atualizaLeg(true); };
+    $("#pr-copiar", c).onclick = function () { A.copiar($("#pr-leg", c).value, "Legenda copiada."); };
+    $("#pr-arq", c).onchange = function () {
+      var fs = Array.prototype.slice.call(this.files || [], 0, 10); this.value = "";
+      var feitos = 0;
+      fs.forEach(function (f) {
+        var im = new Image(), u = URL.createObjectURL(f);
+        im.onload = function () { URL.revokeObjectURL(u); PRONTA.itens.push({ id: Date.now() + Math.random(), nome: f.name, img: im }); if (++feitos === fs.length) montarProntas(c); };
+        im.onerror = function () { URL.revokeObjectURL(u); A.avisar("Não consegui abrir “" + f.name + "”. Use imagens JPG, PNG ou WEBP.", "erro"); if (++feitos === fs.length) montarProntas(c); };
+        im.src = u;
+      });
+    };
+    montarProntas(c);
+  }
+  function redesenharProntas() {
+    var cvs = $$("canvas.pr-cv"); if (!cvs.length) return;
+    cvs.forEach(function (cv) { var it = PRONTA.itens.filter(function (x) { return String(x.id) === cv.dataset.id; })[0]; if (it) R.desenharPronta(cv, it.img, codigoInd); });
+  }
+  function montarProntas(c) {
+    var lista = $("#pr-lista", c); if (!lista) return;
+    if (!PRONTA.itens.length) { lista.innerHTML = '<div class="aviso peq" style="grid-column:1/-1">Nenhuma imagem escolhida ainda.</div>'; return; }
+    lista.innerHTML = PRONTA.itens.map(function (it) {
+      return '<div class="cartao" style="padding:10px" data-card="' + it.id + '"><canvas class="pr-cv" data-id="' + it.id + '" style="width:100%;height:auto;border-radius:10px;display:block" aria-label="Prévia"></canvas>' +
+        '<div class="acoes" style="margin-top:8px">' + (podeCompartilhar() ? '<button class="prim" data-pr="postar">📤 Postar</button>' : "") +
+        '<button data-pr="baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar</button>' +
+        '<button data-pr="tg" class="oculto">📢 Publicar no Telegram</button><button data-pr="agd" class="oculto">🗓 Agendar no Telegram</button>' +
+        '<button class="perigo peq" data-pr="rm" aria-label="Tirar esta imagem">✕ Tirar</button></div><div data-pr-box class="oculto"></div></div>';
+    }).join("");
+    R.garantirQr().catch(function () {}).then(redesenharProntas);
+    redesenharProntas();
+    var blobPronta = function (it) {
+      return R.garantirQr().catch(function () {}).then(function () {
+        var cv = lista.querySelector('canvas[data-id="' + it.id + '"]'); R.desenharPronta(cv, it.img, codigoInd);
+        return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); });
+      });
+    };
+    var itemDe = function (el) { var card = el.closest("[data-card]"); return PRONTA.itens.filter(function (x) { return String(x.id) === card.dataset.card; })[0]; };
+    var legenda = function () { return $("#pr-leg", c).value; };
+    $$("[data-pr]", lista).forEach(function (b) {
+      var it = itemDe(b), acao = b.dataset.pr;
+      if (acao === "rm") b.onclick = function () { PRONTA.itens = PRONTA.itens.filter(function (x) { return x !== it; }); montarProntas(c); };
+      if (acao === "baixar") b.onclick = function () { blobPronta(it).then(function (bl) { A.baixar(bl, "arte-pronta-" + Date.now() + ".jpg"); A.copiar(legenda(), "Imagem baixada e legenda copiada."); }); };
+      if (acao === "postar") b.onclick = function () {
+        var t = legenda();
+        A.copiar(t, "Legenda copiada").then(function () { return blobPronta(it); }).then(function (bl) {
+          return navigator.share({ files: [new File([bl], "arte-pronta-" + Date.now() + ".jpg", { type: "image/jpeg" })], text: t });
+        }).catch(function (e) { if (e && e.name !== "AbortError") A.avisar("Não foi possível abrir o compartilhamento. Use ⬇ Baixar.", "erro"); });
+      };
+    });
+    statusTelegram().then(function (st) {
+      if (!st.configurado) return;
+      $$("[data-pr=tg],[data-pr=agd]", lista).forEach(function (b) {
+        b.classList.remove("oculto");
+        var it = itemDe(b), card = b.closest("[data-card]"), box = card.querySelector("[data-pr-box]");
+        if (b.dataset.pr === "tg") {
+          b.textContent = "📢 Publicar no Telegram";
+          b.onclick = function () {
+            if (!window.confirm("Publicar esta imagem e a legenda no Telegram " + st.canal + "?")) return;
+            A.ocupado(b, true, "Publicando...");
+            blobPronta(it).then(function (bl) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.readAsDataURL(bl); }); })
+              .then(function (url) { return A.funcao(sb, "telegram", { acao: "publicar", foto: url, legenda: legenda() }); })
+              .then(function (r) { if (!r || r.ok !== true) throw new Error(ERRO_FUNCAO_TG); A.ocupado(b, false); A.avisar("Publicado no Telegram ✅", "ok"); })
+              .catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
+          };
+        } else {
+          b.onclick = function () {
+            var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+            box.classList.remove("oculto");
+            box.innerHTML = '<div class="aviso peq"><label>Publicar em ' + esc(st.canal) + ' no dia e hora:</label><input type="datetime-local" data-quando value="' + dataLocal(d) + '">' +
+              '<div class="acoes"><button class="prim" data-ok>✅ Agendar</button><button data-x>Cancelar</button></div></div>';
+            box.querySelector("[data-x]").onclick = function () { box.classList.add("oculto"); };
+            box.querySelector("[data-ok]").onclick = function () {
+              var ok = this, quando = new Date(box.querySelector("[data-quando]").value);
+              if (isNaN(quando) || quando.getTime() < Date.now() + 5 * 60000) { A.avisar("Escolha um horário daqui a pelo menos 5 minutos.", "erro"); return; }
+              A.ocupado(ok, true, "Agendando...");
+              var cam = E.id + "/" + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)) + ".jpg", enviou = false;
+              blobPronta(it).then(function (bl) { return q(sb.storage.from("agendadas").upload(cam, bl, { contentType: "image/jpeg", upsert: false })); })
+                .then(function () { enviou = true; return q(sb.from("telegram_agenda").insert({ empresa_id: E.id, publicar_em: quando.toISOString(), legenda: legenda(), imagem: cam })); })
+                .then(function () { A.ocupado(ok, false); box.classList.add("oculto"); A.avisar("🗓 Agendado para " + quando.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), "ok"); })
+                .catch(function (e) { if (enviou) sb.storage.from("agendadas").remove([cam]).catch(function () {}); A.ocupado(ok, false); A.avisar(erroAgenda(e), "erro"); });
+            };
+          };
+        }
+      });
+    });
   }
 
   // ---------- Telegram: agendamento ----------

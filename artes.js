@@ -355,5 +355,34 @@
     return t + "\n\n" + (e.nome ? e.nome + "\n" : "") + (contato ? contato + "\n" : "") + (ls ? "\n" + ls + "\n" : "") + "\n" + tags;
   }
 
-  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr };
+
+  // ---------- arte pronta (feita fora do app): a imagem NÃO é alterada; só ganha a faixa "Feito com Anuncia Aí" embaixo ----------
+  // im: imagem já carregada. Escala para no máximo 1080 de largura e 1920 de altura; a faixa fica abaixo (não cobre nada).
+  function desenharPronta(cv, im, codigo) {
+    var k = Math.min(1, 1080 / im.width, 1920 / im.height), W = Math.round(im.width * k), H = Math.round(im.height * k);
+    var bh = Math.max(84, Math.round(W * 0.1)), s = bh / 76;
+    cv.width = W; cv.height = H + bh;
+    var cx = cv.getContext("2d");
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H + bh);
+    cx.imageSmoothingQuality = "high"; cx.drawImage(im, 0, 0, W, H);
+    var mk = marcaLink(codigo), qm = qrMatriz(mk.url), tx = Math.round(18 * s), qs = bh - Math.round(16 * s);
+    cx.fillStyle = "#f4f1fb"; cx.fillRect(0, H, W, bh);
+    if (qm) { var mm = qs / (qm.length + 2), qx = Math.round(14 * s), qy = H + Math.round((bh - qs) / 2); cx.fillStyle = "#fff"; cx.fillRect(qx, qy, qs, qs); cx.fillStyle = "#4c1d95";
+      for (var r = 0; r < qm.length; r++) for (var c2 = 0; c2 < qm.length; c2++) if (qm[r][c2]) cx.fillRect(qx + (c2 + 1) * mm, qy + (r + 1) * mm, Math.ceil(mm), Math.ceil(mm));
+      tx = qx + qs + Math.round(18 * s); }
+    cx.textAlign = "left"; cx.textBaseline = "alphabetic";
+    cx.fillStyle = "#4c1d95"; cx.font = "900 " + Math.round(30 * s * 0.9) + "px system-ui, Arial"; cx.fillText("Feito com Anuncia Aí", tx, H + Math.round(bh * 0.44), W - tx - 10);
+    cx.fillStyle = "#7c3aed"; cx.font = "600 " + Math.round(22 * s * 0.9) + "px system-ui, Arial"; cx.fillText("Crie a sua arte grátis: " + mk.curto, tx, H + Math.round(bh * 0.76), W - tx - 10);
+    return cv;
+  }
+  // legenda de uma arte pronta: o texto que a pessoa escreveu + contatos + links (cliente e Anuncia Aí) + hashtags do ramo
+  function legendaPronta(texto, e, links) {
+    e = e || {}; links = links || {};
+    var tags = tagsRamo(e.ramo) + (e.cidade ? " #" + String(e.cidade).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]/g, "").toLowerCase() : "");
+    var contato = [e.whatsapp ? "📲 WhatsApp: " + e.whatsapp : "", e.instagram ? "📷 " + (e.instagram.charAt(0) === "@" ? e.instagram : "@" + e.instagram) : "", e.cidade ? "📍 " + e.cidade : ""].filter(Boolean).join("\n");
+    var ls = [links.cliente ? "🔗 " + (e.nome || "Saiba mais") + ": " + links.cliente : "", links.anuncia ? "✨ Feito com Anuncia Aí (crie a sua arte grátis): " + links.anuncia : ""].filter(Boolean).join("\n");
+    return (String(texto || "").trim() ? String(texto).trim() + "\n\n" : "") + (e.nome ? e.nome + "\n" : "") + (contato ? contato + "\n" : "") + (ls ? "\n" + ls + "\n" : "") + "\n" + tags;
+  }
+
+  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta };
 })();
