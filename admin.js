@@ -65,6 +65,11 @@
     document.title = (novas ? "(" + novas + ") " : "") + "Anuncia Aí — Painel";
     ({ empresas: verEmpresas, pagamentos: verPagamentos, indicacoes: verIndicacoes, avisos: verAvisos, sugestoes: verSugestoes, interessados: verInteressados, planos: verPlanos })[aba]($("#conteudo"));
   }
+  // cortesia: empresa ativa que nunca teve pagamento aprovado e aplicado (liberada à mão). Não conta como pagante nem na receita.
+  function cortesia(e) {
+    if (e.status !== "ativa") return false;
+    return !S.pag.some(function (p) { return p.empresa_id === e.id && p.status === "approved" && p.aplicado && !p.estornado_em; });
+  }
   function nomePlano(id) { var p = S.planos.filter(function (x) { return x.id === id; })[0]; return p ? p.nome : id || "—"; }
   function selo(e) {
     var s = A.situacao(e);
@@ -72,6 +77,7 @@
     if (s.bloqueada) return '<span class="selo critico">bloqueada</span>';
     if (s.teste) return '<span class="selo atencao">teste · ' + s.dias + "d</span>";
     if (s.dias <= 5 && !s.cartao) return '<span class="selo atencao">vence em ' + s.dias + "d</span>";
+    if (cortesia(e)) return '<span class="selo">ativa · cortesia</span>';
     return '<span class="selo bom">ativa' + (s.cartao ? " · cartão" : "") + "</span>";
   }
   function msgCobranca(e) {
@@ -81,13 +87,14 @@
   }
 
   function verEmpresas(c) {
-    var agora = Date.now(), ativos = S.emp.filter(function (e) { return A.situacao(e).liberado && e.status === "ativa"; });
+    var agora = Date.now(), ativas = S.emp.filter(function (e) { return A.situacao(e).liberado && e.status === "ativa"; });
+    var ativos = ativas.filter(function (e) { return !cortesia(e); }), cortesias = ativas.length - ativos.length;
     var receita = ativos.reduce(function (t, e) { var p = S.planos.filter(function (x) { return x.id === e.plano; })[0]; return t + (p ? p.preco / p.meses : 0); }, 0);
     var mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0);
     var recebido = S.pag.filter(function (p) { return p.status === "approved" && new Date(p.pago_em || p.criado_em) >= mes; }).reduce(function (t, p) { return t + Number(p.valor || 0); }, 0);
     var vencendo = S.emp.filter(function (e) { var s = A.situacao(e); return s.liberado && s.dias <= 5; });
     c.innerHTML = '<div class="grade">' +
-      lad("Empresas", S.emp.length, "cadastradas") + lad("Pagantes", ativos.length, "ativas") + lad("Em teste", S.emp.filter(function (e) { return A.situacao(e).liberado && e.status === "teste"; }).length, "grátis") +
+      lad("Empresas", S.emp.length, "cadastradas") + lad("Pagantes", ativos.length, "ativas") + (cortesias ? lad("Cortesia", cortesias, "sem cobrança") : "") + lad("Em teste", S.emp.filter(function (e) { return A.situacao(e).liberado && e.status === "teste"; }).length, "grátis") +
       lad("Bloqueadas", S.emp.filter(function (e) { return A.situacao(e).bloqueada; }).length, "sem pagar") + lad("Receita/mês", A.dinheiro(receita), "estimada") + lad("Recebido", A.dinheiro(recebido), "neste mês") + "</div>" +
       (vencendo.length ? '<div class="aviso">⏰ <b>' + vencendo.length + "</b> empresa(s) vencem nos próximos 5 dias. Os avisos automáticos saem por e-mail/WhatsApp; use 📲 para mandar um lembrete seu.</div>" : "") +
       '<div class="cartao"><div class="linha" style="margin-bottom:8px"><select id="fe-f" style="width:auto"><option value="todas">Todas</option><option value="vencendo">Vencem em até 5 dias</option>' +
