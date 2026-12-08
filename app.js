@@ -826,9 +826,9 @@
   function dataLocal(d) { function p(n) { return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function erroAgenda(e) {
     var m = A.msgErro(e);
-    if (/telegram_agenda|agendadas|schema cache|relation|bucket/i.test(m)) return "O agendamento ainda não foi ativado no servidor (falta rodar o supabase/agenda-telegram.sql).";
-    if (/row-level security|violates/i.test(m)) return "Não foi possível agendar: confira se há menos de 30 agendadas e se a assinatura está em dia.";
-    return m;
+    if (/row-level security/i.test(m)) return "O servidor recusou o agendamento (permissão). Confira se há menos de 30 agendadas, se a assinatura está em dia e se o supabase/agenda-telegram.sql foi rodado por inteiro. Detalhe: " + m;
+    if (/does not exist|schema cache|bucket not found|Could not find/i.test(m)) return "O agendamento ainda não foi ativado no servidor (falta rodar o supabase/agenda-telegram.sql). Detalhe: " + m;
+    return "Não foi possível agendar. Detalhe: " + m;
   }
   var STATUS_AGD = { pendente: "⏳ Aguardando", enviando: "📤 Enviando", enviada: "✅ Publicada", erro: "⚠ Não saiu" };
   function verAgenda(el) {
