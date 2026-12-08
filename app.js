@@ -298,14 +298,23 @@
     return cv.toDataURL("image/jpeg", 0.82);
   }
 
+  // links que vão na legenda (clicáveis no WhatsApp, Facebook, Telegram...): o do cliente e o do Anuncia Aí (com o código de indicação)
+  var codigoInd = null;
+  function linksDaArte() {
+    var cliente = E.vitrine && E.slug ? window.AN_PUB.urlVitrine(E.slug) : (E.site ? (/^https?:\/\//i.test(E.site) ? E.site : "https://" + E.site) : "");
+    return { cliente: cliente, anuncia: R.marcaLink(codigoInd).url };
+  }
+  function desenharAgora(cv) { R.desenhar(cv, { modelo: arte.modelo, formato: arte.formato, campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd }); }
+  // antes de baixar, compartilhar ou publicar: garante o QR da faixa "Feito com Anuncia Aí" na imagem
+  function arteProntaParaSalvar() { return R.garantirQr().catch(function () {}).then(function () { var cv = $("#cv-arte"); if (cv) desenharAgora(cv); return cv; }); }
   var temporizador = null;
   function redesenhar() {
     clearTimeout(temporizador);
     temporizador = setTimeout(function () {
       var cv = $("#cv-arte");
       if (!cv) return;
-      R.desenhar(cv, { modelo: arte.modelo, formato: arte.formato, campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg });
-      if (!arte.legendaEditada && $("#ar-leg")) $("#ar-leg").value = arte.legenda = R.legenda(arte.modelo, arte.campos, E);
+      desenharAgora(cv);
+      if (!arte.legendaEditada && $("#ar-leg")) $("#ar-leg").value = arte.legenda = R.legenda(arte.modelo, arte.campos, E, linksDaArte());
       salvarRasc();
     }, 120);
   }
@@ -341,7 +350,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px"><canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button></div><div id="ar-agd-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -383,7 +392,7 @@
     });
     $("#ar-leg", c).oninput = function () { arte.legendaEditada = true; arte.legenda = this.value; salvarRasc(); };
     $("#ar-regera", c).onclick = function () { arte.legendaEditada = false; redesenhar(); };
-    function blob() { return new Promise(function (ok) { $("#cv-arte").toBlob(ok, "image/jpeg", 0.92); }); }
+    function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
     function nome() { return "anuncia-ai-" + arte.modelo + "-" + Date.now() + ".jpg"; }
     $("#ar-baixar", c).onclick = function () { blob().then(function (b) { A.baixar(b, nome()); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); }); };
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
@@ -407,7 +416,7 @@
       b.onclick = function () {
         if (!window.confirm("Publicar esta arte e a legenda no Telegram " + st.canal + "?")) return;
         A.ocupado(b, true, "Publicando...");
-        A.funcao(sb, "telegram", { acao: "publicar", foto: $("#cv-arte").toDataURL("image/jpeg", 0.9), legenda: $("#ar-leg").value }).then(function (r) {
+        arteProntaParaSalvar().then(function (cv) { return A.funcao(sb, "telegram", { acao: "publicar", foto: cv.toDataURL("image/jpeg", 0.9), legenda: $("#ar-leg").value }); }).then(function (r) {
           if (!r || r.ok !== true) throw new Error(ERRO_FUNCAO_TG);
           A.ocupado(b, false); A.avisar("Publicado no Telegram ✅", "ok");
           // botão fica na tela para conferir o post (canal privado não tem link: abre o canal)
@@ -417,12 +426,42 @@
         }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
       };
     });
+    statusTelegram().then(function (st) {
+      var bt = $("#ar-agd", c), box = $("#ar-agd-box", c); if (!bt || !st.configurado) return;
+      bt.classList.remove("oculto");
+      bt.onclick = function () {
+        var d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0);
+        box.classList.remove("oculto");
+        box.innerHTML = '<div class="aviso peq"><label for="agd-quando">Publicar em ' + esc(st.canal) + ' no dia e hora:</label><input id="agd-quando" type="datetime-local" value="' + dataLocal(d) + '">' +
+          '<p class="mudo peq" style="margin:6px 0">A arte e a legenda ficam guardadas e o servidor publica sozinho, mesmo com o app e o computador fechados (confere a cada 10 minutos, então pode sair até 10 minutos depois).</p>' +
+          '<div class="acoes"><button class="prim" id="agd-ok">✅ Agendar</button><button id="agd-x">Cancelar</button></div></div>';
+        $("#agd-x", box).onclick = function () { box.classList.add("oculto"); };
+        $("#agd-ok", box).onclick = function () {
+          var quando = new Date($("#agd-quando", box).value), ok = this;
+          if (isNaN(quando) || quando.getTime() < Date.now() + 5 * 60000) { A.avisar("Escolha um horário daqui a pelo menos 5 minutos.", "erro"); return; }
+          A.ocupado(ok, true, "Agendando...");
+          var cam = E.id + "/" + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)) + ".jpg", enviou = false;
+          blob().then(function (bl) { return q(sb.storage.from("agendadas").upload(cam, bl, { contentType: "image/jpeg", upsert: false })); })
+            .then(function () { enviou = true; return q(sb.from("telegram_agenda").insert({ empresa_id: E.id, publicar_em: quando.toISOString(), legenda: $("#ar-leg").value, imagem: cam })); })
+            .then(function () {
+              A.ocupado(ok, false); box.classList.add("oculto");
+              A.avisar("🗓 Agendado para " + quando.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), "ok");
+            }).catch(function (e) {
+              if (enviou) sb.storage.from("agendadas").remove([cam]).catch(function () {});
+              A.ocupado(ok, false); A.avisar(erroAgenda(e), "erro");
+            });
+        };
+      };
+    });
     if ($("#ar-postar", c)) $("#ar-postar", c).onclick = function () {
       var t = $("#ar-leg").value;
       A.copiar(t, "Legenda copiada").then(blob).then(function (b) {
         return navigator.share({ files: [new File([b], nome(), { type: "image/jpeg" })], text: t });
       }).catch(function (e) { if (!e || e.name !== "AbortError") A.avisar("Não abriu o compartilhar. Use ⬇ Baixar imagem.", "erro"); });
     };
+    // carrega o QR da faixa e o código de indicação; ao chegar, redesenha (a arte sempre sai com a faixa)
+    R.garantirQr().then(redesenhar).catch(function () {});
+    if (codigoInd === null) q(sb.rpc("meu_codigo_indicacao")).then(function (cod) { codigoInd = cod || ""; redesenhar(); }).catch(function () { codigoInd = ""; });
     redesenhar();
   }
   function podeCompartilhar() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch (e) { return false; } }
@@ -663,6 +702,36 @@
     pr.catch(function () { /* fechou o compartilhar: o texto já foi copiado */ }).then(function () { A.ocupado(b, false); });
   }
 
+  // ---------- Telegram: agendamento ----------
+  function dataLocal(d) { function p(n) { return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
+  function erroAgenda(e) {
+    var m = A.msgErro(e);
+    if (/telegram_agenda|agendadas|schema cache|relation|bucket/i.test(m)) return "O agendamento ainda não foi ativado no servidor (falta rodar o supabase/agenda-telegram.sql).";
+    if (/row-level security|violates/i.test(m)) return "Não foi possível agendar: confira se há menos de 30 agendadas e se a assinatura está em dia.";
+    return m;
+  }
+  var STATUS_AGD = { pendente: "⏳ Aguardando", enviando: "📤 Enviando", enviada: "✅ Publicada", erro: "⚠ Não saiu" };
+  function verAgenda(el) {
+    if (!el) return;
+    q(sb.from("telegram_agenda").select("id,publicar_em,legenda,imagem,status,erro").eq("empresa_id", E.id).order("publicar_em", { ascending: false }).limit(20)).then(function (l) {
+      if (!l || !l.length) { el.innerHTML = '<h3 style="margin-top:16px">🗓 Publicações agendadas</h3><p class="mudo peq">Nenhuma. Em Criar arte, use o botão “Agendar no Telegram”.</p>'; return; }
+      el.innerHTML = '<h3 style="margin-top:16px">🗓 Publicações agendadas</h3>' + l.map(function (x) {
+        return '<div class="aviso peq' + (x.status === "erro" ? " erro" : x.status === "enviada" ? " ok" : "") + '" style="margin:6px 0"><b>' + (STATUS_AGD[x.status] || esc(x.status)) + "</b> · " +
+          new Date(x.publicar_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) +
+          "<br>" + esc(String(x.legenda || "").split("\n")[0].slice(0, 80)) + (x.erro ? "<br>" + esc(x.erro) : "") +
+          (x.status !== "enviando" ? ' <button class="texto" data-agd-del="' + esc(x.id) + '" data-img="' + esc(x.imagem) + '">' + (x.status === "pendente" ? "Cancelar" : "Remover") + "</button>" : "") + "</div>";
+      }).join("");
+      Array.prototype.forEach.call(el.querySelectorAll("[data-agd-del]"), function (b) {
+        b.onclick = function () {
+          q(sb.from("telegram_agenda").delete().eq("id", b.dataset.agdDel)).then(function () {
+            sb.storage.from("agendadas").remove([b.dataset.img]).catch(function () {});
+            verAgenda(el);
+          }).catch(function (e) { A.avisar(erroAgenda(e), "erro"); });
+        };
+      });
+    }).catch(function () { el.innerHTML = ""; });
+  }
+
   // ---------- Telegram: o robô da empresa publica a arte no canal dela ----------
   var TG = null; // { configurado, canal }
   // resposta sem "ok": a função "telegram" do servidor não é a do Anuncia Aí (ex.: ficou o código de exemplo do Supabase)
@@ -704,6 +773,7 @@
           A.ocupado(b, false); msg("✅ Tudo certo: o robô <b>" + esc(r.robo) + "</b> pode publicar em <b>" + esc(r.canal) + "</b>.", "ok");
         }).catch(function (e) { A.ocupado(b, false); msg(esc(A.msgErro(e)), "erro"); });
       };
+      if (st.configurado) { var ag = document.createElement("div"); el.appendChild(ag); verAgenda(ag); }
       if ($("#tg-remover", el)) $("#tg-remover", el).onclick = function () {
         if (!window.confirm("Desligar o Telegram? O código do robô será apagado do servidor.")) return;
         q(sb.rpc("remover_telegram")).then(function () { TG = { configurado: false }; verTelegram(el); }).catch(function (e) { msg(esc(A.msgErro(e)), "erro"); });

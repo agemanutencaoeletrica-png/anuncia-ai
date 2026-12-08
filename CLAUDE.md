@@ -26,5 +26,7 @@ Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do 
 - Ligar "Confirm email" no Supabase depois do Brevo (evita testes grátis em excesso).
 - `SUPORTE_EMAIL` no `config.js` está vazio.
 
+- Agendamento no Telegram (opcional, ainda não ligado no servidor até o dono rodar os SQLs): tabela `telegram_agenda` + bucket privado `agendadas`, função `telegram-agenda` (cron */10), botão em Criar arte. Não há publicação automática no Instagram/Facebook (exige revisão da Meta).
+
 ## Projeto irmão
 `age-alfa-painel` (painel de serviços da AGE) tem o seu próprio `CLAUDE.md`.
