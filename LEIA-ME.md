@@ -63,8 +63,11 @@ Crie 4 funções (**Deploy a new function → Via Editor**), colando o arquivo `
 | `mp-webhook` | `supabase/functions/mp-webhook/index.ts` | **desligado** (quem chama é o Mercado Pago) |
 | `cobranca-diaria` | `supabase/functions/cobranca-diaria/index.ts` | **desligado** (protegida pelo CRON_SECRET) |
 | `telegram` | `supabase/functions/telegram/index.ts` | **desligado** (a função confere o login) |
+| `telegram-agenda` | `supabase/functions/telegram-agenda/index.ts` | **desligado** (protegida pelo CRON_SECRET) |
 
 **Publicar no Telegram:** em instalação que já existia, rode uma vez o `supabase/telegram.sql` e crie a função `telegram`.
+
+**Agendar publicações no Telegram:** rode `supabase/agenda-telegram.sql`, crie a função `telegram-agenda` (Verify JWT desligado) e depois rode `supabase/agendar-telegram.sql` (troque SEU-PROJETO e SEU-SEGREDO = CRON_SECRET). O cron confere a fila a cada 10 minutos; em Criar arte aparece o botão “🗓 Agendar no Telegram”.
 
 **🤝 Comunidade (vitrine, guia e rede):** em instalação que já existia, rode uma vez o `supabase/comunidade.sql`. Cada empresa escolhe em “🤝 Comunidade” se aparece no Guia (`guia.html`); a página pública dela é `vitrine.html?e=endereco`. O público só vê nome, ramo, cidade, bairro, descrição, contatos, logo, as artes que a empresa pôs na vitrine e o ponto no mapa (exato só se ela escolher; senão, arredondado a uns 1 km) — nunca e-mail ou dados da assinatura — e só enquanto a assinatura estiver em dia.
 
