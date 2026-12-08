@@ -298,14 +298,23 @@
     return cv.toDataURL("image/jpeg", 0.82);
   }
 
+  // links que vão na legenda (clicáveis no WhatsApp, Facebook, Telegram...): o do cliente e o do Anuncia Aí (com o código de indicação)
+  var codigoInd = null;
+  function linksDaArte() {
+    var cliente = E.vitrine && E.slug ? window.AN_PUB.urlVitrine(E.slug) : (E.site ? (/^https?:\/\//i.test(E.site) ? E.site : "https://" + E.site) : "");
+    return { cliente: cliente, anuncia: R.marcaLink(codigoInd).url };
+  }
+  function desenharAgora(cv) { R.desenhar(cv, { modelo: arte.modelo, formato: arte.formato, campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd }); }
+  // antes de baixar, compartilhar ou publicar: garante o QR da faixa "Feito com Anuncia Aí" na imagem
+  function arteProntaParaSalvar() { return R.garantirQr().catch(function () {}).then(function () { var cv = $("#cv-arte"); if (cv) desenharAgora(cv); return cv; }); }
   var temporizador = null;
   function redesenhar() {
     clearTimeout(temporizador);
     temporizador = setTimeout(function () {
       var cv = $("#cv-arte");
       if (!cv) return;
-      R.desenhar(cv, { modelo: arte.modelo, formato: arte.formato, campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg });
-      if (!arte.legendaEditada && $("#ar-leg")) $("#ar-leg").value = arte.legenda = R.legenda(arte.modelo, arte.campos, E);
+      desenharAgora(cv);
+      if (!arte.legendaEditada && $("#ar-leg")) $("#ar-leg").value = arte.legenda = R.legenda(arte.modelo, arte.campos, E, linksDaArte());
       salvarRasc();
     }, 120);
   }
@@ -383,7 +392,7 @@
     });
     $("#ar-leg", c).oninput = function () { arte.legendaEditada = true; arte.legenda = this.value; salvarRasc(); };
     $("#ar-regera", c).onclick = function () { arte.legendaEditada = false; redesenhar(); };
-    function blob() { return new Promise(function (ok) { $("#cv-arte").toBlob(ok, "image/jpeg", 0.92); }); }
+    function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
     function nome() { return "anuncia-ai-" + arte.modelo + "-" + Date.now() + ".jpg"; }
     $("#ar-baixar", c).onclick = function () { blob().then(function (b) { A.baixar(b, nome()); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); }); };
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
@@ -407,7 +416,7 @@
       b.onclick = function () {
         if (!window.confirm("Publicar esta arte e a legenda no Telegram " + st.canal + "?")) return;
         A.ocupado(b, true, "Publicando...");
-        A.funcao(sb, "telegram", { acao: "publicar", foto: $("#cv-arte").toDataURL("image/jpeg", 0.9), legenda: $("#ar-leg").value }).then(function (r) {
+        arteProntaParaSalvar().then(function (cv) { return A.funcao(sb, "telegram", { acao: "publicar", foto: cv.toDataURL("image/jpeg", 0.9), legenda: $("#ar-leg").value }); }).then(function (r) {
           if (!r || r.ok !== true) throw new Error(ERRO_FUNCAO_TG);
           A.ocupado(b, false); A.avisar("Publicado no Telegram ✅", "ok");
           // botão fica na tela para conferir o post (canal privado não tem link: abre o canal)
@@ -423,6 +432,9 @@
         return navigator.share({ files: [new File([b], nome(), { type: "image/jpeg" })], text: t });
       }).catch(function (e) { if (!e || e.name !== "AbortError") A.avisar("Não abriu o compartilhar. Use ⬇ Baixar imagem.", "erro"); });
     };
+    // carrega o QR da faixa e o código de indicação; ao chegar, redesenha (a arte sempre sai com a faixa)
+    R.garantirQr().then(redesenhar).catch(function () {});
+    if (codigoInd === null) q(sb.rpc("meu_codigo_indicacao")).then(function (cod) { codigoInd = cod || ""; redesenhar(); }).catch(function () { codigoInd = ""; });
     redesenhar();
   }
   function podeCompartilhar() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch (e) { return false; } }

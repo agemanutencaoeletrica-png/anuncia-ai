@@ -218,7 +218,33 @@
     return w;
   }
 
-  // dados: { modelo, formato, campos, fotos: [img], empresa, logo: img }
+  // ---------- faixa "Feito com Anuncia Aí": endereço, QR e link de indicação ----------
+  var qrCarregando = null, qrCache = {};
+  function garantirQr() {
+    if (window.qrcode) return Promise.resolve(window.qrcode);
+    if (!qrCarregando) qrCarregando = new Promise(function (ok, falha) {
+      var sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+      sc.onload = function () { window.qrcode ? ok(window.qrcode) : falha(new Error("QR indisponível.")); };
+      sc.onerror = function () { qrCarregando = null; sc.remove(); falha(new Error("Sem internet para gerar o QR Code.")); };
+      document.head.appendChild(sc);
+    });
+    return qrCarregando;
+  }
+  function qrMatriz(url) {
+    if (qrCache[url]) return qrCache[url];
+    if (!window.qrcode) return null;
+    var q = window.qrcode(0, "M"); q.addData(url); q.make();
+    var n = q.getModuleCount(), m = [];
+    for (var r = 0; r < n; r++) { m.push([]); for (var c = 0; c < n; c++) m[r].push(q.isDark(r, c)); }
+    return (qrCache[url] = m);
+  }
+  // url: o link do Anuncia Aí (com o código de indicação da empresa, se houver); curto: o que aparece escrito na imagem
+  function marcaLink(codigo) {
+    var base = location.origin + location.pathname.replace(/[^/]*$/, "");
+    return { url: base + "index.html" + (codigo ? "?ind=" + encodeURIComponent(codigo) : ""), curto: base.replace(/^https?:\/\//, "").replace(/\/$/, "") };
+  }
+
+  // dados: { modelo, formato, campos, fotos: [img], empresa, logo: img, codigo: código de indicação da empresa }
   function desenhar(cv, d) {
     var f = FORMATOS[d.formato] || FORMATOS.post, W = f[0], H = f[1], e = d.empresa || {}, c = d.campos || {}, M = MODELOS[d.modelo] || MODELOS.promocao;
     cv.width = W; cv.height = H;
@@ -239,7 +265,7 @@
       texto(cx, e.nome || "", P + tl + 24, y + 20, W - 2 * P - tl - 24, { tam: 48, min: 30, linhas: 2, cor: txt });
     } else texto(cx, e.nome || "", P, y + 20, W - 2 * P, { tam: 56, min: 34, linhas: 2, cor: txt });
     y += tl + 40;
-    var rod = 150 + (story ? 80 : 0), fimArea = H - rod, larg = W - 2 * P;
+    var rod = story ? 372 : 244, fimArea = H - rod, larg = W - 2 * P;   // rodapé: contatos + faixa fixa "Feito com Anuncia Aí"
 
     if (d.modelo === "promocao") {
       if (c.selo !== "") { pilula(cx, c.selo || "PROMOÇÃO", P, y, cor2, luz(cor2) > 0.6 ? "#1d1830" : "#fff", 42); y += 100; }
@@ -296,16 +322,25 @@
       var h = texto(cx, c.texto, P, meio, larg, { tam: 86, min: 40, linhas: 6, peso: "800", cor: txt, centro: true, alt: 1.25 });
       if (c.autor) texto(cx, "— " + c.autor, P, meio + h + 30, larg, { tam: 42, min: 28, linhas: 1, peso: "600", cor: txt2, centro: true });
     }
-    // rodapé com contatos
-    var ry = H - rod + 20 - (story ? 40 : 0);
+    // faixa fixa "Feito com Anuncia Aí" (QR + endereço): faz parte da imagem, o app não tem como tirá-la
+    var fh = 76, fy = story ? H - 224 : H - 98;
+    var ry = fy - 22 - 110;
     cx.fillStyle = claro ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.28)"; arred(cx, P - 16, ry, W - 2 * P + 32, 110, 30); cx.fill();
     var cont = [e.whatsapp ? "📲 " + e.whatsapp : "", e.instagram ? "📷 " + (e.instagram.charAt(0) === "@" ? e.instagram : "@" + e.instagram) : "", e.cidade ? "📍 " + e.cidade : ""].filter(Boolean).join("   ");
     texto(cx, cont || e.nome || "", P + 10, ry + 30, W - 2 * P - 20, { tam: 40, min: 24, linhas: 1, peso: "700", cor: txt, centro: true });
+    var mk = marcaLink(d.codigo), qm = qrMatriz(mk.url);
+    cx.fillStyle = "rgba(255,255,255,.96)"; arred(cx, P - 16, fy, W - 2 * P + 32, fh, 22); cx.fill();
+    var tx = P + 8;
+    if (qm) { var qs = fh - 16, mm = qs / (qm.length + 2), qx = P - 4, qy = fy + 8; cx.fillStyle = "#fff"; cx.fillRect(qx, qy, qs, qs); cx.fillStyle = "#4c1d95";
+      for (var r2 = 0; r2 < qm.length; r2++) for (var c2 = 0; c2 < qm.length; c2++) if (qm[r2][c2]) cx.fillRect(qx + (c2 + 1) * mm, qy + (r2 + 1) * mm, Math.ceil(mm), Math.ceil(mm));
+      tx = qx + qs + 18; }
+    cx.textAlign = "left"; cx.textBaseline = "alphabetic"; cx.fillStyle = "#4c1d95"; cx.font = "900 30px system-ui, Arial"; cx.fillText("Feito com Anuncia Aí", tx, fy + 32);
+    cx.fillStyle = "#7c3aed"; cx.font = "600 22px system-ui, Arial"; cx.fillText("Crie a sua arte grátis: " + mk.curto, tx, fy + 60, W - 2 * P - (tx - P) + 8);
     return cv;
   }
 
-  function legenda(modelo, c, e) {
-    e = e || {}; c = c || {};
+  function legenda(modelo, c, e, links) {
+    e = e || {}; c = c || {}; links = links || {};
     var tags = tagsRamo(e.ramo) + (e.cidade ? " #" + String(e.cidade).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]/g, "").toLowerCase() : "");
     var contato = [e.whatsapp ? "📲 WhatsApp: " + e.whatsapp : "", e.cidade ? "📍 " + e.cidade : ""].filter(Boolean).join("\n");
     var t;
@@ -316,8 +351,9 @@
     else if (modelo === "servico") t = "🛠️ " + (c.titulo || "") + "\n" + String(c.itens || "").split("\n").filter(Boolean).map(function (x) { return "✅ " + x.trim(); }).join("\n") + (c.detalhe ? "\n\n" + c.detalhe : "");
     else if (modelo === "aviso") t = "📢 " + (c.titulo || "") + "\n" + (c.texto || "");
     else t = "💬 “" + (c.texto || "") + "”" + (c.autor ? " — " + c.autor : "");
-    return t + "\n\n" + (e.nome ? e.nome + "\n" : "") + (contato ? contato + "\n" : "") + "\n" + tags;
+    var ls = [links.cliente ? "🔗 " + (e.nome || "Saiba mais") + ": " + links.cliente : "", links.anuncia ? "✨ Feito com Anuncia Aí (crie a sua arte grátis): " + links.anuncia : ""].filter(Boolean).join("\n");
+    return t + "\n\n" + (e.nome ? e.nome + "\n" : "") + (contato ? contato + "\n" : "") + (ls ? "\n" + ls + "\n" : "") + "\n" + tags;
   }
 
-  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda };
+  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr };
 })();
