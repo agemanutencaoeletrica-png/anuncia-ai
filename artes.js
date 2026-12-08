@@ -358,8 +358,11 @@
 
   // ---------- arte pronta (feita fora do app): a imagem NÃO é alterada; só ganha a faixa "Feito com Anuncia Aí" embaixo ----------
   // im: imagem já carregada. Escala para no máximo 1080 de largura e 1920 de altura; a faixa fica abaixo (não cobre nada).
-  function desenharPronta(cv, im, codigo) {
+  function desenharPronta(cv, im, codigo, jaTemFaixa) {
     var k = Math.min(1, 1080 / im.width, 1920 / im.height), W = Math.round(im.width * k), H = Math.round(im.height * k);
+    if (jaTemFaixa) {   // a imagem veio do próprio app (já tem a faixa): não repete
+      cv.width = W; cv.height = H; var c0 = cv.getContext("2d"); c0.imageSmoothingQuality = "high"; c0.drawImage(im, 0, 0, W, H); return cv;
+    }
     var bh = Math.max(84, Math.round(W * 0.1)), s = bh / 76;
     cv.width = W; cv.height = H + bh;
     var cx = cv.getContext("2d");

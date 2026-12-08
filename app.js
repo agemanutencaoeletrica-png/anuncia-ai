@@ -742,7 +742,7 @@
       var feitos = 0;
       fs.forEach(function (f) {
         var im = new Image(), u = URL.createObjectURL(f);
-        im.onload = function () { URL.revokeObjectURL(u); PRONTA.itens.push({ id: Date.now() + Math.random(), nome: f.name, img: im }); if (++feitos === fs.length) montarProntas(c); };
+        im.onload = function () { URL.revokeObjectURL(u); PRONTA.itens.push({ id: Date.now() + Math.random(), nome: f.name, img: im, jaTem: /^(anuncia-ai-|arte-pronta-)/i.test(f.name) }); if (++feitos === fs.length) montarProntas(c); };
         im.onerror = function () { URL.revokeObjectURL(u); A.avisar("Não consegui abrir “" + f.name + "”. Use imagens JPG, PNG ou WEBP.", "erro"); if (++feitos === fs.length) montarProntas(c); };
         im.src = u;
       });
@@ -751,7 +751,7 @@
   }
   function redesenharProntas() {
     var cvs = $$("canvas.pr-cv"); if (!cvs.length) return;
-    cvs.forEach(function (cv) { var it = PRONTA.itens.filter(function (x) { return String(x.id) === cv.dataset.id; })[0]; if (it) R.desenharPronta(cv, it.img, codigoInd); });
+    cvs.forEach(function (cv) { var it = PRONTA.itens.filter(function (x) { return String(x.id) === cv.dataset.id; })[0]; if (it) R.desenharPronta(cv, it.img, codigoInd, it.jaTem); });
   }
   function montarProntas(c) {
     var lista = $("#pr-lista", c); if (!lista) return;
@@ -761,13 +761,13 @@
         '<div class="acoes" style="margin-top:8px">' + (podeCompartilhar() ? '<button class="prim" data-pr="postar">📤 Postar</button>' : "") +
         '<button data-pr="baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar</button>' +
         '<button data-pr="tg" class="oculto">📢 Publicar no Telegram</button><button data-pr="agd" class="oculto">🗓 Agendar no Telegram</button>' +
-        '<button class="perigo peq" data-pr="rm" aria-label="Tirar esta imagem">✕ Tirar</button></div><div data-pr-box class="oculto"></div></div>';
+        '<button class="perigo peq" data-pr="rm" aria-label="Tirar esta imagem">✕ Tirar</button></div>' + (it.jaTem ? '<p class="mudo peq" style="margin:6px 0 0">✔ Esta imagem já tem a faixa “Feito com Anuncia Aí”: não repeti.</p>' : "") + '<div data-pr-box class="oculto"></div></div>';
     }).join("");
     R.garantirQr().catch(function () {}).then(redesenharProntas);
     redesenharProntas();
     var blobPronta = function (it) {
       return R.garantirQr().catch(function () {}).then(function () {
-        var cv = lista.querySelector('canvas[data-id="' + it.id + '"]'); R.desenharPronta(cv, it.img, codigoInd);
+        var cv = lista.querySelector('canvas[data-id="' + it.id + '"]'); R.desenharPronta(cv, it.img, codigoInd, it.jaTem);
         return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); });
       });
     };
