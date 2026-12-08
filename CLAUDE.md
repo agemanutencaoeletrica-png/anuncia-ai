@@ -1,0 +1,30 @@
+# Instruções do projeto (lidas a cada sessão)
+
+Dono: AGE Elétrica e Pintura. Idioma: **português do Brasil**. Estilo pedido: profissional, objetivo, sincero, sem erros.
+Dizer o que foi testado e o que não foi. O dono faz o merge das PRs e roda os SQLs; eu implemento, testo e abro a PR (via `gh api`).
+
+## O que é
+**Anuncia Aí**: app para empresas criarem artes com a marca e postarem nas redes; assinatura mensal/anual (Mercado Pago, cartão ou Pix),
+liberação e bloqueio automáticos, avisos de vencimento, vitrine/guia "AGE Conecta", indique e ganhe, painel do dono.
+Páginas: `index.html` (site), `app.html` (clientes), `admin.html` (dono), `guia.html`/`vitrine.html` (públicas), `termos.html`, `privacidade.html`.
+Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do `age-servicos`). Passo a passo completo: `LEIA-ME.md`.
+
+## Regras
+- **Nunca** pedir/guardar segredos (Access Token do Mercado Pago, chave do Brevo, service_role, WhatsApp token). Ficam só em Edge Functions → Secrets.
+  No `config.js` só a chave publishable.
+- Subir `CACHE` em `sw.js` (`anuncia-vNN`) a cada mudança em arquivo servido.
+- Segurança do banco: a empresa só altera perfil por funções `security definer`; validade, status e pagamento só pelo servidor/dono. Não abrir
+  `update` direto na tabela `empresas`. Toda tabela nova com RLS.
+- Pagamento: o tempo liberado vem do que o Mercado Pago cobrou (plano gravado pelo servidor). O webhook sempre confere o pagamento na API do MP.
+- `MP_PIX_TESTE=1` só em teste; **nunca em produção**.
+
+## Estado (08/12/2026)
+- Banco montado (12 tabelas), dono cadastrado em `admins`, 4 funções no ar (`assinar`, `mp-webhook`, `cobranca-diaria`, `telegram`) com Verify JWT desligado.
+- Termos e Privacidade escritos (texto-modelo, **revisar com advogado antes de vender**).
+- Faltava: segredos completos (Brevo, `MP_WEBHOOK_SECRET`, `APP_URL`, `CRON_SECRET`), `agendar.sql` (cobrança diária), GitHub Pages,
+  teste de ponta a ponta com credenciais de teste, depois token de produção.
+- Ligar "Confirm email" no Supabase depois do Brevo (evita testes grátis em excesso).
+- `SUPORTE_EMAIL` no `config.js` está vazio.
+
+## Projeto irmão
+`age-alfa-painel` (painel de serviços da AGE) tem o seu próprio `CLAUDE.md`.
