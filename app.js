@@ -35,7 +35,7 @@
       '<button type="button" class="peq ' + (criar ? "prim" : "") + '" id="l-criar">Criar conta (7 dias grátis)</button></div>' +
       '<label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>' +
       A.campoSenha("l-senha", criar ? "Crie uma senha (mínimo 8)" : "Senha", criar ? "new-password" : "current-password") +
-      '<div id="l-msg">' + (msg ? '<div class="aviso">' + esc(msg) + "</div>" : "") + '</div><div class="acoes"><button class="prim" type="submit">' + (criar ? "Criar conta grátis" : "Entrar") + "</button></div>" +
+      '<div id="l-msg">' + (msg ? '<div class="aviso">' + esc(msg) + "</div>" : "") + '</div>' + (criar ? '<p class="mudo peq" style="margin:8px 0 0">Ao criar a conta, você aceita os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>' : "") + '<div class="acoes"><button class="prim" type="submit">' + (criar ? "Criar conta grátis" : "Entrar") + "</button></div>" +
       (criar ? "" : '<button type="button" class="texto peq" id="l-esqueci" style="margin-top:8px">Esqueci a senha</button>') + "</form></div>";
     A.ligarVerSenha(app);
     $("#l-entrar").onclick = function () { telaLogin(null, false); };
