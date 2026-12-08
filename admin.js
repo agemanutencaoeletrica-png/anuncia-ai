@@ -56,14 +56,14 @@
   }
   function aPagarInd() { return (S.ind || []).filter(function (x) { return x.status === "liberada"; }); }
   function somaInd(l) { return l.reduce(function (t, x) { return t + (Number(x.valor) || 0); }, 0); }
-  var ABAS = [["empresas", "Empresas"], ["pagamentos", "Pagamentos"], ["indicacoes", "🎁 Indicações"], ["avisos", "Avisos enviados"], ["sugestoes", "Sugestões"], ["interessados", "✨ Interessados"], ["planos", "Planos"]];
+  var ABAS = [["empresas", "Empresas"], ["pagamentos", "Pagamentos"], ["indicacoes", "🎁 Indicações"], ["avisos", "Avisos enviados"], ["sugestoes", "Sugestões"], ["interessados", "✨ Interessados"], ["coletiva", "📣 Propaganda coletiva"], ["planos", "Planos"]];
   function rota() {
     var aba = location.hash.slice(1) || "empresas"; if (!ABAS.some(function (a) { return a[0] === aba; })) aba = "empresas";
     var novas = (S.sug || []).filter(function (x) { return !x.lida; }).length, ap = aPagarInd().length;
     var bol = function (n, r) { return n ? '<span class="bolinha" aria-label="' + n + " " + r + '">' + n + "</span>" : ""; };
     $("#abas").innerHTML = ABAS.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + (a[0] === "sugestoes" ? bol(novas, "novas") : a[0] === "indicacoes" ? bol(ap, "a pagar") : "") + "</a>"; }).join("");
     document.title = (novas ? "(" + novas + ") " : "") + "Anuncia Aí — Painel";
-    ({ empresas: verEmpresas, pagamentos: verPagamentos, indicacoes: verIndicacoes, avisos: verAvisos, sugestoes: verSugestoes, interessados: verInteressados, planos: verPlanos })[aba]($("#conteudo"));
+    ({ empresas: verEmpresas, pagamentos: verPagamentos, indicacoes: verIndicacoes, avisos: verAvisos, sugestoes: verSugestoes, interessados: verInteressados, coletiva: function (c2) { window.AN_COLETIVA.ver(c2, sb); }, planos: verPlanos })[aba]($("#conteudo"));
   }
   // cortesia: empresa ativa que nunca teve pagamento aprovado e aplicado (liberada à mão). Não conta como pagante nem na receita.
   function cortesia(e) {
