@@ -516,6 +516,11 @@
   // ---------- 🤝 comunidade: vitrine pública (opcional), guia e rede de parceiros ----------
   var P = window.AN_PUB;
   function slugDe(t) { return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, ""); }
+  // se colarem um link (ex.: do Google Maps) no endereço da página, usa o nome da empresa em vez de montar um endereço quebrado
+  function slugSeguro(t) {
+    if (/[\/:.]|^https?-|^www-/.test(String(t || ""))) { A.avisar("Isso parece um link. Use só uma palavra curta, como o nome da empresa. Usei: " + (slugDe(E.nome) || "minha-empresa"), "erro"); return slugDe(E.nome); }
+    return slugDe(t) || slugDe(E.nome);
+  }
   function erroComunidade(e) {
     var m = A.msgErro(e);
     return /salvar_vitrine|minha_rede|por_na_vitrine|recomendar|vitrine_artes|quero_ser_avisado|interesses|Bucket not found|schema cache|does not exist/i.test(m) ? "A Comunidade ainda não foi ativada no servidor (falta rodar o supabase/comunidade.sql)." : m;
@@ -599,7 +604,7 @@
     }
     $("#cm-maps").addEventListener("change", lerLinkMaps);
     $("#cm-maps").addEventListener("paste", function () { setTimeout(lerLinkMaps, 0); });
-    $("#cm-slug").onblur = function () { this.value = slugDe(this.value) || slugDe(E.nome); };
+    $("#cm-slug").onblur = function () { this.value = slugSeguro(this.value); };
     $("#cm-salvar").onclick = function () {
       var b = this, liga = $("#cm-vit").checked;
       if (liga && !E.cidade) { $("#cm-msg").innerHTML = '<div class="aviso erro">Preencha a cidade em <a href="#marca">🏷️ Minha marca</a> para aparecer no Guia.</div>'; return; }
@@ -613,7 +618,7 @@
       var pMarca = site !== (E.site || "") || ig !== (E.instagram || "") ? q(sb.rpc("salvar_perfil", { p: { nome: E.nome, ramo: E.ramo || "", cidade: E.cidade || "", whatsapp: E.whatsapp || "",
         instagram: ig, site: site, cor1: E.cor1, cor2: E.cor2, aceita_whatsapp: E.aceita_whatsapp !== false } })).then(function (n) { E = Array.isArray(n) ? n[0] : n; }) : Promise.resolve();
       if (mp && !/^https:\/\//i.test(mp)) { A.ocupado(b, false); $("#cm-msg").innerHTML = '<div class="aviso erro">O link do Google Maps começa com https:// (copie pelo botão Compartilhar do seu perfil).</div>'; return; }
-      pMarca.then(function () { return q(sb.rpc("salvar_vitrine", { p: { vitrine: liga, slug: slugDe($("#cm-slug").value), bairro: $("#cm-bairro").value, descricao: $("#cm-desc").value, redes: redes,
+      pMarca.then(function () { return q(sb.rpc("salvar_vitrine", { p: { vitrine: liga, slug: slugSeguro($("#cm-slug").value), bairro: $("#cm-bairro").value, descricao: $("#cm-desc").value, redes: redes,
         lat: loc ? Math.round(loc.lat * 1e6) / 1e6 : null, lng: loc ? Math.round(loc.lng * 1e6) / 1e6 : null, endereco: $("#cm-end").value, local_exato: exato,
         raio_km: $("#cm-raio").value || null, maps_url: mp || null } })); }).then(function (n) {
         E = Array.isArray(n) ? n[0] : n;
@@ -704,7 +709,14 @@
 
 
   // ---------- 📎 Arte pronta: escolhe imagens que já existem e vai direto para publicar ----------
-  var PRONTA = { itens: [], txt: "", leg: "", editada: false };
+  var PRONTA = { itens: [], txt: null, leg: "", editada: false };
+  // texto de exemplo já preenchido (o cliente edita); o que ele escrever fica salvo neste aparelho
+  function textoExemploPronta() {
+    if (/porteir|port[aã]o|motor/i.test((E.nome || "") + " " + (E.ramo || "")))
+      return "🔒 Porteiro eletrônico com câmera e portão com sensor anti-esmagamento.\n👀 Veja quem chama pelo monitor e abra o portão sem sair de onde está.\n🛡️ Segurança para pessoas, veículos e animais.\nInstalação completa, com garantia de serviço. Orçamento sem compromisso!";
+    return "✨ Confira o nosso trabalho!\n✅ Qualidade, capricho e preço justo.\nPeça o seu orçamento sem compromisso!";
+  }
+  function chaveTxtPronta() { return "anuncia_pronta_txt_" + E.id; }
   function verPronta(c) {
     if (codigoInd === null) q(sb.rpc("meu_codigo_indicacao")).then(function (cod) { codigoInd = cod || ""; redesenharProntas(); }).catch(function () { codigoInd = ""; });
     c.innerHTML = '<div class="cartao"><h3>📎 Arte pronta</h3><p class="mudo peq">Escolha as imagens que você já fez (do celular ou do computador). Elas vão direto para a publicação, <b>sem mudar o desenho</b>: só entra uma faixa fina “Feito com Anuncia Aí”, com QR code, embaixo.</p>' +
@@ -713,6 +725,7 @@
       '<label for="pr-leg">Legenda final (contatos, links e hashtags entram sozinhos)</label><textarea id="pr-leg" rows="8"></textarea>' +
       '<div class="acoes"><button id="pr-copiar">📋 Copiar legenda</button><button class="texto peq" id="pr-regera">↻ Gerar a legenda de novo</button></div></div>' +
       '<div id="pr-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px"></div>';
+    if (PRONTA.txt === null) { try { PRONTA.txt = localStorage.getItem(chaveTxtPronta()); } catch (e) { PRONTA.txt = null; } if (PRONTA.txt === null) PRONTA.txt = textoExemploPronta(); }
     $("#pr-txt", c).value = PRONTA.txt;
     var atualizaLeg = function (forca) {
       if (PRONTA.editada && !forca) return;
@@ -720,7 +733,7 @@
       $("#pr-leg", c).value = PRONTA.leg = R.legendaPronta($("#pr-txt", c).value, E, linksDaArte());
     };
     if (PRONTA.editada) $("#pr-leg", c).value = PRONTA.leg; else atualizaLeg(true);
-    $("#pr-txt", c).oninput = function () { PRONTA.txt = this.value; atualizaLeg(false); };
+    $("#pr-txt", c).oninput = function () { PRONTA.txt = this.value; try { localStorage.setItem(chaveTxtPronta(), this.value); } catch (e) { /* sem armazenamento */ } atualizaLeg(false); };
     $("#pr-leg", c).oninput = function () { PRONTA.editada = true; PRONTA.leg = this.value; };
     $("#pr-regera", c).onclick = function () { atualizaLeg(true); };
     $("#pr-copiar", c).onclick = function () { A.copiar($("#pr-leg", c).value, "Legenda copiada."); };
@@ -729,7 +742,7 @@
       var feitos = 0;
       fs.forEach(function (f) {
         var im = new Image(), u = URL.createObjectURL(f);
-        im.onload = function () { URL.revokeObjectURL(u); PRONTA.itens.push({ id: Date.now() + Math.random(), nome: f.name, img: im }); if (++feitos === fs.length) montarProntas(c); };
+        im.onload = function () { URL.revokeObjectURL(u); PRONTA.itens.push({ id: Date.now() + Math.random(), nome: f.name, img: im, jaTem: /^(anuncia-ai-|arte-pronta-)/i.test(f.name) }); if (++feitos === fs.length) montarProntas(c); };
         im.onerror = function () { URL.revokeObjectURL(u); A.avisar("Não consegui abrir “" + f.name + "”. Use imagens JPG, PNG ou WEBP.", "erro"); if (++feitos === fs.length) montarProntas(c); };
         im.src = u;
       });
@@ -738,7 +751,7 @@
   }
   function redesenharProntas() {
     var cvs = $$("canvas.pr-cv"); if (!cvs.length) return;
-    cvs.forEach(function (cv) { var it = PRONTA.itens.filter(function (x) { return String(x.id) === cv.dataset.id; })[0]; if (it) R.desenharPronta(cv, it.img, codigoInd); });
+    cvs.forEach(function (cv) { var it = PRONTA.itens.filter(function (x) { return String(x.id) === cv.dataset.id; })[0]; if (it) R.desenharPronta(cv, it.img, codigoInd, it.jaTem); });
   }
   function montarProntas(c) {
     var lista = $("#pr-lista", c); if (!lista) return;
@@ -748,13 +761,13 @@
         '<div class="acoes" style="margin-top:8px">' + (podeCompartilhar() ? '<button class="prim" data-pr="postar">📤 Postar</button>' : "") +
         '<button data-pr="baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar</button>' +
         '<button data-pr="tg" class="oculto">📢 Publicar no Telegram</button><button data-pr="agd" class="oculto">🗓 Agendar no Telegram</button>' +
-        '<button class="perigo peq" data-pr="rm" aria-label="Tirar esta imagem">✕ Tirar</button></div><div data-pr-box class="oculto"></div></div>';
+        '<button class="perigo peq" data-pr="rm" aria-label="Tirar esta imagem">✕ Tirar</button></div>' + (it.jaTem ? '<p class="mudo peq" style="margin:6px 0 0">✔ Esta imagem já tem a faixa “Feito com Anuncia Aí”: não repeti.</p>' : "") + '<div data-pr-box class="oculto"></div></div>';
     }).join("");
     R.garantirQr().catch(function () {}).then(redesenharProntas);
     redesenharProntas();
     var blobPronta = function (it) {
       return R.garantirQr().catch(function () {}).then(function () {
-        var cv = lista.querySelector('canvas[data-id="' + it.id + '"]'); R.desenharPronta(cv, it.img, codigoInd);
+        var cv = lista.querySelector('canvas[data-id="' + it.id + '"]'); R.desenharPronta(cv, it.img, codigoInd, it.jaTem);
         return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); });
       });
     };
@@ -813,9 +826,9 @@
   function dataLocal(d) { function p(n) { return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
   function erroAgenda(e) {
     var m = A.msgErro(e);
-    if (/telegram_agenda|agendadas|schema cache|relation|bucket/i.test(m)) return "O agendamento ainda não foi ativado no servidor (falta rodar o supabase/agenda-telegram.sql).";
-    if (/row-level security|violates/i.test(m)) return "Não foi possível agendar: confira se há menos de 30 agendadas e se a assinatura está em dia.";
-    return m;
+    if (/row-level security/i.test(m)) return "O servidor recusou o agendamento (permissão). Confira se há menos de 30 agendadas, se a assinatura está em dia e se o supabase/agenda-telegram.sql foi rodado por inteiro. Detalhe: " + m;
+    if (/does not exist|schema cache|bucket not found|Could not find/i.test(m)) return "O agendamento ainda não foi ativado no servidor (falta rodar o supabase/agenda-telegram.sql). Detalhe: " + m;
+    return "Não foi possível agendar. Detalhe: " + m;
   }
   var STATUS_AGD = { pendente: "⏳ Aguardando", enviando: "📤 Enviando", enviada: "✅ Publicada", erro: "⚠ Não saiu" };
   function verAgenda(el) {
