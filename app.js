@@ -350,7 +350,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px"><canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical de 8 segundos para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -395,6 +395,25 @@
     function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
     function nome() { return "anuncia-ai-" + arte.modelo + "-" + Date.now() + ".jpg"; }
     $("#ar-baixar", c).onclick = function () { blob().then(function (b) { A.baixar(b, nome()); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); }); };
+    $("#ar-video", c).onclick = function () {
+      var b = this, leg = $("#ar-leg").value;
+      A.ocupado(b, true, "Gerando vídeo (8 s)...");
+      R.garantirQr().catch(function () {}).then(function () {
+        var st = document.createElement("canvas");   // o vídeo é sempre vertical 9:16, mesmo que a arte esteja em outro formato
+        R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd });
+        return gerarVideo(st, 8);
+      }).then(function (v) {
+        var f = new File([v.blob], "anuncia-ai-" + arte.modelo + "-" + Date.now() + "." + v.ext, { type: v.blob.type });
+        A.ocupado(b, false);
+        return A.copiar(leg, "Legenda copiada.").catch(function () {}).then(function () {
+          if (navigator.canShare && navigator.canShare({ files: [f] })) {
+            return navigator.share({ files: [f], text: leg }).catch(function (e) { if (e && e.name === "AbortError") return; A.baixar(f, f.name); });
+          }
+          A.baixar(f, f.name);
+          A.avisar("Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM; se o Instagram ou o WhatsApp recusar, abra em outro aparelho com Chrome atualizado." : ""), "ok");
+        });
+      }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
+    };
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
     $("#ar-vit", c).onclick = function () {
       if (!E.vitrine) { if (window.confirm("A sua vitrine está desligada. Abrir 🤝 Comunidade para ligar?")) location.hash = "#comunidade"; return; }
@@ -468,6 +487,39 @@
     if (codigoInd === null) q(sb.rpc("meu_codigo_indicacao")).then(function (cod) { codigoInd = cod || ""; redesenhar(); }).catch(function () { codigoInd = ""; });
     redesenhar();
   }
+  // ---------- 🎬 vídeo vertical (Reels / Story / Status) a partir da arte: 8 s com zoom suave, gravado no próprio aparelho ----------
+  function tipoVideo() {
+    if (!window.MediaRecorder) return null;
+    var ts = [["video/mp4;codecs=avc1.42E01E", "mp4"], ["video/mp4", "mp4"], ["video/webm;codecs=vp9", "webm"], ["video/webm;codecs=vp8", "webm"], ["video/webm", "webm"]];
+    for (var i = 0; i < ts.length; i++) { try { if (MediaRecorder.isTypeSupported(ts[i][0])) return { mime: ts[i][0], ext: ts[i][1] }; } catch (e) { /* tenta o próximo */ } }
+    return null;
+  }
+  // fonte: canvas qualquer (a arte em formato story); devolve { blob, ext }
+  function gerarVideo(fonte, segundos) {
+    return new Promise(function (ok, falha) {
+      var t = tipoVideo(), W = 1080, H = 1920;
+      if (!t) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
+      var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      var cx = cv.getContext("2d"), cap = cv.captureStream ? cv.captureStream(30) : null;
+      if (!cap) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
+      var parts = [], rec;
+      try { rec = new MediaRecorder(cap, { mimeType: t.mime, videoBitsPerSecond: 6000000 }); } catch (e) { return falha(e); }
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) parts.push(ev.data); };
+      rec.onerror = function (ev) { falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
+      rec.onstop = function () { var b = new Blob(parts, { type: t.mime.split(";")[0] }); b.size > 1000 ? ok({ blob: b, ext: t.ext }) : falha(new Error("O vídeo saiu vazio. Tente de novo.")); };
+      var ini = performance.now(), dur = segundos * 1000;
+      function quadro(agora) {
+        var p = Math.min(1, (agora - ini) / dur), z = 1 + 0.06 * p, w = W * z, h = H * z;
+        cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+        cx.globalAlpha = Math.min(1, p * 12);   // entrada suave nos primeiros 0,7 s
+        cx.drawImage(fonte, (W - w) / 2, (H - h) / 2, w, h);
+        cx.globalAlpha = 1;
+        if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e) { falha(e); } }, 200);
+      }
+      rec.start(500); requestAnimationFrame(quadro);
+    });
+  }
+
   function podeCompartilhar() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch (e) { return false; } }
 
   // ---------- minha marca ----------
