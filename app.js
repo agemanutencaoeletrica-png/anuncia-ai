@@ -3,7 +3,7 @@
   "use strict";
   var A = window.AN, R = window.AN_ARTES, esc = A.esc, $ = A.$, $$ = A.$$;
   var app = $("#app"), sb = null, E = null, PLANOS = [], logoImg = null, logoDe = null;
-  var ABAS = [["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
+  var ABAS = [["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["biblioteca", "📚 Biblioteca"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
   // código de indicação que veio no link (?ind=XXXXXX): fica guardado até a empresa ser criada
   var IND_CHAVE = "anuncia_indicacao";
   (function () { var c = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12); if (c) try { localStorage.setItem(IND_CHAVE, c); } catch (e) { /* sem armazenamento */ } })();
@@ -167,7 +167,7 @@
     $("#abas").innerHTML = ABAS.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
     faixa();
     var c = $("#conteudo");
-    ({ criar: verCriar, pronta: verPronta, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, sugestoes: verSugestoes, mais: verMais })[aba](c);
+    ({ criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, sugestoes: verSugestoes, mais: verMais })[aba](c);
   }
 
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
@@ -350,7 +350,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px"><canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button></div><div id="ar-agd-box" class="oculto"></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -425,6 +425,10 @@
           ver.classList.remove("oculto");
         }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
       };
+    });
+    statusTelegram().then(function (st) {
+      var bb = $("#ar-bib", c);
+      if (bb && st.configurado) { bb.classList.remove("oculto"); bb.onclick = function () { caixaSalvarBib($("#ar-bib-box", c), blob, $("#ar-leg").value, ""); }; }
     });
     statusTelegram().then(function (st) {
       var bt = $("#ar-agd", c), box = $("#ar-agd-box", c); if (!bt || !st.configurado) return;
@@ -760,7 +764,7 @@
       return '<div class="cartao" style="padding:10px" data-card="' + it.id + '"><canvas class="pr-cv" data-id="' + it.id + '" style="width:100%;height:auto;border-radius:10px;display:block" aria-label="Prévia"></canvas>' +
         '<div class="acoes" style="margin-top:8px">' + (podeCompartilhar() ? '<button class="prim" data-pr="postar">📤 Postar</button>' : "") +
         '<button data-pr="baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar</button>' +
-        '<button data-pr="tg" class="oculto">📢 Publicar no Telegram</button><button data-pr="agd" class="oculto">🗓 Agendar no Telegram</button>' +
+        '<button data-pr="tg" class="oculto">📢 Publicar no Telegram</button><button data-pr="agd" class="oculto">🗓 Agendar no Telegram</button><button data-pr="bib" class="oculto">📚 Guardar na biblioteca</button>' +
         '<button class="perigo peq" data-pr="rm" aria-label="Tirar esta imagem">✕ Tirar</button></div>' + (it.jaTem ? '<p class="mudo peq" style="margin:6px 0 0">✔ Esta imagem já tem a faixa “Feito com Anuncia Aí”: não repeti.</p>' : "") + '<div data-pr-box class="oculto"></div></div>';
     }).join("");
     R.garantirQr().catch(function () {}).then(redesenharProntas);
@@ -786,7 +790,7 @@
     });
     statusTelegram().then(function (st) {
       if (!st.configurado) return;
-      $$("[data-pr=tg],[data-pr=agd]", lista).forEach(function (b) {
+      $$("[data-pr=tg],[data-pr=agd],[data-pr=bib]", lista).forEach(function (b) {
         b.classList.remove("oculto");
         var it = itemDe(b), card = b.closest("[data-card]"), box = card.querySelector("[data-pr-box]");
         if (b.dataset.pr === "tg") {
@@ -798,6 +802,11 @@
               .then(function (url) { return A.funcao(sb, "telegram", { acao: "publicar", foto: url, legenda: legenda() }); })
               .then(function (r) { if (!r || r.ok !== true) throw new Error(ERRO_FUNCAO_TG); A.ocupado(b, false); A.avisar("Publicado no Telegram ✅", "ok"); })
               .catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
+          };
+        } else if (b.dataset.pr === "bib") {
+          b.onclick = function () {
+            var tit = /^(anuncia-ai-|arte-pronta-)/i.test(it.nome) ? "" : String(it.nome || "").replace(/\.[a-z0-9]+$/i, "").slice(0, 80);
+            caixaSalvarBib(box, function () { return blobPronta(it); }, legenda(), tit);
           };
         } else {
           b.onclick = function () {
@@ -819,6 +828,202 @@
           };
         }
       });
+    });
+  }
+
+  // ---------- 📚 Biblioteca de artes + rotina diária no Telegram ----------
+  var CATS_PADRAO = ["Pintura", "Porteiro eletrônico", "Câmeras", "Elétrica"];
+  var BIB = { artes: [], rotina: null };
+  function normCat(c) { return String(c || "").trim().toLowerCase(); }
+  function erroBib(e) {
+    var m = A.msgErro(e);
+    if (/does not exist|schema cache|bucket not found|Could not find/i.test(m)) return "A biblioteca ainda não foi ativada no servidor (falta rodar o supabase/biblioteca-telegram.sql). Detalhe: " + m;
+    if (/row-level security/i.test(m)) return "O servidor recusou (permissão). Confira se o supabase/biblioteca-telegram.sql foi rodado por inteiro. Detalhe: " + m;
+    return "Não foi possível concluir. Detalhe: " + m;
+  }
+  function carregarBib() {
+    return Promise.all([
+      q(sb.from("telegram_biblioteca").select("id,categoria,titulo,legenda,imagem,ativa,ultima_publicacao,vezes,criado_em").eq("empresa_id", E.id).order("criado_em", { ascending: true })),
+      q(sb.from("telegram_rotina").select("*").eq("empresa_id", E.id))
+    ]).then(function (r) { BIB.artes = r[0] || []; BIB.rotina = (r[1] && r[1][0]) || null; return BIB; });
+  }
+  // mesma regra do servidor (supabase/functions/telegram-agenda): categoria da vez; dentro dela, a arte há mais tempo sem sair
+  function escolherArteBib(artes, cats, proxima) {
+    var ativas = artes.filter(function (a) { return a.ativa !== false; });
+    var antiga = function (l) {
+      return l.slice().sort(function (a, b) {
+        var pa = a.ultima_publicacao ? new Date(a.ultima_publicacao).getTime() : -Infinity, pb = b.ultima_publicacao ? new Date(b.ultima_publicacao).getTime() : -Infinity;
+        if (pa !== pb) return pa < pb ? -1 : 1;
+        var ca = new Date(a.criado_em || 0).getTime(), cb = new Date(b.criado_em || 0).getTime();
+        return ca !== cb ? ca - cb : String(a.id).localeCompare(String(b.id));
+      })[0];
+    };
+    var n = cats.length;
+    if (!n) { var x = antiga(ativas); return x ? { arte: x, proxima: 0 } : null; }
+    var ini = ((proxima || 0) % n + n) % n;
+    for (var i = 0; i < n; i++) {
+      var k = (ini + i) % n, cat = normCat(cats[k]), a = antiga(ativas.filter(function (z) { return normCat(z.categoria) === cat; }));
+      if (a) return { arte: a, proxima: (k + 1) % n };
+    }
+    return null;
+  }
+  // simula os próximos dias (sem gravar nada)
+  function proximasBib(artes, rotina, dias) {
+    var cats = rotina.categorias || [], sim = artes.map(function (a) { return Object.assign({}, a); }), prox = rotina.proxima || 0, out = [];
+    var d = new Date(); d.setHours(rotina.hora, 0, 0, 0);
+    var hoje = dataLocal(new Date()).slice(0, 10);
+    if (d.getTime() <= Date.now() || rotina.ultimo_dia === hoje) d.setDate(d.getDate() + 1);
+    for (var i = 0; i < dias; i++) {
+      var r = escolherArteBib(sim, cats, prox); if (!r) break;
+      out.push({ quando: new Date(d.getTime()), arte: r.arte }); prox = r.proxima;
+      r.arte.ultima_publicacao = d.toISOString(); d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+  function quandoCurto(t) { return new Date(t).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }); }
+
+  // formulário "guardar na biblioteca" usado em Arte pronta e Criar arte
+  function caixaSalvarBib(box, obterBlob, legenda, titulo) {
+    var ult = ""; try { ult = localStorage.getItem("anuncia_bib_cat_" + E.id) || ""; } catch (e) { ult = ""; }
+    var cats = CATS_PADRAO.slice();
+    BIB.artes.forEach(function (a) { if (!cats.some(function (c) { return normCat(c) === normCat(a.categoria); })) cats.push(a.categoria); });
+    box.classList.remove("oculto");
+    box.innerHTML = '<div class="aviso peq"><label>Categoria</label><input data-b-cat maxlength="40" list="bib-cats" autocomplete="off" placeholder="Ex.: Pintura" value="' + esc(ult) + '">' +
+      '<datalist id="bib-cats">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + "</datalist>" +
+      '<label>Título (só para você se achar)</label><input data-b-tit maxlength="80" value="' + esc(titulo || "") + '">' +
+      '<label>Legenda que sai junto com a arte</label><textarea data-b-leg rows="6" maxlength="4096"></textarea>' +
+      '<p class="mudo peq" style="margin:6px 0">A arte e a legenda ficam guardadas no servidor e entram na publicação automática diária (aba 📚 Biblioteca).</p>' +
+      '<div class="acoes"><button class="prim" data-b-ok>📚 Guardar</button><button data-b-x>Cancelar</button></div></div>';
+    box.querySelector("[data-b-leg]").value = legenda || "";
+    box.querySelector("[data-b-x]").onclick = function () { box.classList.add("oculto"); };
+    box.querySelector("[data-b-ok]").onclick = function () {
+      var ok = this, cat = box.querySelector("[data-b-cat]").value.trim();
+      if (!cat) { A.avisar("Escolha ou escreva a categoria (ex.: Pintura).", "erro"); return; }
+      A.ocupado(ok, true, "Guardando...");
+      var cam = E.id + "/" + (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)) + ".jpg", enviou = false;
+      obterBlob().then(function (bl) { return q(sb.storage.from("biblioteca").upload(cam, bl, { contentType: "image/jpeg", upsert: false })); })
+        .then(function () { enviou = true; return q(sb.from("telegram_biblioteca").insert({ empresa_id: E.id, categoria: cat, titulo: box.querySelector("[data-b-tit]").value.trim(), legenda: box.querySelector("[data-b-leg]").value, imagem: cam })); })
+        .then(function () {
+          try { localStorage.setItem("anuncia_bib_cat_" + E.id, cat); } catch (e) { /* sem armazenamento */ }
+          BIB.artes.push({ categoria: cat });
+          A.ocupado(ok, false); box.classList.add("oculto"); A.avisar("📚 Guardada na biblioteca (" + cat + ").", "ok");
+        }).catch(function (e) { if (enviou) sb.storage.from("biblioteca").remove([cam]).catch(function () {}); A.ocupado(ok, false); A.avisar(erroBib(e), "erro"); });
+    };
+  }
+
+  function verBiblioteca(c) {
+    c.innerHTML = '<div class="cartao"><h2>📚 Biblioteca de artes</h2><p class="mudo peq">Carregando...</p></div>';
+    BIB.rascunho = null;
+    Promise.all([carregarBib(), statusTelegram()]).then(function (r) { montarBiblioteca(c, r[1]); })
+      .catch(function (e) { c.innerHTML = '<div class="cartao"><h2>📚 Biblioteca de artes</h2><div class="aviso erro peq">' + esc(erroBib(e)) + "</div></div>"; });
+  }
+  function montarBiblioteca(c, st) {
+    var rot = BIB.rotina || { ativa: false, hora: 9, categorias: [], proxima: 0 }, rascunho = BIB.rascunho; // rascunho: o que a pessoa já mexeu e ainda não salvou
+    if (rascunho) rot = Object.assign({}, rot, { ativa: rascunho.ativa, hora: rascunho.hora });
+    // categorias: as da rotina (na ordem escolhida) e depois as demais que existem na biblioteca
+    var ordem = rascunho ? rascunho.ordem.slice() : (rot.categorias || []).slice(), marcadas = {};
+    if (rascunho) ordem.forEach(function (x) { marcadas[normCat(x)] = !!rascunho.marc[normCat(x)]; }); else ordem.forEach(function (x) { marcadas[normCat(x)] = true; });
+    BIB.artes.forEach(function (a) { if (!ordem.some(function (x) { return normCat(x) === normCat(a.categoria); })) { ordem.push(a.categoria); if (!BIB.rotina && !rascunho) marcadas[normCat(a.categoria)] = true; } });
+    ordem = ordem.filter(function (x) { return BIB.artes.some(function (a) { return normCat(a.categoria) === normCat(x); }) || (rot.categorias || []).some(function (y) { return normCat(y) === normCat(x); }); });
+    var horas = ""; for (var h = 0; h < 24; h++) horas += '<option value="' + h + '"' + (h === rot.hora ? " selected" : "") + ">" + (h < 10 ? "0" : "") + h + ":00</option>";
+    var cont = function (cat) { return BIB.artes.filter(function (a) { return normCat(a.categoria) === normCat(cat) && a.ativa; }).length; };
+    var html = '<div class="cartao"><h2>📚 Biblioteca de artes</h2>' +
+      '<p class="mudo peq">Guarde aqui as suas artes (pintura, porteiro eletrônico, câmeras, elétrica...). Todo dia, no horário escolhido, o servidor publica <b>uma</b> no seu Telegram, alternando as categorias e usando, em cada uma, a arte que está há mais tempo sem sair. Funciona com o app e o computador fechados.</p>' +
+      (st.configurado ? "" : '<div class="aviso erro peq">O Telegram ainda não está ligado. Ligue em <a href="#marca">Minha marca</a> para a publicação automática funcionar.</div>') +
+      '<div class="aviso peq' + (rot.ativa ? " ok" : "") + '"><label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="bb-ativa" style="width:auto"' + (rot.ativa ? " checked" : "") + '> Publicar uma arte por dia automaticamente</label>' +
+      '<label for="bb-hora">Horário (Brasília)</label><select id="bb-hora">' + horas + "</select>" +
+      '<label>Categorias da rotina (a ordem é a da rotação)</label><div id="bb-cats">' +
+      (ordem.length ? ordem.map(function (cat, i) {
+        return '<div class="linha" style="gap:6px;margin:4px 0"><label style="display:flex;gap:8px;align-items:center;flex:1;margin:0"><input type="checkbox" data-bc="' + i + '" style="width:auto"' + (marcadas[normCat(cat)] ? " checked" : "") + "> " + esc(cat) + ' <span class="mudo peq">(' + cont(cat) + " ativa(s))</span></label>" +
+          '<button class="texto" data-sobe="' + i + '" aria-label="Subir">▲</button><button class="texto" data-desce="' + i + '" aria-label="Descer">▼</button></div>';
+      }).join("") : '<p class="mudo peq" style="margin:4px 0">Guarde a primeira arte para escolher as categorias.</p>') + "</div>" +
+      '<div class="acoes"><button class="prim" id="bb-salvar">💾 Salvar rotina</button></div><div id="bb-prox"></div>' +
+      (rot.ultimo_status ? '<p class="peq" style="margin:8px 0 0">' + (rot.ultimo_status === "ok" ? "✅ Última publicação: <b>" + esc(rot.ultima_arte || "") + "</b> em " + esc(quandoCurto(rot.ultimo_em)) : "⚠ " + esc(rot.ultimo_status) + " (" + esc(quandoCurto(rot.ultimo_em)) + ")") + "</p>" : "") + "</div></div>";
+    html += '<div class="cartao"><h3>Artes guardadas (' + BIB.artes.length + "/60)</h3>" +
+      (BIB.artes.length ? '<div id="bb-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px"></div>' : '<p class="mudo peq">Nenhuma ainda. Para guardar: em <a href="#pronta">📎 Arte pronta</a> escolha as imagens e use <b>📚 Guardar na biblioteca</b>; em <a href="#criar">🎨 Criar arte</a> o botão também aparece.</p>') + "</div>";
+    c.innerHTML = html;
+    var lerRotina = function () {
+      var marc = {}; $$("[data-bc]", c).forEach(function (x) { marc[parseInt(x.dataset.bc, 10)] = x.checked; });
+      return { ativa: $("#bb-ativa", c).checked, hora: parseInt($("#bb-hora", c).value, 10), categorias: ordem.filter(function (x, i) { return marc[i]; }) };
+    };
+    var prever = function () {
+      var r = lerRotina(), box = $("#bb-prox", c), base = Object.assign({}, BIB.rotina || {}, r);
+      var l = BIB.artes.length ? proximasBib(BIB.artes, base, 7) : [];
+      box.innerHTML = l.length ? '<p class="peq" style="margin:10px 0 4px"><b>Próximas publicações:</b></p><ol class="peq" style="margin:0;padding-left:20px">' + l.map(function (p) { return "<li>" + esc(p.quando.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })) + " " + (p.quando.getHours() < 10 ? "0" : "") + p.quando.getHours() + "h · " + esc(p.arte.categoria) + " · " + esc(p.arte.titulo || "sem título") + "</li>"; }).join("") + "</ol>"
+        : (BIB.artes.length ? '<p class="peq mudo" style="margin:10px 0 0">Nenhuma arte ativa nas categorias marcadas.</p>' : "");
+    };
+    prever();
+    $$("[data-bc],#bb-hora,#bb-ativa", c).forEach(function (x) { x.onchange = prever; });
+    var troca = function (i, j) {
+      if (j < 0 || j >= ordem.length) return;
+      var r = lerRotina(), marc = {}; ordem.forEach(function (x) { marc[normCat(x)] = r.categorias.indexOf(x) >= 0; });
+      var t = ordem[i]; ordem[i] = ordem[j]; ordem[j] = t;
+      BIB.rascunho = { ativa: r.ativa, hora: r.hora, ordem: ordem.slice(), marc: marc }; montarBiblioteca(c, st);
+    };
+    $$("[data-sobe]", c).forEach(function (b) { b.onclick = function () { troca(parseInt(b.dataset.sobe, 10), parseInt(b.dataset.sobe, 10) - 1); }; });
+    $$("[data-desce]", c).forEach(function (b) { b.onclick = function () { troca(parseInt(b.dataset.desce, 10), parseInt(b.dataset.desce, 10) + 1); }; });
+    $("#bb-salvar", c).onclick = function () {
+      var b = this, r = lerRotina();
+      if (r.ativa && !r.categorias.length && BIB.artes.length) { A.avisar("Marque ao menos uma categoria.", "erro"); return; }
+      if (r.ativa && !BIB.artes.length) { A.avisar("Guarde ao menos uma arte antes de ligar a rotina.", "erro"); return; }
+      A.ocupado(b, true, "Salvando...");
+      q(sb.from("telegram_rotina").select("empresa_id").eq("empresa_id", E.id)).then(function (ex) {
+        return ex && ex.length ? q(sb.from("telegram_rotina").update(r).eq("empresa_id", E.id)) : q(sb.from("telegram_rotina").insert(Object.assign({ empresa_id: E.id }, r)));
+      }).then(function () {
+        A.avisar(r.ativa ? "Rotina ligada: 1 arte por dia às " + (r.hora < 10 ? "0" : "") + r.hora + "h." : "Rotina salva (desligada).", "ok"); verBiblioteca(c);
+      }).catch(function (e) { A.ocupado(b, false); A.avisar(erroBib(e), "erro"); });
+    };
+    var lista = $("#bb-lista", c); if (!lista) return;
+    lista.innerHTML = BIB.artes.map(function (a) {
+      return '<div class="cartao" style="padding:10px;margin:0' + (a.ativa ? "" : ";opacity:.7") + '" data-art="' + esc(a.id) + '"><img data-bimg alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:var(--sup2);display:block">' +
+        '<div style="margin-top:6px"><span class="selo">' + esc(a.categoria) + "</span>" + (a.ativa ? "" : ' <span class="selo atencao">pausada</span>') + "</div>" +
+        '<b class="peq">' + esc(a.titulo || "sem título") + '</b><div class="mudo peq">' + (a.vezes ? "Publicada " + a.vezes + "x · última " + esc(quandoCurto(a.ultima_publicacao)) : "Nunca publicada") + "</div>" +
+        '<div class="acoes" style="margin-top:6px"><button data-b="tg" class="peq">📢 Publicar agora</button><button data-b="ativa" class="peq">' + (a.ativa ? "⏸ Pausar" : "▶ Ativar") + '</button><button data-b="edita" class="peq">✏️ Editar</button><button data-b="rm" class="perigo peq">🗑 Remover</button></div><div data-b-box class="oculto"></div></div>';
+    }).join("");
+    Promise.resolve().then(function () {
+      return sb.storage.from("biblioteca").createSignedUrls(BIB.artes.map(function (a) { return a.imagem; }), 3600);
+    }).then(function (r) {
+      var mapa = {}; ((r && r.data) || []).forEach(function (x) { if (x && x.signedUrl) mapa[x.path] = x.signedUrl; });
+      BIB.artes.forEach(function (a) { var card = lista.querySelector('[data-art="' + a.id + '"]'); if (!card) return; a.url = mapa[a.imagem] || ""; if (a.url) card.querySelector("[data-bimg]").src = a.url; });
+    }).catch(function () { /* sem miniaturas */ });
+    var artDe = function (el) { var id = el.closest("[data-art]").dataset.art; return BIB.artes.filter(function (x) { return String(x.id) === id; })[0]; };
+    $$("[data-b]", lista).forEach(function (b) {
+      var a = artDe(b), acao = b.dataset.b, card = b.closest("[data-art]"), box = card.querySelector("[data-b-box]");
+      if (acao === "ativa") b.onclick = function () { A.ocupado(b, true, "..."); q(sb.from("telegram_biblioteca").update({ ativa: !a.ativa }).eq("id", a.id)).then(function () { verBiblioteca(c); }).catch(function (e) { A.ocupado(b, false); A.avisar(erroBib(e), "erro"); }); };
+      if (acao === "rm") b.onclick = function () {
+        if (!window.confirm("Remover esta arte da biblioteca?")) return;
+        A.ocupado(b, true, "...");
+        q(sb.from("telegram_biblioteca").delete().eq("id", a.id)).then(function () { sb.storage.from("biblioteca").remove([a.imagem]).catch(function () {}); verBiblioteca(c); })
+          .catch(function (e) { A.ocupado(b, false); A.avisar(erroBib(e), "erro"); });
+      };
+      if (acao === "edita") b.onclick = function () {
+        box.classList.remove("oculto");
+        box.innerHTML = '<div class="aviso peq"><label>Categoria</label><input data-e-cat maxlength="40" list="bib-cats2" value="' + esc(a.categoria) + '"><datalist id="bib-cats2">' + CATS_PADRAO.map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + "</datalist>" +
+          '<label>Título</label><input data-e-tit maxlength="80" value="' + esc(a.titulo || "") + '"><label>Legenda</label><textarea data-e-leg rows="7" maxlength="4096"></textarea>' +
+          '<div class="acoes"><button class="prim" data-e-ok>💾 Salvar</button><button data-e-x>Cancelar</button></div></div>';
+        box.querySelector("[data-e-leg]").value = a.legenda || "";
+        box.querySelector("[data-e-x]").onclick = function () { box.classList.add("oculto"); };
+        box.querySelector("[data-e-ok]").onclick = function () {
+          var ok = this, cat = box.querySelector("[data-e-cat]").value.trim();
+          if (!cat) { A.avisar("A categoria não pode ficar vazia.", "erro"); return; }
+          A.ocupado(ok, true, "Salvando...");
+          q(sb.from("telegram_biblioteca").update({ categoria: cat, titulo: box.querySelector("[data-e-tit]").value.trim(), legenda: box.querySelector("[data-e-leg]").value }).eq("id", a.id))
+            .then(function () { verBiblioteca(c); }).catch(function (e) { A.ocupado(ok, false); A.avisar(erroBib(e), "erro"); });
+        };
+      };
+      if (acao === "tg") {
+        if (!st.configurado) { b.classList.add("oculto"); return; }
+        b.onclick = function () {
+          if (!window.confirm("Publicar esta arte agora no Telegram " + st.canal + "? (Não conta na rotina diária.)")) return;
+          if (!a.url) { A.avisar("A imagem ainda não carregou. Aguarde um instante e tente de novo.", "erro"); return; }
+          A.ocupado(b, true, "Publicando...");
+          fetch(a.url).then(function (r) { if (!r.ok) throw new Error("Imagem não encontrada."); return r.blob(); })
+            .then(function (bl) { return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.readAsDataURL(bl); }); })
+            .then(function (url) { return A.funcao(sb, "telegram", { acao: "publicar", foto: url, legenda: a.legenda || "" }); })
+            .then(function (r) { if (!r || r.ok !== true) throw new Error(ERRO_FUNCAO_TG); A.ocupado(b, false); A.avisar("Publicado no Telegram ✅", "ok"); })
+            .catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
+        };
+      }
     });
   }
 
