@@ -8,7 +8,7 @@
   var IND_CHAVE = "anuncia_indicacao";
   (function () { var c = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12); if (c) try { localStorage.setItem(IND_CHAVE, c); } catch (e) { /* sem armazenamento */ } })();
   function indGuardado() { try { return localStorage.getItem(IND_CHAVE) || ""; } catch (e) { return ""; } }
-  var arte = { modelo: "promocao", formato: "post", campos: {}, fotos: [], fotosURL: [], legenda: "", legendaEditada: false, por: {}, emp: null };
+  var arte = { modelo: "promocao", formato: "post", estilo: {}, campos: {}, fotos: [], fotosURL: [], legenda: "", legendaEditada: false, por: {}, emp: null };
   var vigiaPix = null;
 
   function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }
@@ -254,7 +254,7 @@
     guardarAtual();
     var por = {};
     Object.keys(arte.por).forEach(function (m) { var r = arte.por[m]; por[m] = { campos: r.campos, fotosURL: r.fotosURL, legenda: r.legenda, legendaEditada: r.legendaEditada }; });
-    var d = { modelo: arte.modelo, formato: arte.formato, por: por };
+    var d = { modelo: arte.modelo, formato: arte.formato, estilo: arte.estilo, por: por };
     try { localStorage.setItem(chaveRasc(), JSON.stringify(d)); } catch (e) {
       // sem espaço para as fotos: guarda só os textos (as fotos continuam enquanto o app estiver aberto)
       Object.keys(por).forEach(function (m) { por[m].fotosURL = []; });
@@ -263,7 +263,7 @@
   }
   function carregarRasc() {
     if (arte.emp === E.id) return;
-    arte.emp = E.id; arte.por = {}; arte.modelo = "promocao"; arte.formato = "post";
+    arte.emp = E.id; arte.por = {}; arte.modelo = "promocao"; arte.formato = "post"; arte.estilo = {};
     var d = null;
     try { d = JSON.parse(localStorage.getItem(chaveRasc()) || "null"); } catch (e) { d = null; }
     if (d && d.por) {
@@ -275,6 +275,7 @@
       });
       if (R.MODELOS[d.modelo]) arte.modelo = d.modelo;
       if (R.FORMATOS[d.formato]) arte.formato = d.formato;
+      if (d.estilo && typeof d.estilo === "object") arte.estilo = d.estilo;
     }
     abrirModelo(arte.modelo);
   }
@@ -304,7 +305,7 @@
     var cliente = E.vitrine && E.slug ? window.AN_PUB.urlVitrine(E.slug) : (E.site ? (/^https?:\/\//i.test(E.site) ? E.site : "https://" + E.site) : "");
     return { cliente: cliente, anuncia: R.marcaLink(codigoInd).url };
   }
-  function desenharAgora(cv) { R.desenhar(cv, { modelo: arte.modelo, formato: arte.formato, campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd }); }
+  function desenharAgora(cv) { R.desenhar(cv, { modelo: arte.modelo, formato: arte.formato, campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo }); }
   // antes de baixar, compartilhar ou publicar: garante o QR da faixa "Feito com Anuncia Aí" na imagem
   function arteProntaParaSalvar() { return R.garantirQr().catch(function () {}).then(function () { var cv = $("#cv-arte"); if (cv) desenharAgora(cv); return cv; }); }
   var temporizador = null;
@@ -369,6 +370,15 @@
         return '<label class="botao peq" style="margin:0;cursor:pointer">📷 ' + (M.fotos === 2 ? (i ? "Depois" : "Antes") : "Escolher foto") + '<input type="file" accept="image/*" data-foto="' + i + '" class="oculto"></label>';
       }).join("") + "</div>" : "") +
       (!E.logo ? '<div class="aviso peq">Dica: coloque o seu logo em <a href="#marca">Minha marca</a> para ele aparecer nas artes.</div>' : "") +
+      '<details id="ar-est" style="margin-top:10px"' + (Object.keys(arte.estilo || {}).length ? " open" : "") + '><summary class="forte">🎨 Estilo: letra, tamanho, cores e foto</summary>' +
+      '<div class="duas"><div><label for="ar-fonte">Tipo de letra</label><select id="ar-fonte">' + R.FONTES.map(function (f) { return '<option value="' + f[0] + '">' + esc(f[1]) + "</option>"; }).join("") + '</select></div>' +
+      '<div><label for="ar-esc">Tamanho do texto</label><select id="ar-esc"><option value="0.85">Pequeno</option><option value="1">Normal</option><option value="1.15">Grande</option></select></div></div>' +
+      '<div class="duas"><div><label for="ar-c1">Cor do fundo</label><input type="color" id="ar-c1"></div><div><label for="ar-c2">Cor de destaque</label><input type="color" id="ar-c2"></div></div>' +
+      '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="ar-ct-auto"> Texto automático (claro ou escuro conforme o fundo)</label><label for="ar-ct">Cor do texto</label><input type="color" id="ar-ct">' +
+      '<div class="duas"><div><label for="ar-aj">Foto</label><select id="ar-aj"><option value="preencher">Preencher (corta as bordas)</option><option value="inteira">Mostrar inteira (sem cortar)</option></select></div>' +
+      '<div><label for="ar-ft">Tamanho da foto</label><select id="ar-ft"><option value="">Normal</option><option value="grande">Grande (texto menor)</option></select></div></div>' +
+      '<p class="mudo peq" style="margin:4px 0">A letra usa as fontes do aparelho: no celular e no computador o desenho pode mudar um pouco. No formato Quadrado sobra pouco espaço para a foto; o <b>Post (feed)</b> deixa a foto maior.</p>' +
+      '<button class="texto peq" id="ar-est-limpa">↺ Voltar ao estilo da minha marca</button></details>' +
       '<label for="ar-leg">Legenda do post</label><textarea id="ar-leg" rows="7"></textarea><button class="texto peq" id="ar-regera">↻ Gerar a legenda de novo</button>' + htmlRedesLeg("ar-redes") +
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px"><canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
@@ -388,6 +398,22 @@
       i.oninput = function () { arte.campos[i.dataset.campo] = i.value; redesenhar(); };
     });
     $("#ar-fmt", c).onchange = function () { arte.formato = this.value; redesenhar(); };
+    (function () {   // 🎨 estilo da arte
+      var es = arte.estilo = arte.estilo || {};
+      $("#ar-fonte", c).value = es.fonte || "padrao"; $("#ar-esc", c).value = String(es.escala || 1); $("#ar-aj", c).value = es.ajuste || "preencher"; $("#ar-ft", c).value = es.fotoTam || "";
+      $("#ar-c1", c).value = es.cor1 || E.cor1 || "#7c3aed"; $("#ar-c2", c).value = es.cor2 || E.cor2 || "#f59e0b";
+      $("#ar-ct-auto", c).checked = !es.txt; $("#ar-ct", c).value = es.txt || "#ffffff"; $("#ar-ct", c).disabled = !es.txt;
+      var mud = function () { redesenhar(); };
+      $("#ar-fonte", c).onchange = function () { es.fonte = this.value === "padrao" ? "" : this.value; mud(); };
+      $("#ar-esc", c).onchange = function () { es.escala = Number(this.value) === 1 ? 0 : Number(this.value); mud(); };
+      $("#ar-aj", c).onchange = function () { es.ajuste = this.value === "preencher" ? "" : this.value; mud(); };
+      $("#ar-ft", c).onchange = function () { es.fotoTam = this.value; mud(); };
+      $("#ar-c1", c).oninput = function () { es.cor1 = this.value; mud(); };
+      $("#ar-c2", c).oninput = function () { es.cor2 = this.value; mud(); };
+      $("#ar-ct-auto", c).onchange = function () { var ct = $("#ar-ct", c); ct.disabled = this.checked; es.txt = this.checked ? "" : ct.value; mud(); };
+      $("#ar-ct", c).oninput = function () { es.txt = this.value; mud(); };
+      $("#ar-est-limpa", c).onclick = function () { arte.estilo = {}; salvarRasc(); verCriar(c); };
+    })();
     if (arte.modelo === "frase") {
       var porFrase = function () { $("#ar-texto", c).value = arte.campos.texto; arte.legendaEditada = false; redesenhar(); };
       $("#ar-tema", c).onchange = function () { arte.campos.tema = this.value; arte.campos.salto = 0; fraseAutomatica(true); porFrase(); };
@@ -423,7 +449,7 @@
       A.ocupado(b, true, "Gerando vídeo (8 s)...");
       R.garantirQr().catch(function () {}).then(function () {
         var st = document.createElement("canvas");   // o vídeo é sempre vertical 9:16, mesmo que a arte esteja em outro formato
-        R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd });
+        R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
         return gerarVideo(st, 8);
       }).then(function (v) {
         var f = new File([v.blob], "anuncia-ai-" + arte.modelo + "-" + Date.now() + "." + v.ext, { type: v.blob.type });
