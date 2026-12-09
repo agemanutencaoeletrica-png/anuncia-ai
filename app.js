@@ -518,7 +518,27 @@
     for (var i = 0; i < ts.length; i++) { try { if (MediaRecorder.isTypeSupported(ts[i][0])) return { mime: ts[i][0], ext: ts[i][1] }; } catch (e) { /* tenta o próximo */ } }
     return null;
   }
-  // fonte: canvas qualquer (a arte em formato story); devolve { blob, ext }
+  // cor média de um canto da imagem (para o fundo da cena vertical)
+  function corCanto(fonte, fw, fh, direita) {
+    try {
+      var t = document.createElement("canvas"); t.width = 1; t.height = 1; var x = t.getContext("2d");
+      var sw = Math.max(1, Math.round(fw * 0.06)), sh = Math.max(1, Math.round(fh * 0.06));
+      x.drawImage(fonte, direita ? fw - sw : 0, direita ? fh - sh : 0, sw, sh, 0, 0, 1, 1);
+      var d = x.getImageData(0, 0, 1, 1).data; if (d[3] < 200) throw new Error("transparente"); return "rgb(" + d[0] + "," + d[1] + "," + d[2] + ")";
+    } catch (e) { return direita ? "#4c1d95" : "#7c3aed"; }
+  }
+  // cena 1080x1920: fundo com as cores da arte e a arte inteira dentro da área segura (sem ficar atrás dos botões do Reels/Story)
+  function cenaVertical(fonte, topo, base) {
+    var W = 1080, H = 1920, fw = fonte.naturalWidth || fonte.width, fh = fonte.naturalHeight || fonte.height;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var cx = cv.getContext("2d");
+    var g = cx.createLinearGradient(0, 0, W, H); g.addColorStop(0, corCanto(fonte, fw, fh, false)); g.addColorStop(1, corCanto(fonte, fw, fh, true));
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    var area = H - topo - base, k = Math.min(W / fw, area / fh), w = fw * k, h = fh * k;
+    cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 30; cx.shadowOffsetY = 8; cx.imageSmoothingQuality = "high";
+    cx.drawImage(fonte, (W - w) / 2, topo + (area - h) / 2, w, h); cx.restore();
+    return cv;
+  }
+  // fonte: canvas ou imagem qualquer; vai para a área segura (topo 140, base 320) e devolve { blob, ext }
   function gerarVideo(fonte, segundos) {
     return new Promise(function (ok, falha) {
       var t = tipoVideo(), W = 1080, H = 1920;
@@ -531,12 +551,13 @@
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) parts.push(ev.data); };
       rec.onerror = function (ev) { falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
       rec.onstop = function () { var b = new Blob(parts, { type: t.mime.split(";")[0] }); b.size > 1000 ? ok({ blob: b, ext: t.ext }) : falha(new Error("O vídeo saiu vazio. Tente de novo.")); };
+      var cena = cenaVertical(fonte, 140, 320);
       var ini = performance.now(), dur = segundos * 1000;
       function quadro(agora) {
-        var p = Math.min(1, (agora - ini) / dur), z = 1 + 0.06 * p, w = W * z, h = H * z;
+        var p = Math.min(1, (agora - ini) / dur), z = 1 + 0.03 * p, w = W * z, h = H * z;
         cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
         cx.globalAlpha = Math.min(1, p * 12);   // entrada suave nos primeiros 0,7 s
-        cx.drawImage(fonte, (W - w) / 2, (H - h) / 2, w, h);
+        cx.drawImage(cena, (W - w) / 2, (H - h) / 2, w, h);
         cx.globalAlpha = 1;
         if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e) { falha(e); } }, 200);
       }
@@ -544,6 +565,19 @@
     });
   }
 
+  // entrega um arquivo: copia a legenda e abre o compartilhar do aparelho (ou baixa)
+  function entregarArquivo(f, leg, msgBaixou) {
+    return A.copiar(leg || "", "Legenda copiada.").catch(function () {}).then(function () {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], text: leg || "" }).catch(function (e) { if (e && e.name === "AbortError") return; A.baixar(f, f.name); });
+      A.baixar(f, f.name); A.avisar(msgBaixou || "Arquivo baixado e legenda copiada.", "ok");
+    });
+  }
+  // abre a imagem da biblioteca (URL assinada) como Image
+  function imagemDe(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("Imagem não encontrada."); return r.blob(); }).then(function (bl) {
+      return new Promise(function (ok, no) { var u = URL.createObjectURL(bl), im = new Image(); im.onload = function () { URL.revokeObjectURL(u); ok(im); }; im.onerror = function () { URL.revokeObjectURL(u); no(new Error("Não consegui abrir a imagem.")); }; im.src = u; });
+    });
+  }
   function podeCompartilhar() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.jpg", { type: "image/jpeg" })] })); } catch (e) { return false; } }
 
   // ---------- minha marca ----------
@@ -944,6 +978,29 @@
     }
     return null;
   }
+  // hora e dia no horário de Brasília (o mesmo que o servidor usa)
+  function diaHoraBR(ms) {
+    var p = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+    return { dia: p.year + "-" + p.month + "-" + p.day, hora: parseInt(p.hour, 10) % 24 };
+  }
+  var JANELA_ROTINA_H = 6;   // igual à função telegram-agenda
+  // aviso quando a rotina diária não está publicando; devolve html (ou "")
+  function avisoRotina(rot, agora) {
+    if (!rot || !rot.ativa) return "";
+    var n = diaHoraBR(agora), msgs = [], s = rot.ultimo_status || "";
+    var hh = (rot.hora < 10 ? "0" : "") + rot.hora + ":00";
+    if (s && s !== "ok") msgs.push((/^A foto saiu/.test(s) ? "A última publicação saiu incompleta: " : "A última tentativa não deu certo: ") + esc(s));
+    if (rot.ultimo_dia !== n.dia && n.hora >= rot.hora + 1) {
+      msgs.push(n.hora >= rot.hora + JANELA_ROTINA_H
+        ? "<b>Hoje não saiu publicação</b> (horário: " + hh + ", Brasília). Se você ligou a rotina depois desse horário, ela começa amanhã. Se não, o agendamento do servidor pode estar parado: confira o cron e avise o suporte."
+        : "Hoje ainda não saiu publicação (horário: " + hh + ", Brasília). O servidor tenta a cada 10 minutos; se continuar assim, confira o cron.");
+    }
+    if (rot.ultimo_dia) {
+      var dias = Math.round((Date.parse(n.dia + "T00:00:00Z") - Date.parse(rot.ultimo_dia + "T00:00:00Z")) / 864e5);
+      if (dias >= 2) msgs.push("A rotina não roda há <b>" + dias + " dias</b> (última vez em " + esc(rot.ultimo_dia.split("-").reverse().join("/")) + ").");
+    }
+    return msgs.length ? '<div class="aviso erro" role="alert"><b>⚠ Atenção com a publicação diária</b><ul style="margin:6px 0 0 18px;padding:0">' + msgs.map(function (m) { return "<li>" + m + "</li>"; }).join("") + "</ul></div>" : "";
+  }
   // simula os próximos dias (sem gravar nada)
   function proximasBib(artes, rotina, dias) {
     var cats = rotina.categorias || [], sim = artes.map(function (a) { return Object.assign({}, a); }), prox = rotina.proxima || 0, out = [];
@@ -1004,7 +1061,7 @@
     ordem = ordem.filter(function (x) { return BIB.artes.some(function (a) { return normCat(a.categoria) === normCat(x); }) || (rot.categorias || []).some(function (y) { return normCat(y) === normCat(x); }); });
     var horas = ""; for (var h = 0; h < 24; h++) horas += '<option value="' + h + '"' + (h === rot.hora ? " selected" : "") + ">" + (h < 10 ? "0" : "") + h + ":00</option>";
     var cont = function (cat) { return BIB.artes.filter(function (a) { return normCat(a.categoria) === normCat(cat) && a.ativa; }).length; };
-    var html = '<div class="cartao"><h2>📚 Biblioteca de artes</h2>' +
+    var html = '<div class="cartao"><h2>📚 Biblioteca de artes</h2>' + avisoRotina(BIB.rotina, Date.now()) +
       '<p class="mudo peq">Guarde aqui as suas artes (pintura, porteiro eletrônico, câmeras, elétrica...). Todo dia, no horário escolhido, o servidor publica <b>uma</b> no seu Telegram, alternando as categorias e usando, em cada uma, a arte que está há mais tempo sem sair. Funciona com o app e o computador fechados.</p>' +
       (st.configurado ? "" : '<div class="aviso erro peq">O Telegram ainda não está ligado. Ligue em <a href="#marca">Minha marca</a> para a publicação automática funcionar.</div>') +
       '<div class="aviso peq' + (rot.ativa ? " ok" : "") + '"><label style="display:flex;gap:8px;align-items:center;font-weight:800"><input type="checkbox" id="bb-ativa" style="width:auto"' + (rot.ativa ? " checked" : "") + '> Publicar uma arte por dia automaticamente</label>' +
@@ -1055,7 +1112,7 @@
       return '<div class="cartao" style="padding:10px;margin:0' + (a.ativa ? "" : ";opacity:.7") + '" data-art="' + esc(a.id) + '"><img data-bimg alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:var(--sup2);display:block">' +
         '<div style="margin-top:6px"><span class="selo">' + esc(a.categoria) + "</span>" + (a.ativa ? "" : ' <span class="selo atencao">pausada</span>') + "</div>" +
         '<b class="peq">' + esc(a.titulo || "sem título") + '</b><div class="mudo peq">' + (a.vezes ? "Publicada " + a.vezes + "x · última " + esc(quandoCurto(a.ultima_publicacao)) : "Nunca publicada") + "</div>" +
-        '<div class="acoes" style="margin-top:6px"><button data-b="tg" class="peq">📢 Publicar agora</button><button data-b="ativa" class="peq">' + (a.ativa ? "⏸ Pausar" : "▶ Ativar") + '</button><button data-b="edita" class="peq">✏️ Editar</button><button data-b="rm" class="perigo peq">🗑 Remover</button></div><div data-b-box class="oculto"></div></div>';
+        '<div class="acoes" style="margin-top:6px"><button data-b="tg" class="peq">📢 Publicar agora</button><button data-b="story" class="peq" title="Versão vertical 1080×1920 para Story e Status">📱 Story/Status</button><button data-b="video" class="peq" title="Vídeo vertical de 8 s para Reels e Status">🎬 Vídeo</button><button data-b="ativa" class="peq">' + (a.ativa ? "⏸ Pausar" : "▶ Ativar") + '</button><button data-b="edita" class="peq">✏️ Editar</button><button data-b="rm" class="perigo peq">🗑 Remover</button></div><div data-b-box class="oculto"></div></div>';
     }).join("");
     Promise.resolve().then(function () {
       return sb.storage.from("biblioteca").createSignedUrls(BIB.artes.map(function (a) { return a.imagem; }), 3600);
@@ -1087,6 +1144,20 @@
           q(sb.from("telegram_biblioteca").update({ categoria: cat, titulo: box.querySelector("[data-e-tit]").value.trim(), legenda: box.querySelector("[data-e-leg]").value }).eq("id", a.id))
             .then(function () { verBiblioteca(c); }).catch(function (e) { A.ocupado(ok, false); A.avisar(erroBib(e), "erro"); });
         };
+      };
+      if (acao === "story" || acao === "video") b.onclick = function () {
+        if (!a.url) { A.avisar("A imagem ainda não carregou. Aguarde um instante e tente de novo.", "erro"); return; }
+        var ehVideo = acao === "video", rot0 = b.textContent;
+        A.ocupado(b, true, ehVideo ? "Gravando 8 s..." : "Gerando...");
+        imagemDe(a.url).then(function (im) {
+          if (!ehVideo) return new Promise(function (ok) { cenaVertical(im, 220, 220).toBlob(function (bl) { ok({ blob: bl, ext: "jpg" }); }, "image/jpeg", 0.92); });
+          return gerarVideo(im, 8);
+        }).then(function (r) {
+          if (!r.blob) throw new Error("Não consegui gerar o arquivo.");
+          A.ocupado(b, false);
+          var f = new File([r.blob], "anuncia-ai-" + (ehVideo ? "video" : "story") + "-" + Date.now() + "." + r.ext, { type: r.blob.type || (r.ext === "jpg" ? "image/jpeg" : "video/" + r.ext) });
+          return entregarArquivo(f, a.legenda || "", (ehVideo ? "Vídeo" : "Imagem") + " baixado(a) e legenda copiada." + (r.ext === "webm" ? " Atenção: formato WEBM; se a rede recusar, tente em outro aparelho com Chrome atualizado." : ""));
+        }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
       };
       if (acao === "tg") {
         if (!st.configurado) { b.classList.add("oculto"); return; }
