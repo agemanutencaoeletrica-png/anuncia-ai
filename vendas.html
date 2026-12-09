@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<title>Anuncia Aí — artes e vídeos prontos para o seu negócio postar</title>
+<meta name="description" content="Crie artes e vídeos com a marca da sua empresa, com legenda pronta, e publique no Telegram, Instagram, Facebook e WhatsApp. Teste 7 dias grátis.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+<style>
+  .hero { background: linear-gradient(130deg, #7c3aed, #a855f7 60%, #f59e0b); color: #fff; padding: 56px 20px 60px; text-align: center; }
+  .hero h1 { font-size: clamp(28px, 6vw, 48px); font-weight: 900; letter-spacing: -1px; line-height: 1.1; max-width: 820px; margin: 0 auto; }
+  .hero h1 span { color: #fde68a; }
+  .hero p { font-size: 19px; max-width: 660px; margin: 16px auto 22px; opacity: .95; }
+  .hero .botao { font-size: 18px; padding: 14px 26px; }
+  .hero .sec-btn { display: inline-block; margin: 6px 6px 0; }
+  .sec { max-width: 980px; margin: 0 auto; padding: 42px 16px 6px; }
+  .sec h2 { font-size: 28px; text-align: center; margin-bottom: 8px; }
+  .sec .sub { text-align: center; color: var(--mudo); max-width: 640px; margin: 0 auto 20px; }
+  .itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .item { background: var(--sup); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; }
+  .item .ic { font-size: 30px; }
+  .exemplos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .exemplos canvas { width: 100%; border-radius: 14px; box-shadow: var(--sombra); }
+  .videos { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+  .videos figure { margin: 0; text-align: center; max-width: 300px; }
+  .videos video { width: 100%; border-radius: 14px; background: #000; box-shadow: var(--sombra); }
+  .videos figcaption { font-size: 14px; color: var(--mudo); margin-top: 6px; }
+  .passos { counter-reset: p; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .passos div { background: var(--sup); border: 1px solid var(--borda); border-radius: 14px; padding: 16px 16px 16px 58px; position: relative; }
+  .passos div::before { counter-increment: p; content: counter(p); position: absolute; left: 14px; top: 14px; width: 32px; height: 32px; border-radius: 50%; background: #7c3aed; color: #fff; font-weight: 900; display: grid; place-items: center; }
+  .claro { background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 16px 18px; max-width: 760px; margin: 0 auto; }
+  details { background: var(--sup); border: 1px solid var(--borda); border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
+  summary { font-weight: 800; cursor: pointer; }
+  .final { text-align: center; padding: 48px 16px; }
+  .final .botao { font-size: 18px; padding: 14px 26px; }
+  .rodape { text-align: center; padding: 20px 16px 34px; color: var(--mudo); font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <h1>Artes e vídeos com a <span>sua marca</span>, prontos para postar em 1 minuto</h1>
+  <p>Escolha o modelo, preencha, coloque a sua foto e pronto: arte, legenda com hashtags e vídeo para Story e Reels. Sem saber design.</p>
+  <a class="botao dest" href="app.html">Testar 7 dias grátis</a>
+  <p style="font-size:14px;margin:12px auto 0">Sem cartão para testar</p>
+  <a class="botao sec-btn" href="#planos">Ver planos</a>
+</header>
+
+<section class="sec"><h2>Veja o que dá para criar</h2><p class="sub">Exemplos feitos no próprio app, com dados de exemplo.</p><div class="exemplos" id="exemplos"></div></section>
+
+<section class="sec"><h2>O que você ganha</h2><p class="sub">Tudo em um só lugar, no celular ou no computador.</p><div class="itens">
+  <div class="item"><div class="ic">🎨</div><h3>Artes com a sua marca</h3><p class="mudo">Promoção, novidade, divulgar serviço, antes e depois, lista de serviços, aviso e frase do dia. Logo, cores e contatos já entram sozinhos.</p></div>
+  <div class="item"><div class="ic">✍️</div><h3>Legenda pronta</h3><p class="mudo">O app escreve a legenda com seus contatos, links e hashtags do seu ramo e da sua cidade. Você pode editar.</p></div>
+  <div class="item"><div class="ic">📱</div><h3>Feed, Story e Status</h3><p class="mudo">O mesmo conteúdo no formato certo: post, Story e Status do WhatsApp (1080×1920).</p></div>
+  <div class="item"><div class="ic">🎬</div><h3>Vídeo para Reels e Status</h3><p class="mudo">Com um toque, a arte vira um vídeo vertical de 8 segundos, pronto para compartilhar.</p></div>
+  <div class="item"><div class="ic">📎</div><h3>Arte pronta</h3><p class="mudo">Já tem uma imagem feita? Ela entra sem mudar o desenho, só ganha uma faixa fina da marca embaixo.</p></div>
+  <div class="item"><div class="ic">📚</div><h3>Biblioteca com publicação diária</h3><p class="mudo">Guarde suas artes e escolha o horário: uma arte por dia é publicada sozinha no seu canal do Telegram, alternando as categorias.</p></div>
+  <div class="item"><div class="ic">🗓️</div><h3>Agendamento no Telegram</h3><p class="mudo">Escolha o dia e a hora. O servidor publica sozinho, mesmo com o app e o computador fechados.</p></div>
+  <div class="item"><div class="ic">🤝</div><h3>Vitrine e indicações</h3><p class="mudo">Apareça no Guia da sua cidade e ganhe indicando outras empresas.</p></div>
+</div></section>
+
+<section class="sec"><h2>Veja funcionando</h2><p class="sub">Vídeos curtos, sem som, com dados de exemplo.</p><div class="videos">
+  <figure><video controls playsinline preload="none" src="videos/como-criar-e-publicar.mp4"></video><figcaption>Criar uma arte e publicar</figcaption></figure>
+  <figure><video controls playsinline preload="none" src="videos/biblioteca-publicacao-diaria.mp4"></video><figcaption>Biblioteca: uma arte por dia, sozinha</figcaption></figure>
+</div></section>
+
+<section class="sec"><h2>Como funciona</h2><div class="passos">
+  <div><h3>Crie a conta</h3><p class="mudo">Teste 7 dias, sem cartão.</p></div>
+  <div><h3>Coloque a sua marca</h3><p class="mudo">Logo, cores, WhatsApp e Instagram, uma vez só.</p></div>
+  <div><h3>Crie a arte</h3><p class="mudo">Escolha o modelo, preencha e coloque a foto.</p></div>
+  <div><h3>Publique</h3><p class="mudo">Toque em Postar, ou deixe a biblioteca publicar no Telegram todo dia.</p></div>
+</div></section>
+
+<section class="sec"><h2>O que é automático e o que exige um toque seu</h2>
+  <div class="claro"><p style="margin:0 0 8px"><b>O que o Anuncia Aí faz sozinho:</b> publica no seu canal do <b>Telegram</b>, na hora agendada ou na rotina diária.</p>
+  <p style="margin:0"><b>O que exige um toque seu:</b> Instagram, Facebook e WhatsApp. Essas redes não deixam aplicativos de fora publicarem sozinhos. O Anuncia Aí deixa a arte, o vídeo e a legenda prontos e abre o menu de compartilhar do seu celular: você escolhe a rede e toca em publicar.</p></div></section>
+
+<section class="sec" id="planos"><h2>Planos</h2><p class="sub">Comece grátis por 7 dias.</p><div class="planos" id="lista-planos"><div class="item">Mensal · cobrança no cartão ou Pix</div></div>
+  <p class="mudo peq" style="text-align:center;margin-top:12px">Cartão: renova sozinho. Pix: você recebe o código 5 dias antes do vencimento. Pagamento pelo Mercado Pago.</p></section>
+
+<section class="sec"><h2>Perguntas frequentes</h2>
+  <details><summary>Preciso saber design?</summary><p class="mudo">Não. Você escolhe o modelo, escreve os textos e coloca a foto. A marca, as cores e os contatos entram sozinhos.</p></details>
+  <details><summary>Preciso informar cartão para testar?</summary><p class="mudo">Não. O teste de 7 dias é sem cartão.</p></details>
+  <details><summary>Posso cancelar quando quiser?</summary><p class="mudo">Sim. No cartão, cancele a renovação pelo Mercado Pago ou pedindo a nós; o acesso continua até o fim do período já pago. No Pix, basta não pagar o próximo código.</p></details>
+  <details><summary>Publica sozinho no Instagram?</summary><p class="mudo">Não. No Instagram, Facebook e WhatsApp o app deixa tudo pronto e você toca em publicar. A publicação automática vale para o Telegram.</p></details>
+  <details><summary>Funciona no celular?</summary><p class="mudo">Sim. Abra no navegador e adicione à tela inicial. No computador também funciona.</p></details>
+  <details><summary>As minhas fotos e dados ficam seguros?</summary><p class="mudo">Os dados ficam em servidor protegido e só a sua empresa enxerga os seus. Veja os <a href="termos.html">Termos de Uso</a> e a <a href="privacidade.html">Política de Privacidade</a>.</p></details>
+</section>
+
+<section class="final"><h2 style="font-size:28px;margin-bottom:10px">Pronto para divulgar o seu negócio?</h2>
+  <p class="mudo" style="margin-bottom:18px">Crie a primeira arte em 1 minuto.</p>
+  <a class="botao dest" href="app.html">Testar 7 dias grátis</a>
+  <p style="margin-top:14px"><a id="zap-final" target="_blank" rel="noopener" href="#" class="oculto">💬 Falar no WhatsApp</a></p></section>
+<p class="rodape" id="rodape">Anuncia Aí · <a href="termos.html">Termos de Uso</a> · <a href="privacidade.html">Política de Privacidade</a></p>
+<script src="config.js"></script>
+<script src="comum.js"></script>
+<script src="artes.js"></script>
+<script>
+(function () {
+  var A = window.AN, R = window.AN_ARTES;
+  // indicação: mantém o código recebido no link
+  var ind = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12);
+  if (ind) { try { localStorage.setItem("anuncia_indicacao", ind); } catch (e) { /* sem armazenamento */ } }
+  var ex = [
+    { formato: "post", modelo: "promocao", campos: { titulo: "Combo X-Burguer + batata", de: "39,90", por: "29,90", detalhe: "Só nesta sexta!" }, empresa: { nome: "Lanchonete do Zé", cor1: "#b91c1c", cor2: "#facc15", whatsapp: "(31) 99999-0000", cidade: "Contagem" } },
+    { formato: "post", modelo: "servico", campos: { titulo: "Nossos serviços", itens: "Instalações\nManutenção\nReforma", detalhe: "Orçamento grátis!" }, empresa: { nome: "Eletricista Exemplo", cor1: "#14325c", cor2: "#f5b800", whatsapp: "(31) 98888-0000", cidade: "Belo Horizonte" } },
+    { formato: "post", modelo: "novidade", campos: { titulo: "Nova coleção de verão", texto: "Peças a partir de R$ 49" }, empresa: { nome: "Moda Bela", cor1: "#db2777", cor2: "#fde68a", instagram: "@modabela" } },
+    { formato: "post", modelo: "aviso", campos: { titulo: "Horário de funcionamento", texto: "Seg a sex: 8h às 19h\nSábado: 8h às 13h" }, empresa: { nome: "Pet Feliz", cor1: "#0f766e", cor2: "#fbbf24", whatsapp: "(31) 98888-7777" } }
+  ];
+  var box = document.getElementById("exemplos");
+  R.garantirQr().catch(function () {}).then(function () {
+    ex.forEach(function (d) { var cv = document.createElement("canvas"); R.desenhar(cv, Object.assign({ fotos: [] }, d)); box.appendChild(cv); });
+  });
+  // links de entrada levam o código de indicação, se houver
+  if (ind) Array.prototype.forEach.call(document.querySelectorAll('a[href="app.html"]'), function (a) { a.href = "app.html?ind=" + ind; });
+  // WhatsApp de suporte
+  if (A.CFG.SUPORTE_WHATSAPP) {
+    var z = document.getElementById("zap-final"); z.href = A.linkZap(A.CFG.SUPORTE_WHATSAPP, "Olá! Quero saber mais do Anuncia Aí."); z.classList.remove("oculto");
+  }
+  // planos: sempre os valores reais do servidor (nada de preço escrito aqui)
+  if (A.configurado()) {
+    fetch(A.CFG.SUPABASE_URL + "/rest/v1/planos?select=*&ativo=eq.true&order=ordem", { headers: { apikey: A.CFG.SUPABASE_ANON_KEY, Authorization: "Bearer " + A.CFG.SUPABASE_ANON_KEY } })
+      .then(function (r) { return r.json(); }).then(function (ps) {
+        if (!Array.isArray(ps) || !ps.length) return;
+        document.getElementById("lista-planos").innerHTML = ps.map(function (p) {
+          return '<div class="plano"><div class="forte">' + A.esc(p.nome) + '</div><div class="preco">' + A.dinheiro(p.preco) + '</div><div class="mudo peq">' +
+            (p.meses === 1 ? "por mês" : "a cada " + p.meses + " meses (" + A.dinheiro(p.preco / p.meses) + "/mês)") + '</div><div class="acoes"><a class="botao prim" href="app.html' + (ind ? "?ind=" + ind : "") + '">Começar grátis</a></div></div>';
+        }).join("");
+      }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
