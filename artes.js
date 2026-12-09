@@ -387,5 +387,45 @@
     return (String(texto || "").trim() ? String(texto).trim() + "\n\n" : "") + (e.nome ? e.nome + "\n" : "") + (contato ? contato + "\n" : "") + (ls ? "\n" + ls + "\n" : "") + "\n" + tags;
   }
 
-  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta };
+  // ---------- legenda ajustada para cada rede (o texto base é o da legenda; nada é inventado) ----------
+  var REDES_LEG = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["kwai", "Kwai"], ["x", "X"], ["facebook", "Facebook / WhatsApp"]];
+  // tamanho como o X conta: link = 23; emoji e letras fora do alfabeto latino = 2; o resto = 1
+  function contaX(t) {
+    var s = String(t || "").replace(/https?:\/\/\S+/g, "\u0001".repeat(23)), n = 0;
+    Array.from(s).forEach(function (ch) { var p = ch.codePointAt(0); n += (p <= 0x10FF || (p >= 0x2000 && p <= 0x200D) || (p >= 0x2010 && p <= 0x201F) || (p >= 0x2032 && p <= 0x2037)) ? 1 : 2; });
+    return n;
+  }
+  function legendaRede(rede, texto) {
+    texto = String(texto || "").replace(/\r/g, "");
+    if (rede === "facebook" || !rede) return texto;
+    var tags = [], corpo = [], temLink = false, zap = "", linkCliente = "";
+    texto.split("\n").forEach(function (l) {
+      if (/^\s*(#\S+\s*)+$/.test(l)) { l.trim().split(/\s+/).forEach(function (h) { if (tags.indexOf(h) < 0) tags.push(h); }); return; }
+      if (/https?:\/\//i.test(l)) { temLink = true; if (!linkCliente && /^🔗/.test(l.trim())) linkCliente = (l.match(/https?:\/\/\S+/) || [""])[0]; return; }
+      if (/whatsapp/i.test(l) && !zap) zap = l.trim();
+      corpo.push(l);
+    });
+    var base = corpo.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    var extra = { tiktok: ["#fyp", "#paravoce"], kwai: ["#kwai"] }[rede] || [];
+    if (rede === "x") {
+      var cab = base.split(/\n\s*\n/)[0].split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+      var fim = [zap && cab.indexOf(zap) < 0 ? zap : "", linkCliente, tags.slice(0, 2).join(" ")].filter(Boolean).join("\n");
+      var cabT = cab.join("\n");
+      var monta = function (c) { return c + (fim ? "\n\n" + fim : ""); };
+      var t = monta(cabT);
+      while (contaX(t) > 275 && fim) { if (/\n/.test(fim)) fim = fim.split("\n").slice(0, -1).join("\n"); else fim = ""; t = monta(cabT); }
+      var ps = cabT.split(" ");
+      while (contaX(t) > 275 && ps.length > 1) { ps.pop(); cabT = ps.join(" ").replace(/[\s,;:\-–]+$/, "") + "…"; t = monta(cabT); ps[ps.length - 1] = ps[ps.length - 1].replace(/…$/, ""); }
+      return t;
+    }
+    var partes = [base];
+    if (temLink && rede === "instagram") partes.push("🔗 Link na bio");
+    if (temLink && (rede === "tiktok" || rede === "kwai")) partes.push("🔗 Link no perfil");
+    var ht = tags.slice(0, rede === "instagram" ? 10 : 8); extra.forEach(function (h) { if (ht.indexOf(h) < 0) ht.push(h); });
+    if (ht.length) partes.push(ht.join(" "));
+    var r = partes.filter(Boolean).join("\n\n");
+    return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
+  }
+
+  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, REDES_LEG: REDES_LEG };
 })();

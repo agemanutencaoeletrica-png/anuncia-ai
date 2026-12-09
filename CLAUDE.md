@@ -39,3 +39,4 @@ Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do 
 - Botão **🎬 Vídeo (Reels/Status)** em Criar arte: grava no aparelho (MediaRecorder + canvas) 8 s verticais 1080×1920 com zoom suave, sempre em formato story; MP4 quando o navegador deixa, senão WEBM. Compartilha pelo menu do celular ou baixa.
 
 - **Página de vendas**: `vendas.html` (exemplos em canvas, vídeos de `videos/`, planos lidos do Supabase, FAQ, `?ind=` repassado ao app). Não escrever preço no HTML.
+- **Publicar por rede**: aba `📲 Como publicar` (`verRedes`, passo a passo; textos podem ficar velhos quando as redes mudarem os botões) e botões "Copiar a legenda ajustada" em Criar arte e Arte pronta (`R.legendaRede`: Instagram/TikTok/Kwai trocam links por "link na bio/perfil"; X corta em 275 pela contagem do X, `R.contaX`; Facebook/WhatsApp = legenda normal). Só o Telegram publica sozinho.

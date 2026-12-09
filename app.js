@@ -3,7 +3,7 @@
   "use strict";
   var A = window.AN, R = window.AN_ARTES, esc = A.esc, $ = A.$, $$ = A.$$;
   var app = $("#app"), sb = null, E = null, PLANOS = [], logoImg = null, logoDe = null;
-  var ABAS = [["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["biblioteca", "📚 Biblioteca"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
+  var ABAS = [["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["biblioteca", "📚 Biblioteca"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["redes", "📲 Como publicar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
   // código de indicação que veio no link (?ind=XXXXXX): fica guardado até a empresa ser criada
   var IND_CHAVE = "anuncia_indicacao";
   (function () { var c = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12); if (c) try { localStorage.setItem(IND_CHAVE, c); } catch (e) { /* sem armazenamento */ } })();
@@ -167,7 +167,7 @@
     $("#abas").innerHTML = ABAS.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
     faixa();
     var c = $("#conteudo");
-    ({ criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, sugestoes: verSugestoes, mais: verMais })[aba](c);
+    ({ criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, redes: verRedes, sugestoes: verSugestoes, mais: verMais })[aba](c);
   }
 
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
@@ -318,6 +318,22 @@
       salvarRasc();
     }, 120);
   }
+
+  // botões "copiar legenda para cada rede": ajusta o texto (links, hashtags, tamanho) e copia
+  function htmlRedesLeg(id) {
+    return '<div class="peq mudo" style="margin-top:8px">Copiar a legenda ajustada para:</div><div class="acoes" id="' + id + '" style="margin-top:4px">' +
+      R.REDES_LEG.map(function (r) { return '<button class="peq" data-lr="' + r[0] + '">' + A.esc(r[1]) + '</button>'; }).join("") + "</div>" +
+      '<p class="mudo peq" style="margin:4px 0 0">Instagram, TikTok e Kwai: o link não clica na legenda, por isso entra "link na bio". X: no máximo 280 caracteres.</p>';
+  }
+  function ligaRedesLeg(c, id, pegaTexto) {
+    $$("#" + id + " [data-lr]", c).forEach(function (b) {
+      b.onclick = function () {
+        if (!String(pegaTexto() || "").trim()) { A.avisar("Escreva ou gere a legenda primeiro.", "erro"); return; }
+        var r = b.dataset.lr, t = R.legendaRede(r, pegaTexto()), nome = (R.REDES_LEG.filter(function (x) { return x[0] === r; })[0] || [0, r])[1];
+        A.copiar(t, "Legenda para " + nome + " copiada" + (r === "x" ? " (" + R.contaX(t) + "/280 caracteres)" : "") + ".");
+      };
+    });
+  }
   function verCriar(c) {
     carregarRasc();
     var M = R.MODELOS[arte.modelo];
@@ -346,7 +362,7 @@
         return '<label class="botao peq" style="margin:0;cursor:pointer">📷 ' + (M.fotos === 2 ? (i ? "Depois" : "Antes") : "Escolher foto") + '<input type="file" accept="image/*" data-foto="' + i + '" class="oculto"></label>';
       }).join("") + "</div>" : "") +
       (!E.logo ? '<div class="aviso peq">Dica: coloque o seu logo em <a href="#marca">Minha marca</a> para ele aparecer nas artes.</div>' : "") +
-      '<label for="ar-leg">Legenda do post</label><textarea id="ar-leg" rows="7"></textarea><button class="texto peq" id="ar-regera">↻ Gerar a legenda de novo</button>' +
+      '<label for="ar-leg">Legenda do post</label><textarea id="ar-leg" rows="7"></textarea><button class="texto peq" id="ar-regera">↻ Gerar a legenda de novo</button>' + htmlRedesLeg("ar-redes") +
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px"><canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
@@ -415,6 +431,7 @@
       }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
     };
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
+    ligaRedesLeg(c, "ar-redes", function () { return $("#ar-leg").value; });
     $("#ar-vit", c).onclick = function () {
       if (!E.vitrine) { if (window.confirm("A sua vitrine está desligada. Abrir 🤝 Comunidade para ligar?")) location.hash = "#comunidade"; return; }
       var b = this; A.ocupado(b, true, "Enviando...");
@@ -779,7 +796,7 @@
       '<label class="botao prim" style="cursor:pointer">📎 Escolher imagens<input type="file" id="pr-arq" accept="image/*" multiple class="oculto"></label>' +
       '<label for="pr-txt" style="margin-top:12px">Texto do post (opcional)</label><textarea id="pr-txt" rows="3" maxlength="600" placeholder="Ex.: Porteiro eletrônico com câmera e portão com sensor anti-esmagamento. Orçamento sem compromisso!"></textarea>' +
       '<label for="pr-leg">Legenda final (contatos, links e hashtags entram sozinhos)</label><textarea id="pr-leg" rows="8"></textarea>' +
-      '<div class="acoes"><button id="pr-copiar">📋 Copiar legenda</button><button class="texto peq" id="pr-regera">↻ Gerar a legenda de novo</button></div></div>' +
+      '<div class="acoes"><button id="pr-copiar">📋 Copiar legenda</button><button class="texto peq" id="pr-regera">↻ Gerar a legenda de novo</button></div>' + htmlRedesLeg("pr-redes") + '</div>' +
       '<div id="pr-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px"></div>';
     if (PRONTA.txt === null) { try { PRONTA.txt = localStorage.getItem(chaveTxtPronta()); } catch (e) { PRONTA.txt = null; } if (PRONTA.txt === null) PRONTA.txt = textoExemploPronta(); }
     $("#pr-txt", c).value = PRONTA.txt;
@@ -793,6 +810,7 @@
     $("#pr-leg", c).oninput = function () { PRONTA.editada = true; PRONTA.leg = this.value; };
     $("#pr-regera", c).onclick = function () { atualizaLeg(true); };
     $("#pr-copiar", c).onclick = function () { A.copiar($("#pr-leg", c).value, "Legenda copiada."); };
+    ligaRedesLeg(c, "pr-redes", function () { return $("#pr-leg", c).value; });
     $("#pr-arq", c).onchange = function () {
       var fs = Array.prototype.slice.call(this.files || [], 0, 10); this.value = "";
       var feitos = 0;
@@ -1160,6 +1178,27 @@
 
   // ---------- ✨ outros projetos ----------
   // ---------- 🎬 Como usar: vídeos curtos com a legenda escrita ao lado (sincronizada com o tempo do vídeo) ----------
+
+  // 📲 Como publicar em cada rede (passo a passo curto; os nomes dos botões podem mudar nas redes)
+  function verRedes(c) {
+    var R_ = [
+      ["✈️ Telegram", "Automático", ["Em Criar arte, toque em <b>Publicar no Telegram</b> para postar na hora, ou em <b>Agendar</b> para escolher dia e hora.", "Na <b>📚 Biblioteca</b> você liga a rotina: uma arte por dia, na hora escolhida, sem abrir o app."]],
+      ["📷 Instagram", "Você toca em publicar", ["No celular: toque em <b>Postar</b> (imagem) ou <b>🎬 Vídeo (Reels/Status)</b> e escolha o Instagram no menu. Depois escolha Feed, Reels ou Story.", "Se o Instagram não aparecer no menu: toque em <b>Baixar</b>, abra o Instagram, toque no <b>+</b> e escolha o arquivo na galeria.", "A legenda já fica copiada: cole no campo de legenda. Para o Instagram, use o botão <b>Instagram</b> em \"Copiar a legenda ajustada\" (troca o link por \"link na bio\").", "Link não clica na legenda: coloque o link da sua vitrine ou do seu site no perfil (link na bio)."]],
+      ["📘 Facebook", "Você toca em publicar", ["No celular: <b>Postar</b> ou <b>🎬 Vídeo</b> e escolha o Facebook; depois Publicação, Story ou Reels.", "No computador: toque em <b>Baixar</b>, abra a sua página, escolha <b>Criar publicação</b> ou <b>Criar reel</b> e envie o arquivo. Cole a legenda.", "Para publicar na página da empresa, você precisa ser administrador dela.", "No Facebook o link da legenda clica: pode usar a legenda normal."]],
+      ["💬 WhatsApp (Status e conversas)", "Você toca em publicar", ["No celular: <b>Postar</b> ou <b>🎬 Vídeo</b>, escolha o WhatsApp e depois <b>Status</b> (ou o contato/grupo).", "Cole a legenda no campo de texto do Status. O link da legenda clica no WhatsApp.", "O vídeo vertical de 8 segundos funciona bem no Status."]],
+      ["🎵 TikTok", "Você toca em publicar", ["Melhor com vídeo: toque em <b>🎬 Vídeo (Reels/Status)</b> e escolha o TikTok no menu. Se não aparecer, toque em <b>Baixar</b>, abra o TikTok, toque no <b>+</b> e escolha o vídeo da galeria.", "Cole a legenda: use o botão <b>TikTok</b> em \"Copiar a legenda ajustada\" (com mais hashtags e \"link no perfil\").", "Imagem parada: o TikTok aceita fotos em algumas contas; se não aparecer essa opção, use o vídeo."]],
+      ["🎬 Kwai", "Você toca em publicar", ["Toque em <b>🎬 Vídeo (Reels/Status)</b> e escolha o Kwai no menu. Se não aparecer, toque em <b>Baixar</b>, abra o Kwai, toque no <b>+</b> e escolha o vídeo da galeria.", "Cole a legenda do botão <b>Kwai</b> em \"Copiar a legenda ajustada\"."]],
+      ["✖️ X (antigo Twitter)", "Você toca em publicar", ["Toque em <b>Postar</b> e escolha o X no menu, ou toque em <b>Baixar</b> e anexe a imagem em um post novo.", "O X aceita no máximo 280 caracteres. Use o botão <b>X</b> em \"Copiar a legenda ajustada\": ele corta o texto e avisa quantos caracteres ficaram."]]
+    ];
+    c.innerHTML = '<div class="cartao"><h2>📲 Como publicar em cada rede</h2>' +
+      '<div class="aviso">Só o <b>Telegram</b> publica sozinho. Instagram, Facebook, WhatsApp, TikTok, Kwai e X não deixam aplicativos de fora publicarem: o Anuncia Aí deixa a arte, o vídeo e a legenda prontos, e você toca em publicar.</div>' +
+      '<p class="mudo peq" style="margin-top:8px">Os nomes dos botões mudam de tempos em tempos nos apps das redes. Se algo estiver diferente, procure o botão <b>+</b> ou <b>Criar</b>.</p>' +
+      '<p class="peq"><b>Dica:</b> no celular, o botão <b>Postar</b> abre o menu de compartilhar do aparelho. No computador, use <b>Baixar</b> e envie o arquivo pelo site da rede.</p>' +
+      R_.map(function (r, i) {
+        return '<details style="margin-top:8px"' + (i < 2 ? " open" : "") + '><summary class="forte">' + r[0] + ' <span class="selo ' + (i === 0 ? "bom" : "atencao") + '">' + r[1] + '</span></summary><ol style="margin:8px 0 0 18px;padding:0">' +
+          r[2].map(function (p) { return '<li style="margin:4px 0">' + p + "</li>"; }).join("") + "</ol></details>";
+      }).join("") + "</div>";
+  }
   function verVideos(c) {
     // [arquivo, título, descrição, [[segundo em que o passo começa, texto], ...]]  (tempos medidos nos vídeos gravados)
     var vs = [["como-criar-e-publicar", "Criar uma arte e publicar", "Escolher o modelo, preencher, colocar a foto, trocar o formato e publicar ou agendar no Telegram.",
