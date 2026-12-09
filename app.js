@@ -3,7 +3,7 @@
   "use strict";
   var A = window.AN, R = window.AN_ARTES, esc = A.esc, $ = A.$, $$ = A.$$;
   var app = $("#app"), sb = null, E = null, PLANOS = [], logoImg = null, logoDe = null;
-  var ABAS = [["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["biblioteca", "📚 Biblioteca"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["redes", "📲 Como publicar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
+  var ABAS = [["marca", "🏷️ Minha marca"], ["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["biblioteca", "📚 Biblioteca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["redes", "📲 Como publicar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
   // código de indicação que veio no link (?ind=XXXXXX): fica guardado até a empresa ser criada
   var IND_CHAVE = "anuncia_indicacao";
   (function () { var c = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12); if (c) try { localStorage.setItem(IND_CHAVE, c); } catch (e) { /* sem armazenamento */ } })();
@@ -160,7 +160,7 @@
     $("#faixa").innerHTML = h;
   }
   function rota() {
-    var aba = location.hash.slice(1) || "criar";
+    var aba = location.hash.slice(1) || (E.logo ? "criar" : "marca");   // sem logo ainda: começa por Minha marca
     if (!ABAS.some(function (a) { return a[0] === aba; })) aba = "criar";
     if (A.situacao(E).bloqueada && aba !== "assinatura" && aba !== "sugestoes" && aba !== "mais" && aba !== "videos") aba = "assinatura";
     if (vigiaPix && aba !== "assinatura") { clearInterval(vigiaPix); vigiaPix = null; }
