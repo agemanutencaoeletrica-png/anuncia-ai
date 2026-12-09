@@ -384,7 +384,7 @@
       '<div><div class="previa cartao" style="padding:10px"><canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
       '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical de 8 segundos para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
-      htmlSom("ar-som") + '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
+      '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
     });
@@ -452,7 +452,6 @@
         R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
         return gerarVideo(st, 8);
       }).then(function (v) {
-        if (SOM.modo && !v.som) A.avisar("O vídeo saiu sem som: este navegador não gravou o áudio.", "erro");
         var f = new File([v.blob], "anuncia-ai-" + arte.modelo + "-" + Date.now() + "." + v.ext, { type: v.blob.type });
         A.ocupado(b, false);
         return A.copiar(leg, "Legenda copiada.").catch(function () {}).then(function () {
@@ -466,7 +465,6 @@
     };
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
     ligaRedesLeg(c, "ar-redes", function () { return $("#ar-leg").value; });
-    ligaSom(c, "ar-som");
     $("#ar-vit", c).onclick = function () {
       if (!E.vitrine) { if (window.confirm("A sua vitrine está desligada. Abrir 🤝 Comunidade para ligar?")) location.hash = "#comunidade"; return; }
       var b = this; A.ocupado(b, true, "Enviando...");
@@ -540,71 +538,9 @@
     redesenhar();
   }
   // ---------- 🎬 vídeo vertical (Reels / Story / Status) a partir da arte: 8 s com zoom suave, gravado no próprio aparelho ----------
-  // ---------- 🔊 som do vídeo: trilha simples gerada no aparelho, ou o áudio que a pessoa escolher ----------
-  var SOM = { modo: "", vol: 0.8, buf: null, nome: "" };
-  try { var sv = JSON.parse(localStorage.getItem("anuncia_som") || "null"); if (sv) { SOM.modo = sv.modo === "trilha" || sv.modo === "arquivo" ? sv.modo : ""; SOM.vol = [0.4, 0.8, 1].indexOf(sv.vol) >= 0 ? sv.vol : 0.8; } } catch (e) { /* sem armazenamento */ }
-  function guardarSom() { try { localStorage.setItem("anuncia_som", JSON.stringify({ modo: SOM.modo, vol: SOM.vol })); } catch (e) { /* ok */ } }
-  // trilha: acordes C, Am, F, G (pad suave) com arpejo; tudo gerado por osciladores, sem usar música de terceiros
-  function agendarTrilha(ctx, saida, t0, seg) {
-    var acordes = [[130.81, 164.81, 196.00], [110.00, 130.81, 164.81], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66]], passo = 0.25, n = 0;
-    function nota(freq, ini, dur, pico, tipo, ataque) {
-      var o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipo; o.frequency.value = freq;
-      g.gain.setValueAtTime(0, ini); g.gain.linearRampToValueAtTime(pico, ini + ataque); g.gain.exponentialRampToValueAtTime(0.0001, ini + dur);
-      o.connect(g); g.connect(saida); o.start(ini); o.stop(ini + dur + 0.05);
-    }
-    for (var a = 0; a * 2 < seg; a++) {
-      var ac = acordes[a % acordes.length];
-      ac.forEach(function (f) { nota(f, t0 + a * 2, 2.1, 0.14, "sine", 0.35); });
-    }
-    for (var t = 0; t < seg; t += passo, n++) {
-      var ac2 = acordes[Math.floor(t / 2) % acordes.length], f2 = ac2[[0, 1, 2, 1][n % 4]] * 2;
-      nota(f2, t0 + t, 0.45, 0.22, "triangle", 0.01);
-    }
-  }
-  // prepara a trilha de áudio para gravar junto com o vídeo; devolve null se não houver som escolhido
-  function criarSom(seg) {
-    if (!SOM.modo) return null;
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC || !window.MediaStream) return null;
-    var ctx = new AC(), dest = ctx.createMediaStreamDestination(), mestre = ctx.createGain(), comp = ctx.createDynamicsCompressor();
-    try { ctx.resume(); } catch (e) { /* ok */ }
-    mestre.connect(comp); comp.connect(dest);
-    var t0 = ctx.currentTime + 0.05;
-    mestre.gain.setValueAtTime(0, t0); mestre.gain.linearRampToValueAtTime(SOM.vol, t0 + 0.4);
-    mestre.gain.setValueAtTime(SOM.vol, t0 + seg - 1); mestre.gain.linearRampToValueAtTime(0, t0 + seg);
-    if (SOM.modo === "trilha") agendarTrilha(ctx, mestre, t0, seg);
-    else if (SOM.buf) { var src = ctx.createBufferSource(); src.buffer = SOM.buf; src.connect(mestre); src.start(t0); src.stop(t0 + seg + 0.2); }
-    else { try { ctx.close(); } catch (e) { /* ok */ } return null; }
-    return { track: dest.stream.getAudioTracks()[0], fim: function () { try { ctx.close(); } catch (e) { /* ok */ } } };
-  }
-  function htmlSom(id) {
-    return '<div class="aviso peq" id="' + id + '"><b>🔊 Som do vídeo</b><div class="duas"><div><label for="' + id + '-m">Som</label><select id="' + id + '-m"><option value="">Sem som</option><option value="trilha">Trilha do app (música simples)</option><option value="arquivo">Meu áudio (música ou narração)</option></select></div>' +
-      '<div><label for="' + id + '-v">Volume</label><select id="' + id + '-v"><option value="0.4">Baixo</option><option value="0.8">Normal</option><option value="1">Alto</option></select></div></div>' +
-      '<div class="linha oculto" id="' + id + '-arq" style="margin-top:6px"><label class="botao peq" style="margin:0;cursor:pointer">🎵 Escolher áudio<input type="file" accept="audio/*" id="' + id + '-f" class="oculto"></label><span class="mudo peq" id="' + id + '-n"></span></div>' +
-      '<p class="mudo peq" style="margin:6px 0 0">Use só música que você pode usar: Instagram e Facebook podem silenciar ou bloquear vídeo com música de terceiros. A trilha do app é gerada no seu aparelho. O áudio escolhido fica só neste aparelho e não vai para o servidor. Vale para os dois botões 🎬 Vídeo.</p></div>';
-  }
-  function ligaSom(c, id) {
-    var m = $("#" + id + "-m", c), v = $("#" + id + "-v", c), arq = $("#" + id + "-arq", c), nome = $("#" + id + "-n", c), f = $("#" + id + "-f", c);
-    if (!m) return;
-    var mostra = function () { arq.classList.toggle("oculto", SOM.modo !== "arquivo"); nome.textContent = SOM.buf ? "✅ " + SOM.nome : (SOM.modo === "arquivo" ? "Escolha um arquivo de áudio." : ""); };
-    m.value = SOM.modo; v.value = String(SOM.vol); mostra();
-    m.onchange = function () { SOM.modo = this.value; guardarSom(); mostra(); };
-    v.onchange = function () { SOM.vol = Number(this.value); guardarSom(); };
-    f.onchange = function () {
-      var arqv = this.files && this.files[0]; if (!arqv) return;
-      if (arqv.size > 25 * 1024 * 1024) { A.avisar("Áudio muito grande (máximo 25 MB).", "erro"); return; }
-      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) { A.avisar("Este navegador não abre áudio.", "erro"); return; }
-      nome.textContent = "Abrindo...";
-      arqv.arrayBuffer().then(function (ab) {
-        var cx = new AC();
-        return new Promise(function (ok, no) { var p = cx.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); }).then(function (b) { try { cx.close(); } catch (e) { /* ok */ } return b; });
-      }).then(function (b) { SOM.buf = b; SOM.nome = arqv.name + " (" + Math.round(b.duration) + " s" + (b.duration > 8 ? ", usa só os primeiros 8 s" : "") + ")"; SOM.modo = "arquivo"; guardarSom(); m.value = "arquivo"; mostra(); })
-        .catch(function () { SOM.buf = null; nome.textContent = ""; A.avisar("Não consegui abrir esse áudio. Use MP3, M4A, WAV ou OGG.", "erro"); });
-    };
-  }
-  function tipoVideo(comSom) {
+  function tipoVideo() {
     if (!window.MediaRecorder) return null;
-    var ts = (comSom ? [["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "mp4"], ["video/webm;codecs=vp9,opus", "webm"], ["video/webm;codecs=vp8,opus", "webm"]] : []).concat([["video/mp4;codecs=avc1.42E01E", "mp4"], ["video/mp4", "mp4"], ["video/webm;codecs=vp9", "webm"], ["video/webm;codecs=vp8", "webm"], ["video/webm", "webm"]]);
+    var ts = [["video/mp4;codecs=avc1.42E01E", "mp4"], ["video/mp4", "mp4"], ["video/webm;codecs=vp9", "webm"], ["video/webm;codecs=vp8", "webm"], ["video/webm", "webm"]];
     for (var i = 0; i < ts.length; i++) { try { if (MediaRecorder.isTypeSupported(ts[i][0])) return { mime: ts[i][0], ext: ts[i][1] }; } catch (e) { /* tenta o próximo */ } }
     return null;
   }
@@ -631,20 +567,17 @@
   // fonte: canvas ou imagem qualquer; vai para a área segura (topo 140, base 320) e devolve { blob, ext }
   function gerarVideo(fonte, segundos) {
     return new Promise(function (ok, falha) {
-      if (SOM.modo === "arquivo" && !SOM.buf) return falha(new Error("Escolha o arquivo de áudio em 🔊 Som do vídeo (ou troque para Sem som)."));
-      var t = tipoVideo(!!SOM.modo), W = 1080, H = 1920, som = null;
+      var t = tipoVideo(), W = 1080, H = 1920;
       if (!t) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
       var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
       var cx = cv.getContext("2d"), cap = cv.captureStream ? cv.captureStream(30) : null;
       if (!cap) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
       var parts = [], rec;
-      var cena = cenaVertical(fonte, 140, 320);
-      som = criarSom(segundos);
-      var fluxo = som && som.track ? new MediaStream(cap.getVideoTracks().concat([som.track])) : cap;
-      try { rec = new MediaRecorder(fluxo, { mimeType: t.mime, videoBitsPerSecond: 6000000 }); } catch (e) { if (som) som.fim(); return falha(e); }
+      try { rec = new MediaRecorder(cap, { mimeType: t.mime, videoBitsPerSecond: 6000000 }); } catch (e) { return falha(e); }
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) parts.push(ev.data); };
       rec.onerror = function (ev) { falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
-      rec.onstop = function () { if (som) som.fim(); var b = new Blob(parts, { type: t.mime.split(";")[0] }); b.size > 1000 ? ok({ blob: b, ext: t.ext, som: !!som }) : falha(new Error("O vídeo saiu vazio. Tente de novo.")); };
+      rec.onstop = function () { var b = new Blob(parts, { type: t.mime.split(";")[0] }); b.size > 1000 ? ok({ blob: b, ext: t.ext }) : falha(new Error("O vídeo saiu vazio. Tente de novo.")); };
+      var cena = cenaVertical(fonte, 140, 320);
       var ini = performance.now(), dur = segundos * 1000;
       function quadro(agora) {
         var p = Math.min(1, (agora - ini) / dur), z = 1 + 0.03 * p, w = W * z, h = H * z;
@@ -1166,10 +1099,9 @@
       }).join("") : '<p class="mudo peq" style="margin:4px 0">Guarde a primeira arte para escolher as categorias.</p>') + "</div>" +
       '<div class="acoes"><button class="prim" id="bb-salvar">💾 Salvar rotina</button></div><div id="bb-prox"></div>' +
       (rot.ultimo_status ? '<p class="peq" style="margin:8px 0 0">' + (rot.ultimo_status === "ok" ? "✅ Última publicação: <b>" + esc(rot.ultima_arte || "") + "</b> em " + esc(quandoCurto(rot.ultimo_em)) : "⚠ " + esc(rot.ultimo_status) + " (" + esc(quandoCurto(rot.ultimo_em)) + ")") + "</p>" : "") + "</div></div>";
-    html += '<div class="cartao"><h3>Artes guardadas (' + BIB.artes.length + "/60)</h3>" + (BIB.artes.length ? htmlSom("bb-som") : "") +
+    html += '<div class="cartao"><h3>Artes guardadas (' + BIB.artes.length + "/60)</h3>" +
       (BIB.artes.length ? '<div id="bb-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px"></div>' : '<p class="mudo peq">Nenhuma ainda. Para guardar: em <a href="#pronta">📎 Arte pronta</a> escolha as imagens e use <b>📚 Guardar na biblioteca</b>; em <a href="#criar">🎨 Criar arte</a> o botão também aparece.</p>') + "</div>";
     c.innerHTML = html;
-    ligaSom(c, "bb-som");
     var lerRotina = function () {
       var marc = {}; $$("[data-bc]", c).forEach(function (x) { marc[parseInt(x.dataset.bc, 10)] = x.checked; });
       return { ativa: $("#bb-ativa", c).checked, hora: parseInt($("#bb-hora", c).value, 10), categorias: ordem.filter(function (x, i) { return marc[i]; }) };
@@ -1248,7 +1180,6 @@
           return gerarVideo(im, 8);
         }).then(function (r) {
           if (!r.blob) throw new Error("Não consegui gerar o arquivo.");
-          if (ehVideo && SOM.modo && !r.som) A.avisar("O vídeo saiu sem som: este navegador não gravou o áudio.", "erro");
           A.ocupado(b, false);
           var f = new File([r.blob], "anuncia-ai-" + (ehVideo ? "video" : "story") + "-" + Date.now() + "." + r.ext, { type: r.blob.type || (r.ext === "jpg" ? "image/jpeg" : "video/" + r.ext) });
           return entregarArquivo(f, a.legenda || "", (ehVideo ? "Vídeo" : "Imagem") + " baixado(a) e legenda copiada." + (r.ext === "webm" ? " Atenção: formato WEBM; se a rede recusar, tente em outro aparelho com Chrome atualizado." : ""));
