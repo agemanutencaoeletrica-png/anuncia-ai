@@ -322,10 +322,17 @@
   // botões "copiar legenda para cada rede": ajusta o texto (links, hashtags, tamanho) e copia
   function htmlRedesLeg(id) {
     return '<div class="peq mudo" style="margin-top:8px">Copiar a legenda ajustada para:</div><div class="acoes" id="' + id + '" style="margin-top:4px">' +
-      R.REDES_LEG.map(function (r) { return '<button class="peq" data-lr="' + r[0] + '">' + A.esc(r[1]) + '</button>'; }).join("") + "</div>" +
+      R.REDES_LEG.map(function (r) { return '<button class="peq" data-lr="' + r[0] + '">' + A.esc(r[1]) + '</button>'; }).join("") + '<button class="peq" data-abrirx title="Abre o X com o texto já escrito; a imagem você anexa (use Baixar imagem antes)">✖️ Abrir o X com o texto</button></div>' +
       '<p class="mudo peq" style="margin:4px 0 0">Instagram, TikTok e Kwai: o link não clica na legenda, por isso entra "link na bio". X: no máximo 280 caracteres.</p>';
   }
   function ligaRedesLeg(c, id, pegaTexto) {
+    var bx = $("#" + id + " [data-abrirx]", c);
+    if (bx) bx.onclick = function () {
+      if (!String(pegaTexto() || "").trim()) { A.avisar("Escreva ou gere a legenda primeiro.", "erro"); return; }
+      var t = R.legendaRede("x", pegaTexto());
+      A.copiar(t, "Texto do X copiado (" + R.contaX(t) + "/280). Abrindo o X: anexe a imagem baixada.").catch(function () {});
+      window.open("https://x.com/intent/post?text=" + encodeURIComponent(t), "_blank", "noopener");
+    };
     $$("#" + id + " [data-lr]", c).forEach(function (b) {
       b.onclick = function () {
         if (!String(pegaTexto() || "").trim()) { A.avisar("Escreva ou gere a legenda primeiro.", "erro"); return; }
@@ -1188,7 +1195,7 @@
       ["💬 WhatsApp (Status e conversas)", "Você toca em publicar", ["No celular: <b>Postar</b> ou <b>🎬 Vídeo</b>, escolha o WhatsApp e depois <b>Status</b> (ou o contato/grupo).", "Cole a legenda no campo de texto do Status. O link da legenda clica no WhatsApp.", "O vídeo vertical de 8 segundos funciona bem no Status."]],
       ["🎵 TikTok", "Você toca em publicar", ["Melhor com vídeo: toque em <b>🎬 Vídeo (Reels/Status)</b> e escolha o TikTok no menu. Se não aparecer, toque em <b>Baixar</b>, abra o TikTok, toque no <b>+</b> e escolha o vídeo da galeria.", "Cole a legenda: use o botão <b>TikTok</b> em \"Copiar a legenda ajustada\" (com mais hashtags e \"link no perfil\").", "Imagem parada: o TikTok aceita fotos em algumas contas; se não aparecer essa opção, use o vídeo."]],
       ["🎬 Kwai", "Você toca em publicar", ["Toque em <b>🎬 Vídeo (Reels/Status)</b> e escolha o Kwai no menu. Se não aparecer, toque em <b>Baixar</b>, abra o Kwai, toque no <b>+</b> e escolha o vídeo da galeria.", "Cole a legenda do botão <b>Kwai</b> em \"Copiar a legenda ajustada\"."]],
-      ["✖️ X (antigo Twitter)", "Você toca em publicar", ["Toque em <b>Postar</b> e escolha o X no menu, ou toque em <b>Baixar</b> e anexe a imagem em um post novo.", "O X aceita no máximo 280 caracteres. Use o botão <b>X</b> em \"Copiar a legenda ajustada\": ele corta o texto e avisa quantos caracteres ficaram."]]
+      ["✖️ X (antigo Twitter)", "Você toca em publicar", ["Mais rápido: em Criar arte, toque em <b>Baixar imagem</b> e depois em <b>✖️ Abrir o X com o texto</b>. O X abre com o texto pronto; é só anexar a imagem baixada e publicar.", "Ou toque em <b>Postar</b> e escolha o X no menu (celular).", "O X aceita no máximo 280 caracteres. Use o botão <b>X</b> em \"Copiar a legenda ajustada\": ele corta o texto e avisa quantos caracteres ficaram."]]
     ];
     c.innerHTML = '<div class="cartao"><h2>📲 Como publicar em cada rede</h2>' +
       '<div class="aviso">Só o <b>Telegram</b> publica sozinho. Instagram, Facebook, WhatsApp, TikTok, Kwai e X não deixam aplicativos de fora publicarem: o Anuncia Aí deixa a arte, o vídeo e a legenda prontos, e você toca em publicar.</div>' +
