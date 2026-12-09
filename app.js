@@ -1107,15 +1107,36 @@
   }
 
   // ---------- ✨ outros projetos ----------
-  // ---------- 🎬 Como usar: vídeos curtos de demonstração ----------
+  // ---------- 🎬 Como usar: vídeos curtos com a legenda escrita ao lado (sincronizada com o tempo do vídeo) ----------
   function verVideos(c) {
-    var vs = [["como-criar-e-publicar", "Criar uma arte e publicar", "Escolher o modelo, preencher, colocar a foto, trocar o formato e publicar ou agendar no Telegram."],
-      ["biblioteca-publicacao-diaria", "Biblioteca: uma arte por dia, sozinha", "Guardar as artes, escolher as categorias e a hora, e deixar o servidor publicar todo dia."]];
-    c.innerHTML = '<div class="cartao"><h2>🎬 Como usar</h2><p class="mudo peq">Vídeos curtos, sem som, com legendas na tela. As telas dos vídeos usam dados de exemplo.</p></div>' +
-      vs.map(function (v) {
-        return '<div class="cartao"><h3>' + esc(v[1]) + '</h3><p class="mudo peq" style="margin:2px 0 8px">' + esc(v[2]) + '</p>' +
-          '<video controls playsinline preload="none" style="width:100%;max-width:340px;border-radius:12px;background:#000;display:block;margin:0 auto" src="videos/' + v[0] + '.mp4"></video></div>';
+    // [arquivo, título, descrição, [[segundo em que o passo começa, texto], ...]]  (tempos medidos nos vídeos gravados)
+    var vs = [["como-criar-e-publicar", "Criar uma arte e publicar", "Escolher o modelo, preencher, colocar a foto, trocar o formato e publicar ou agendar no Telegram.",
+      [[0, "Anuncia Aí: a sua arte pronta em 1 minuto"], [3.5, "1. Escolha o modelo"], [6.75, "2. Preencha os textos"], [14.75, "3. Coloque a sua foto"], [17.5, "A arte sai pronta, com a sua marca"],
+        [21.25, "Feed ou Story: é só trocar o formato"], [26.5, "4. Publique com um toque"], [31.5, "Ou agende o dia e a hora"], [37.75, "Teste grátis"]]],
+      ["biblioteca-publicacao-diaria", "Biblioteca: uma arte por dia, sozinha", "Guardar as artes, escolher as categorias e a hora, e deixar o servidor publicar todo dia.",
+      [[0, "Biblioteca: as suas artes saem sozinhas, todo dia"], [4.5, "1. Guarde as artes na biblioteca"], [10.5, "2. Escolha as categorias e a ordem"], [15.5, "3. Escolha a hora: 9h todo dia"],
+        [19.75, "4. Salve: a rotina fica ligada"], [23, "Veja a prévia dos próximos dias"], [27.5, "Quer publicar uma agora? Um toque"], [33.25, "Teste grátis"]]]];
+    c.innerHTML = '<div class="cartao"><h2>🎬 Como usar</h2><p class="mudo peq">Vídeos curtos, sem som. A legenda de cada passo aparece ao lado e acompanha o vídeo; toque em um passo para ir até ele. As telas dos vídeos usam dados de exemplo.</p></div>' +
+      vs.map(function (v, n) {
+        return '<div class="cartao"><h3>' + esc(v[1]) + '</h3><p class="mudo peq" style="margin:2px 0 10px">' + esc(v[2]) + '</p>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:center">' +
+          '<video controls playsinline preload="metadata" data-vd="' + n + '" style="flex:0 0 auto;width:100%;max-width:300px;border-radius:12px;background:#000" src="videos/' + v[0] + '.mp4"></video>' +
+          '<ol data-vl="' + n + '" style="flex:1 1 220px;min-width:200px;margin:0;padding:0;list-style:none">' +
+          v[3].map(function (p, k) { return '<li><button class="texto" data-vp="' + k + '" style="display:block;width:100%;text-align:left;padding:8px 10px;margin:0 0 4px;border-radius:10px;border:2px solid transparent;font-size:15px">' + esc(p[1]) + "</button></li>"; }).join("") +
+          "</ol></div></div>";
       }).join("");
+    vs.forEach(function (v, n) {
+      var vid = $('[data-vd="' + n + '"]', c), btns = $$('[data-vl="' + n + '"] [data-vp]', c), atual = -1;
+      function marca() {
+        var t = vid.currentTime || 0, k = 0;
+        v[3].forEach(function (p, i) { if (t >= p[0]) k = i; });
+        if (k === atual) return; atual = k;
+        btns.forEach(function (b, i) { var on = i === k; b.style.borderColor = on ? "#7c3aed" : "transparent"; b.style.background = on ? "#f1e8ff" : ""; b.style.fontWeight = on ? "800" : ""; });
+      }
+      vid.addEventListener("timeupdate", marca); vid.addEventListener("seeked", marca); vid.addEventListener("loadedmetadata", marca);
+      btns.forEach(function (b, i) { b.onclick = function () { vid.currentTime = v[3][i][0] + 0.05; vid.play().catch(function () {}); }; });
+      marca();
+    });
   }
   function verMais(c) {
     var ps = A.CFG.OUTROS_PROJETOS || [];
