@@ -35,3 +35,4 @@ Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do 
 
 ## Projeto irmão
 `age-alfa-painel` (painel de serviços da AGE) tem o seu próprio `CLAUDE.md`.
+- Aba **🎬 Como usar**: vídeos em `videos/*.mp4` (dados simulados, sem áudio). O QR da faixa "Feito com Anuncia Aí" é preto, com módulos de tamanho inteiro (decodificado com OpenCV em teste); o `sw.js` não guarda `.mp4`.

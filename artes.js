@@ -265,7 +265,7 @@
       texto(cx, e.nome || "", P + tl + 24, y + 20, W - 2 * P - tl - 24, { tam: 48, min: 30, linhas: 2, cor: txt });
     } else texto(cx, e.nome || "", P, y + 20, W - 2 * P, { tam: 56, min: 34, linhas: 2, cor: txt });
     y += tl + 40;
-    var rod = story ? 372 : 244, fimArea = H - rod, larg = W - 2 * P;   // rodapé: contatos + faixa fixa "Feito com Anuncia Aí"
+    var rod = story ? 412 : 284, fimArea = H - rod, larg = W - 2 * P;   // rodapé: contatos + faixa fixa "Feito com Anuncia Aí"
 
     if (d.modelo === "promocao") {
       if (c.selo !== "") { pilula(cx, c.selo || "PROMOÇÃO", P, y, cor2, luz(cor2) > 0.6 ? "#1d1830" : "#fff", 42); y += 100; }
@@ -323,7 +323,7 @@
       if (c.autor) texto(cx, "— " + c.autor, P, meio + h + 30, larg, { tam: 42, min: 28, linhas: 1, peso: "600", cor: txt2, centro: true });
     }
     // faixa fixa "Feito com Anuncia Aí" (QR + endereço): faz parte da imagem, o app não tem como tirá-la
-    var fh = 76, fy = story ? H - 224 : H - 98;
+    var fh = 116, fy = story ? H - 264 : H - 138;
     var ry = fy - 22 - 110;
     cx.fillStyle = claro ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.28)"; arred(cx, P - 16, ry, W - 2 * P + 32, 110, 30); cx.fill();
     var cont = [e.whatsapp ? "📲 " + e.whatsapp : "", e.instagram ? "📷 " + (e.instagram.charAt(0) === "@" ? e.instagram : "@" + e.instagram) : "", e.cidade ? "📍 " + e.cidade : ""].filter(Boolean).join("   ");
@@ -331,8 +331,8 @@
     var mk = marcaLink(d.codigo), qm = qrMatriz(mk.url);
     cx.fillStyle = "rgba(255,255,255,.96)"; arred(cx, P - 16, fy, W - 2 * P + 32, fh, 22); cx.fill();
     var tx = P + 8;
-    if (qm) { var qs = fh - 16, mm = qs / (qm.length + 2), qx = P - 4, qy = fy + 8; cx.fillStyle = "#fff"; cx.fillRect(qx, qy, qs, qs); cx.fillStyle = "#4c1d95";
-      for (var r2 = 0; r2 < qm.length; r2++) for (var c2 = 0; c2 < qm.length; c2++) if (qm[r2][c2]) cx.fillRect(qx + (c2 + 1) * mm, qy + (r2 + 1) * mm, Math.ceil(mm), Math.ceil(mm));
+    if (qm) { var qs = fh - 12, mm = Math.max(1, Math.floor(qs / (qm.length + 4))), qx = P - 4, qy = fy + 6, ox = qx + Math.floor((qs - mm * qm.length) / 2), oy = qy + Math.floor((qs - mm * qm.length) / 2); cx.fillStyle = "#fff"; cx.fillRect(qx, qy, qs, qs); cx.fillStyle = "#000";
+      for (var r2 = 0; r2 < qm.length; r2++) for (var c2 = 0; c2 < qm.length; c2++) if (qm[r2][c2]) cx.fillRect(ox + c2 * mm, oy + r2 * mm, mm, mm);
       tx = qx + qs + 18; }
     cx.textAlign = "left"; cx.textBaseline = "alphabetic"; cx.fillStyle = "#4c1d95"; cx.font = "900 30px system-ui, Arial"; cx.fillText("Feito com Anuncia Aí", tx, fy + 32);
     cx.fillStyle = "#7c3aed"; cx.font = "600 22px system-ui, Arial"; cx.fillText("Crie a sua arte grátis: " + mk.curto, tx, fy + 60, W - 2 * P - (tx - P) + 8);
@@ -363,15 +363,15 @@
     if (jaTemFaixa) {   // a imagem veio do próprio app (já tem a faixa): não repete
       cv.width = W; cv.height = H; var c0 = cv.getContext("2d"); c0.imageSmoothingQuality = "high"; c0.drawImage(im, 0, 0, W, H); return cv;
     }
-    var bh = Math.max(84, Math.round(W * 0.1)), s = bh / 76;
+    var bh = Math.max(130, Math.round(W * 0.14)), s = bh / 100;
     cv.width = W; cv.height = H + bh;
     var cx = cv.getContext("2d");
     cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H + bh);
     cx.imageSmoothingQuality = "high"; cx.drawImage(im, 0, 0, W, H);
-    var mk = marcaLink(codigo), qm = qrMatriz(mk.url), tx = Math.round(18 * s), qs = bh - Math.round(16 * s);
+    var mk = marcaLink(codigo), qm = qrMatriz(mk.url), tx = Math.round(18 * s), qs = bh - Math.round(12 * s);
     cx.fillStyle = "#f4f1fb"; cx.fillRect(0, H, W, bh);
-    if (qm) { var mm = qs / (qm.length + 2), qx = Math.round(14 * s), qy = H + Math.round((bh - qs) / 2); cx.fillStyle = "#fff"; cx.fillRect(qx, qy, qs, qs); cx.fillStyle = "#4c1d95";
-      for (var r = 0; r < qm.length; r++) for (var c2 = 0; c2 < qm.length; c2++) if (qm[r][c2]) cx.fillRect(qx + (c2 + 1) * mm, qy + (r + 1) * mm, Math.ceil(mm), Math.ceil(mm));
+    if (qm) { var mm = Math.max(1, Math.floor(qs / (qm.length + 4))), qx = Math.round(14 * s), qy = H + Math.round((bh - qs) / 2), ox = qx + Math.floor((qs - mm * qm.length) / 2), oy = qy + Math.floor((qs - mm * qm.length) / 2); cx.fillStyle = "#fff"; cx.fillRect(qx, qy, qs, qs); cx.fillStyle = "#000";
+      for (var r = 0; r < qm.length; r++) for (var c2 = 0; c2 < qm.length; c2++) if (qm[r][c2]) cx.fillRect(ox + c2 * mm, oy + r * mm, mm, mm);
       tx = qx + qs + Math.round(18 * s); }
     cx.textAlign = "left"; cx.textBaseline = "alphabetic";
     cx.fillStyle = "#4c1d95"; cx.font = "900 " + Math.round(30 * s * 0.9) + "px system-ui, Arial"; cx.fillText("Feito com Anuncia Aí", tx, H + Math.round(bh * 0.44), W - tx - 10);

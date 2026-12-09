@@ -3,7 +3,7 @@
   "use strict";
   var A = window.AN, R = window.AN_ARTES, esc = A.esc, $ = A.$, $$ = A.$$;
   var app = $("#app"), sb = null, E = null, PLANOS = [], logoImg = null, logoDe = null;
-  var ABAS = [["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["biblioteca", "📚 Biblioteca"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
+  var ABAS = [["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["biblioteca", "📚 Biblioteca"], ["marca", "🏷️ Minha marca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
   // código de indicação que veio no link (?ind=XXXXXX): fica guardado até a empresa ser criada
   var IND_CHAVE = "anuncia_indicacao";
   (function () { var c = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12); if (c) try { localStorage.setItem(IND_CHAVE, c); } catch (e) { /* sem armazenamento */ } })();
@@ -162,12 +162,12 @@
   function rota() {
     var aba = location.hash.slice(1) || "criar";
     if (!ABAS.some(function (a) { return a[0] === aba; })) aba = "criar";
-    if (A.situacao(E).bloqueada && aba !== "assinatura" && aba !== "sugestoes" && aba !== "mais") aba = "assinatura";
+    if (A.situacao(E).bloqueada && aba !== "assinatura" && aba !== "sugestoes" && aba !== "mais" && aba !== "videos") aba = "assinatura";
     if (vigiaPix && aba !== "assinatura") { clearInterval(vigiaPix); vigiaPix = null; }
     $("#abas").innerHTML = ABAS.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
     faixa();
     var c = $("#conteudo");
-    ({ criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, sugestoes: verSugestoes, mais: verMais })[aba](c);
+    ({ criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, sugestoes: verSugestoes, mais: verMais })[aba](c);
   }
 
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
@@ -1107,6 +1107,16 @@
   }
 
   // ---------- ✨ outros projetos ----------
+  // ---------- 🎬 Como usar: vídeos curtos de demonstração ----------
+  function verVideos(c) {
+    var vs = [["como-criar-e-publicar", "Criar uma arte e publicar", "Escolher o modelo, preencher, colocar a foto, trocar o formato e publicar ou agendar no Telegram."],
+      ["biblioteca-publicacao-diaria", "Biblioteca: uma arte por dia, sozinha", "Guardar as artes, escolher as categorias e a hora, e deixar o servidor publicar todo dia."]];
+    c.innerHTML = '<div class="cartao"><h2>🎬 Como usar</h2><p class="mudo peq">Vídeos curtos, sem som, com legendas na tela. As telas dos vídeos usam dados de exemplo.</p></div>' +
+      vs.map(function (v) {
+        return '<div class="cartao"><h3>' + esc(v[1]) + '</h3><p class="mudo peq" style="margin:2px 0 8px">' + esc(v[2]) + '</p>' +
+          '<video controls playsinline preload="none" style="width:100%;max-width:340px;border-radius:12px;background:#000;display:block;margin:0 auto" src="videos/' + v[0] + '.mp4"></video></div>';
+      }).join("");
+  }
   function verMais(c) {
     var ps = A.CFG.OUTROS_PROJETOS || [];
     try { localStorage.setItem("anuncia_mais_visto_" + E.id, "1"); } catch (e) { /* sem armazenamento */ }
