@@ -177,7 +177,7 @@
     var c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (x) { return Math.max(0, Math.min(255, Math.round(x * f))); });
     return "#" + c.map(function (x) { return (x + 256).toString(16).slice(1); }).join("");
   }
-  function arred(cx, x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
+  function arred(cx, x, y, w, h, r) { ULT = Math.max(ULT, y + h); cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
   function quebrar(cx, texto, larg) {
     var linhas = [];
     String(texto || "").split("\n").forEach(function (par) {
@@ -188,31 +188,39 @@
     });
     return linhas;
   }
+  // estilo da arte (escolhido pela pessoa): família de letra, escala do texto, ajuste da foto
+  var FAMILIAS = { padrao: "system-ui, Arial, sans-serif", forte: "Impact, 'Arial Black', 'Haettenschweiler', sans-serif", elegante: "Georgia, 'Times New Roman', serif", moderna: "'Trebuchet MS', 'Segoe UI', Roboto, sans-serif" };
+  var FONTES = [["padrao", "Padrão do aparelho"], ["forte", "Forte (grossa, estreita)"], ["elegante", "Elegante (com serifa)"], ["moderna", "Moderna"]];
+  var FAM = FAMILIAS.padrao, ESC = 1, AJ = "preencher", FOTOABS = 0, ULT = 0;
   // escreve o texto no maior tamanho que couber (até maxLinhas); devolve a altura usada
   function texto(cx, t, x, y, larg, op) {
     op = op || {};
-    var tam = op.tam || 80, min = op.min || 30, max = op.linhas || 3, peso = op.peso || "800", alt = op.alt || 1.15, ls;
-    for (; tam >= min; tam -= 2) { cx.font = peso + " " + tam + "px system-ui, Arial, sans-serif"; ls = quebrar(cx, t, larg); if (ls.length <= max) break; }
+    var ke = op.esc != null ? op.esc : ESC, tam = Math.round((op.tam || 80) * ke), min = Math.round((op.min || 30) * ke), max = op.linhas || 3, peso = op.peso || "800", alt = op.alt || 1.15, ls;
+    for (; tam >= min; tam -= 2) { cx.font = peso + " " + tam + "px " + FAM; ls = quebrar(cx, t, larg); if (ls.length <= max) break; }
     ls = ls.slice(0, max);
     cx.textBaseline = "top"; cx.textAlign = op.centro ? "center" : "left"; cx.fillStyle = op.cor || "#fff";
     ls.forEach(function (l, i) { cx.fillText(l, op.centro ? x + larg / 2 : x, y + i * tam * alt); });
     cx.textAlign = "left";
+    ULT = Math.max(ULT, y + ls.length * tam * alt);
     return ls.length * tam * alt;
   }
   function cobrir(cx, img, x, y, w, h, raio) {
     cx.save(); arred(cx, x, y, w, h, raio || 28); cx.clip();
     if (img) {
       var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.max(w / iw, h / ih), sw = w / k, sh = h / k;
-      cx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+      if (AJ === "inteira") {   // mostra a foto inteira, sem cortar (sobra uma faixa escura nos lados ou em cima/embaixo)
+        var ki = Math.min(w / iw, h / ih); cx.fillStyle = "rgba(0,0,0,.28)"; cx.fillRect(x, y, w, h);
+        cx.drawImage(img, x + (w - iw * ki) / 2, y + (h - ih * ki) / 2, iw * ki, ih * ki);
+      } else cx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
     } else {
       cx.fillStyle = "rgba(255,255,255,.14)"; cx.fillRect(x, y, w, h);
-      cx.fillStyle = "rgba(255,255,255,.55)"; cx.font = "700 40px system-ui, Arial"; cx.textAlign = "center"; cx.textBaseline = "middle";
+      cx.fillStyle = "rgba(255,255,255,.55)"; cx.font = "700 40px " + FAM; cx.textAlign = "center"; cx.textBaseline = "middle";
       cx.fillText("📷 sua foto aqui", x + w / 2, y + h / 2); cx.textAlign = "left";
     }
     cx.restore();
   }
   function pilula(cx, t, x, y, fundo, cor, tam) {
-    tam = tam || 40; cx.font = "900 " + tam + "px system-ui, Arial"; var w = cx.measureText(t).width + tam * 1.2, h = tam * 1.6;
+    tam = tam || 40; cx.font = "900 " + tam + "px " + FAM; var w = cx.measureText(t).width + tam * 1.2, h = tam * 1.6;
     cx.fillStyle = fundo; arred(cx, x, y, w, h, h / 2); cx.fill();
     cx.fillStyle = cor; cx.textBaseline = "middle"; cx.fillText(t, x + tam * 0.6, y + h / 2 + 2);
     return w;
@@ -249,47 +257,54 @@
     var f = FORMATOS[d.formato] || FORMATOS.post, W = f[0], H = f[1], e = d.empresa || {}, c = d.campos || {}, M = MODELOS[d.modelo] || MODELOS.promocao;
     cv.width = W; cv.height = H;
     var cx = cv.getContext("2d"), cor1 = e.cor1 || "#7c3aed", cor2 = e.cor2 || "#f59e0b";
+    var es = d.estilo || {}; cor1 = es.cor1 || cor1; cor2 = es.cor2 || cor2;
     var claro = luz(cor1) > 0.62, txt = claro ? "#1d1830" : "#ffffff", txt2 = claro ? "rgba(29,24,48,.75)" : "rgba(255,255,255,.85)";
+    if (es.txt) { txt = es.txt; txt2 = es.txt; }
     var g = cx.createLinearGradient(0, 0, W, H); g.addColorStop(0, cor1); g.addColorStop(1, escurecer(cor1, claro ? 0.86 : 0.62));
+    var story = d.formato === "story", compact = d.formato === "quadrado", P = compact ? 48 : 64, y, PL = compact ? 84 : 100;
+    var rod = story ? 412 : 284, fimArea = H - rod, larg = W - 2 * P;   // rodapé: contatos + faixa fixa "Feito com Anuncia Aí"
+    FAM = FAMILIAS[es.fonte] || FAMILIAS.padrao; var grande = es.fotoTam === "grande" && ["promocao", "divulgar", "novidade"].indexOf(d.modelo) >= 0;
+    ESC = (es.escala || 1) * (compact ? 0.86 : 1) * (grande ? 0.9 : 1); AJ = es.ajuste === "inteira" ? "inteira" : "preencher"; FOTOABS = 0;
+    // dh: quanto a foto deve encolher (2ª passada, quando o texto não coube no espaço)
+    function corpo(dh) {
+    ULT = 0;
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     // detalhe decorativo
     cx.fillStyle = cor2; cx.globalAlpha = 0.18; cx.beginPath(); cx.arc(W - 60, 120, 260, 0, 7); cx.fill(); cx.beginPath(); cx.arc(40, H - 160, 200, 0, 7); cx.fill(); cx.globalAlpha = 1;
-    var P = 64, y = P, story = d.formato === "story";
-    if (story) y += 60;
+    y = P; if (story) y += 60;
     // cabeçalho: logo + nome
-    var tl = 112;
+    var tl = compact ? 88 : 112;
     if (d.logo) {
       cx.save(); cx.beginPath(); cx.arc(P + tl / 2, y + tl / 2, tl / 2, 0, 7); cx.fillStyle = "#fff"; cx.fill(); cx.clip();
       var lw = d.logo.naturalWidth || d.logo.width, lh = d.logo.naturalHeight || d.logo.height, k = Math.min((tl - 14) / lw, (tl - 14) / lh);
       cx.drawImage(d.logo, P + (tl - lw * k) / 2, y + (tl - lh * k) / 2, lw * k, lh * k); cx.restore();
-      texto(cx, e.nome || "", P + tl + 24, y + 20, W - 2 * P - tl - 24, { tam: 48, min: 30, linhas: 2, cor: txt });
-    } else texto(cx, e.nome || "", P, y + 20, W - 2 * P, { tam: 56, min: 34, linhas: 2, cor: txt });
-    y += tl + 40;
-    var rod = story ? 412 : 284, fimArea = H - rod, larg = W - 2 * P;   // rodapé: contatos + faixa fixa "Feito com Anuncia Aí"
+      texto(cx, e.nome || "", P + tl + 24, y + 20, W - 2 * P - tl - 24, { tam: 48, min: 30, linhas: 2, cor: txt, esc: Math.min(ESC, 1) });
+    } else texto(cx, e.nome || "", P, y + 20, W - 2 * P, { tam: 56, min: 34, linhas: 2, cor: txt, esc: Math.min(ESC, 1) });
+    y += tl + (compact ? 24 : 40);
 
     if (d.modelo === "promocao") {
-      if (c.selo !== "") { pilula(cx, c.selo || "PROMOÇÃO", P, y, cor2, luz(cor2) > 0.6 ? "#1d1830" : "#fff", 42); y += 100; }
+      if (c.selo !== "") { pilula(cx, c.selo || "PROMOÇÃO", P, y, cor2, luz(cor2) > 0.6 ? "#1d1830" : "#fff", 42); y += PL; }
       // sem preço, a foto ganha o espaço que ele ocuparia
-      var altFoto = Math.round((fimArea - y) * (c.por ? 0.52 : 0.64));
+      var altFoto = fotoH(Math.round((fimArea - y) * (c.por ? 0.52 : 0.64)), dh);
       cobrir(cx, d.fotos && d.fotos[0], P, y, larg, altFoto); y += altFoto + 30;
       y += texto(cx, c.titulo, P, y, larg, { tam: 70, min: 40, linhas: 2, cor: txt }) + 10;
-      if (c.de) { cx.font = "700 46px system-ui, Arial"; cx.fillStyle = txt2; var t1 = "De " + preco(c.de); cx.fillText(t1, P, y); var w1 = cx.measureText(t1).width;
+      if (c.de) { cx.font = "700 " + Math.round(46 * ESC) + "px " + FAM; cx.fillStyle = txt2; var t1 = "De " + preco(c.de); cx.fillText(t1, P, y); var w1 = cx.measureText(t1).width;
         cx.fillRect(P, y + 26, w1, 5); y += 62; }
-      if (ehValor(c.por)) { cx.font = "900 110px system-ui, Arial"; cx.fillStyle = cor2; cx.textBaseline = "top"; cx.fillText((c.de ? "Por " : "") + preco(c.por), P, y, larg); y += 130; }
+      if (ehValor(c.por)) { cx.font = "900 " + Math.round(110 * ESC) + "px " + FAM; cx.fillStyle = cor2; cx.textBaseline = "top"; cx.fillText((c.de ? "Por " : "") + preco(c.por), P, y, larg); ULT = Math.max(ULT, y + 110 * ESC); y += Math.round(130 * ESC); }
       else if (c.por) y += texto(cx, c.por, P, y, larg, { tam: 80, min: 40, linhas: 2, peso: "900", cor: cor2 }) + 20;
       if (c.detalhe) texto(cx, c.detalhe, P, y, larg, { tam: 44, min: 28, linhas: 2, peso: "700", cor: txt });
     } else if (d.modelo === "divulgar") {
-      if (c.selo) { pilula(cx, c.selo, P, y, cor2, luz(cor2) > 0.6 ? "#1d1830" : "#fff", 42); y += 100; }
+      if (c.selo) { pilula(cx, c.selo, P, y, cor2, luz(cor2) > 0.6 ? "#1d1830" : "#fff", 42); y += PL; }
       // a foto ocupa o que sobra depois de reservar espaço para os textos (no story sobra mais)
-      var adv = Math.round(Math.max((fimArea - y) * 0.5, fimArea - y - 520));
+      var adv = fotoH(Math.round(Math.max((fimArea - y) * 0.5, fimArea - y - 520)), dh);
       cobrir(cx, d.fotos && d.fotos[0], P, y, larg, adv); y += adv + 30;
       y += texto(cx, c.titulo, P, y, larg, { tam: 76, min: 40, linhas: 2, cor: txt }) + 10;
       if (c.texto) y += texto(cx, c.texto, P, y, larg, { tam: 44, min: 28, linhas: 2, peso: "600", cor: txt2 }) + 20;
       if (c.detalhe) { var hd = 110; cx.fillStyle = cor2; arred(cx, P, y, larg, hd, 30); cx.fill();
         texto(cx, c.detalhe, P + 30, y + 24, larg - 60, { tam: 50, min: 30, linhas: 1, centro: true, cor: luz(cor2) > 0.6 ? "#1d1830" : "#fff" }); }
     } else if (d.modelo === "novidade") {
-      pilula(cx, "NOVIDADE", P, y, cor2, luz(cor2) > 0.6 ? "#1d1830" : "#fff", 42); y += 100;
-      var af = Math.round((fimArea - y) * 0.6);
+      pilula(cx, "NOVIDADE", P, y, cor2, luz(cor2) > 0.6 ? "#1d1830" : "#fff", 42); y += PL;
+      var af = fotoH(Math.round((fimArea - y) * 0.6), dh);
       cobrir(cx, d.fotos && d.fotos[0], P, y, larg, af); y += af + 34;
       y += texto(cx, c.titulo, P, y, larg, { tam: 76, min: 40, linhas: 2, cor: txt }) + 12;
       texto(cx, c.texto, P, y, larg, { tam: 46, min: 28, linhas: 3, peso: "600", cor: txt2 });
@@ -307,7 +322,7 @@
       y += texto(cx, c.titulo, P, y, larg, { tam: 84, min: 44, linhas: 2, cor: txt }) + 40;
       String(c.itens || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 5).forEach(function (it) {
         cx.fillStyle = cor2; cx.beginPath(); cx.arc(P + 30, y + 34, 30, 0, 7); cx.fill();
-        cx.fillStyle = luz(cor2) > 0.6 ? "#1d1830" : "#fff"; cx.font = "900 36px system-ui, Arial"; cx.textBaseline = "middle"; cx.textAlign = "center"; cx.fillText("✓", P + 30, y + 36); cx.textAlign = "left";
+        cx.fillStyle = luz(cor2) > 0.6 ? "#1d1830" : "#fff"; cx.font = "900 36px " + FAM; cx.textBaseline = "middle"; cx.textAlign = "center"; cx.fillText("✓", P + 30, y + 36); cx.textAlign = "left";
         texto(cx, it, P + 84, y + 6, larg - 84, { tam: 50, min: 30, linhas: 1, peso: "700", cor: txt }); y += 96;
       });
       if (c.detalhe) { y += 20; var hb = 120; cx.fillStyle = cor2; arred(cx, P, y, larg, hb, 30); cx.fill();
@@ -322,6 +337,13 @@
       var h = texto(cx, c.texto, P, meio, larg, { tam: 86, min: 40, linhas: 6, peso: "800", cor: txt, centro: true, alt: 1.25 });
       if (c.autor) texto(cx, "— " + c.autor, P, meio + h + 30, larg, { tam: 42, min: 28, linhas: 1, peso: "600", cor: txt2, centro: true });
     }
+    }
+    function fotoH(h, dh) { return FOTOABS || Math.max(110, Math.round(h) - dh); }
+    corpo(0);
+    if (grande) {   // foto grande: mede o texto com a foto mínima e dá toda a sobra para a foto
+      FOTOABS = 110; corpo(0); var sobra = fimArea - 8 - ULT; FOTOABS = 110 + Math.max(0, Math.round(sobra)); corpo(0); FOTOABS = 0;
+    } else if (ULT > fimArea - 8) corpo(Math.round(ULT - (fimArea - 8)));   // não coube: a foto encolhe o que faltou
+    ULT = 0;
     // faixa fixa "Feito com Anuncia Aí" (QR + endereço): faz parte da imagem, o app não tem como tirá-la
     var fh = 116, fy = story ? H - 264 : H - 138;
     var ry = fy - 22 - 110;
@@ -427,5 +449,5 @@
     return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
   }
 
-  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, REDES_LEG: REDES_LEG };
+  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
 })();
