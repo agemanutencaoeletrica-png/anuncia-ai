@@ -1138,7 +1138,7 @@
       return '<div class="cartao" style="padding:10px;margin:0' + (a.ativa ? "" : ";opacity:.7") + '" data-art="' + esc(a.id) + '"><img data-bimg alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:var(--sup2);display:block">' +
         '<div style="margin-top:6px"><span class="selo">' + esc(a.categoria) + "</span>" + (a.ativa ? "" : ' <span class="selo atencao">pausada</span>') + "</div>" +
         '<b class="peq">' + esc(a.titulo || "sem título") + '</b><div class="mudo peq">' + (a.vezes ? "Publicada " + a.vezes + "x · última " + esc(quandoCurto(a.ultima_publicacao)) : "Nunca publicada") + "</div>" +
-        '<div class="acoes" style="margin-top:6px"><button data-b="tg" class="peq">📢 Publicar agora</button><button data-b="story" class="peq" title="Versão vertical 1080×1920 para Story e Status">📱 Story/Status</button><button data-b="video" class="peq" title="Vídeo vertical de 8 s para Reels e Status">🎬 Vídeo</button><button data-b="ativa" class="peq">' + (a.ativa ? "⏸ Pausar" : "▶ Ativar") + '</button><button data-b="edita" class="peq">✏️ Editar</button><button data-b="rm" class="perigo peq">🗑 Remover</button></div><div data-b-box class="oculto"></div></div>';
+        '<div class="acoes" style="margin-top:6px"><button data-b="tg" class="peq">📢 Publicar agora</button><button data-b="baixar" class="peq" title="Baixa a arte original, no tamanho em que foi guardada">⬇ Baixar</button><button data-b="story" class="peq" title="Versão vertical 1080×1920 para Story e Status">📱 Story/Status</button><button data-b="video" class="peq" title="Vídeo vertical de 8 s para Reels e Status">🎬 Vídeo</button><button data-b="ativa" class="peq">' + (a.ativa ? "⏸ Pausar" : "▶ Ativar") + '</button><button data-b="edita" class="peq">✏️ Editar</button><button data-b="rm" class="perigo peq">🗑 Remover</button></div><div data-b-box class="oculto"></div></div>';
     }).join("");
     Promise.resolve().then(function () {
       return sb.storage.from("biblioteca").createSignedUrls(BIB.artes.map(function (a) { return a.imagem; }), 3600);
@@ -1170,6 +1170,16 @@
           q(sb.from("telegram_biblioteca").update({ categoria: cat, titulo: box.querySelector("[data-e-tit]").value.trim(), legenda: box.querySelector("[data-e-leg]").value }).eq("id", a.id))
             .then(function () { verBiblioteca(c); }).catch(function (e) { A.ocupado(ok, false); A.avisar(erroBib(e), "erro"); });
         };
+      };
+      if (acao === "baixar") b.onclick = function () {
+        if (!a.url) { A.avisar("A imagem ainda não carregou. Aguarde um instante e tente de novo.", "erro"); return; }
+        A.ocupado(b, true, "Baixando...");
+        fetch(a.url).then(function (r) { if (!r.ok) throw new Error("Imagem não encontrada."); return r.blob(); }).then(function (bl) {
+          var ext = /png/.test(bl.type) ? "png" : /webp/.test(bl.type) ? "webp" : "jpg";
+          var f = new File([bl], "anuncia-ai-" + (a.id || Date.now()) + "." + ext, { type: bl.type || "image/" + (ext === "jpg" ? "jpeg" : ext) });
+          A.ocupado(b, false); A.baixar(f, f.name);
+          return A.copiar(a.legenda || "", "Legenda copiada.").catch(function () {}).then(function () { A.avisar("Arte baixada e legenda copiada.", "ok"); });
+        }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
       };
       if (acao === "story" || acao === "video") b.onclick = function () {
         if (!a.url) { A.avisar("A imagem ainda não carregou. Aguarde um instante e tente de novo.", "erro"); return; }
