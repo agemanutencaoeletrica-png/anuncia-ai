@@ -32,7 +32,7 @@
     window.removeEventListener("hashchange", rota);
     app.innerHTML = '<div class="entrada"><div class="logo-g">Anuncia <span>Aí</span></div><p class="mudo" style="text-align:center;margin:4px 0 16px">Artes prontas para divulgar o seu negócio</p>' +
       '<form class="cartao" id="f-login"><div class="linha" style="margin-bottom:6px"><button type="button" class="peq ' + (criar ? "" : "prim") + '" id="l-entrar">Entrar</button>' +
-      '<button type="button" class="peq ' + (criar ? "prim" : "") + '" id="l-criar">Criar conta (7 dias grátis)</button></div>' +
+      '<button type="button" class="peq ' + (criar ? "prim" : "") + '" id="l-criar">Criar conta (30 dias grátis)</button></div>' +
       '<label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>' +
       A.campoSenha("l-senha", criar ? "Crie uma senha (mínimo 8)" : "Senha", criar ? "new-password" : "current-password") +
       '<div id="l-msg">' + (msg ? '<div class="aviso">' + esc(msg) + "</div>" : "") + '</div>' + (criar ? '<p class="mudo peq" style="margin:8px 0 0">Ao criar a conta, você aceita os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>' : "") + '<div class="acoes"><button class="prim" type="submit">' + (criar ? "Criar conta grátis" : "Entrar") + "</button></div>" +
@@ -111,7 +111,7 @@
   }
   function telaPrimeiroAcesso() {
     app.innerHTML = '<div class="entrada" style="max-width:520px"><div class="logo-g">Anuncia <span>Aí</span></div><form class="cartao" id="f-emp"><h2>Sua empresa</h2>' +
-      '<p class="mudo peq">Esses dados aparecem nas artes. Você ganha <b>7 dias grátis</b> para testar.</p>' +
+      '<p class="mudo peq">Esses dados aparecem nas artes. Você ganha <b>30 dias grátis</b> para testar.</p>' +
       '<label for="pe-nome">Nome da empresa *</label><input id="pe-nome" maxlength="120" required>' +
       '<label for="pe-ramo">Ramo</label>' + campoRamo("pe-ramo", "") +
       '<div class="duas"><div><label for="pe-cid">Cidade</label><input id="pe-cid" maxlength="80"></div><div><label for="pe-zap">WhatsApp</label><input id="pe-zap" type="tel" maxlength="30" placeholder="(31) 99999-9999"></div></div>' +
@@ -201,7 +201,7 @@
       var link = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, "") + "index.html?ind=" + cod;
       var aReceber = lista.filter(function (x) { return x.status === "liberada"; }), pagas = lista.filter(function (x) { return x.status === "paga"; });
       var soma = function (l) { return l.reduce(function (t, x) { return t + (Number(x.valor) || 0); }, 0); };
-      var msg = "Uso o Anuncia Aí para criar as artes da minha empresa e recomendo! 🎨\nCadastre-se pelo meu link e ganhe 7 dias grátis para testar:\n" + link + "\n(ou use o código " + cod + ")";
+      var msg = "Uso o Anuncia Aí para criar as artes da minha empresa e recomendo! 🎨\nCadastre-se pelo meu link e ganhe 30 dias grátis para testar:\n" + link + "\n(ou use o código " + cod + ")";
       c.innerHTML = '<div class="cartao"><h2>🎁 Indique e ganhe</h2>' +
         (d.ativo === false ? '<div class="aviso">O programa de indicação está pausado no momento.</div>' :
           '<p>Indique o Anuncia Aí para outras empresas. Quando a empresa indicada fizer o <b>primeiro pagamento</b>, você ganha <b>' + A.dinheiro(valor) + "</b> por indicação, no Pix que você cadastrar abaixo.</p>") +
@@ -667,7 +667,8 @@
   }
   function verComunidade(c) {
     var link = E.slug ? P.urlVitrine(E.slug) : "";
-    var cartaoTg = '<div class="cartao"><div style="display:flex;gap:12px;align-items:center"><img src="grupo-bh.png" alt="Grupo Anuncia Aí BH" width="56" height="56" style="border-radius:14px;flex:none"><div><h2 style="margin:0">Grupo Anuncia Aí BH</h2><p class="mudo peq" style="margin:2px 0 0">Troque ideias, tire dúvidas e divulgue no nosso grupo do Telegram.</p></div></div>' +
+    var cartaoTg = '<div class="cartao" style="border:2px solid #7c3aed;background:linear-gradient(180deg,#f5edff,#fff)"><div style="display:inline-block;background:#7c3aed;color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:4px 12px;margin-bottom:10px">🎁 PROMOÇÃO: 1 MÊS GRÁTIS · ATÉ 15/01/2027</div><div style="display:flex;gap:12px;align-items:center"><img src="grupo-bh.png" alt="Grupo Anuncia Aí BH" width="56" height="56" style="border-radius:14px;flex:none"><div><h2 style="margin:0">Grupo Anuncia Aí BH</h2><p class="mudo peq" style="margin:2px 0 0">Troque ideias, tire dúvidas e divulgue no nosso grupo do Telegram.</p></div></div>' +
+      '<p style="margin:10px 0 0;font-weight:700">O grupo do Telegram é sempre gratuito: entre agora, mesmo sem ser cliente.</p>' +
       '<div class="acoes" style="margin-top:12px"><a class="botao prim" href="https://t.me/anunciaai_bh" target="_blank" rel="noopener">Entrar no grupo</a></div>' +
       '<p class="mudo peq" style="margin:12px 0 4px"><b>Ainda não tem o Telegram?</b> Instale primeiro, abra e volte neste botão para entrar no grupo:</p>' +
       '<div class="acoes"><a class="botao" href="https://play.google.com/store/apps/details?id=org.telegram.messenger" target="_blank" rel="noopener">▶ Play Store (Android)</a>' +
