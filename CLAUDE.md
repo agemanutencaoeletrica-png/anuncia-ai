@@ -50,3 +50,12 @@ Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do 
 - **Grupos extras na rotina**: `telegram_rotina.canais_extra` (até 3 `@grupo`/ids; SQL `supabase/grupo-extra-telegram.sql`). A função manda a frase e a arte do dia ao canal principal e depois a cada extra; se um extra falhar, o principal já saiu, nada repete e o aviso "Saiu no canal, mas não em: …" aparece na Biblioteca. O robô precisa estar dentro do grupo.
 - **Grupo Anuncia Aí BH** (aba 🤝 Comunidade, cartão no topo): botão "Entrar no grupo" (`t.me/anunciaai_bh`) + botão "Instalar o Telegram" conforme o aparelho (Android → Play Store, iPhone → App Store, PC → desktop.telegram.org).
 - Página de convite `grupo.html` (link para divulgar: instalar Telegram conforme o aparelho + entrar no grupo) e seção "Grupo no Telegram" em `vendas.html` apontando para ela.
+
+## Onde paramos (10/12/2026) — Anuncia Aí
+- Todas as PRs até a #55 estão **mescladas**; nenhuma aberta. `sw.js` em `anuncia-v56`.
+- Feito: frase do dia automática e grupos extras na rotina do Telegram; cartão "Grupo Anuncia Aí BH" na aba Comunidade, página `grupo.html`
+  (convite com instalar o Telegram conforme o aparelho) e seção na `vendas.html`; pacote de artes da Elaine (consórcio).
+- **Dono precisa confirmar:** a rotina enviou ao grupo `@anunciaai_bh`? (rodar `supabase/grupo-extra-telegram.sql`, colar de novo o código na função
+  `smart-action`, robô dentro do grupo, preencher o campo na Biblioteca). Apagar a linha `===` das legendas de pintura na Biblioteca.
+- Não testado em aparelho real: botões do grupo/Play Store; envio ao grupo extra no Telegram real.
+- Oferecido e não feito: refazer Imóveis/Serviços/Vantagens/Capa da Elaine com as tabelas novas; versões Story das tabelas; auditoria imutável.
