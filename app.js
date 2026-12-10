@@ -1097,8 +1097,6 @@
       '<label for="bb-frase-tema">Tema da frase</label><select id="bb-frase-tema">' + Object.keys(R.TEMAS_FRASE).map(function (k) { return '<option value="' + k + '"' + (k === (rot.frase_tema || "ramo") ? " selected" : "") + ">" + esc(R.TEMAS_FRASE[k]) + "</option>"; }).join("") + "</select>" +
       '<label for="bb-extra" style="margin-top:12px">📣 Enviar também para o grupo (opcional)</label><input id="bb-extra" maxlength="100" placeholder="@anunciaai_bh" value="' + esc((rot.canais_extra || []).join(", ")) + '">' +
       '<p class="mudo peq" style="margin:2px 0 6px">A frase e a arte do dia vão também para este grupo (até 3, separados por vírgula). <b>O robô do Telegram precisa estar dentro do grupo.</b></p>' +
-      '<label for="bb-extra" style="margin-top:12px">📣 Enviar também para o grupo (opcional)</label><input id="bb-extra" maxlength="100" placeholder="@anunciaai_bh" value="' + esc((rot.canais_extra || []).join(", ")) + '">' +
-      '<p class="mudo peq" style="margin:2px 0 6px">A frase e a arte do dia vão também para este grupo (até 3, separados por vírgula). <b>O robô do Telegram precisa estar dentro do grupo.</b></p>' +
       '<label>Categorias da rotina (a ordem é a da rotação)</label><div id="bb-cats">' +
       (ordem.length ? ordem.map(function (cat, i) {
         return '<div class="linha" style="gap:6px;margin:4px 0"><label style="display:flex;gap:8px;align-items:center;flex:1;margin:0"><input type="checkbox" data-bc="' + i + '" style="width:auto"' + (marcadas[normCat(cat)] ? " checked" : "") + "> " + esc(cat) + ' <span class="mudo peq">(' + cont(cat) + " ativa(s))</span></label>" +
