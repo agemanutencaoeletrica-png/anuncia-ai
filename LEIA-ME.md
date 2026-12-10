@@ -8,7 +8,7 @@ antes, por e-mail e WhatsApp.
 | Página | Para quem | O que faz |
 |---|---|---|
 | `index.html` | Público | Site de apresentação com exemplos e preços |
-| `app.html` | Empresas clientes | Criar conta (7 dias grátis), minha marca, criar artes, assinatura |
+| `app.html` | Empresas clientes | Criar conta (30 dias grátis), minha marca, criar artes, assinatura |
 | `admin.html` | Você (dono) | Empresas, quem vence, pagamentos, avisos enviados, sugestões dos clientes, preços, +dias/bloquear |
 
 Custo para começar: **R$ 0** (Supabase grátis, GitHub Pages grátis, Brevo grátis até 300 e-mails/dia).
@@ -18,7 +18,7 @@ O Mercado Pago cobra a taxa dele sobre cada pagamento recebido.
 
 ## Como funciona a cobrança
 
-- **Teste grátis:** 7 dias a partir do cadastro.
+- **Teste grátis:** 30 dias a partir do cadastro (campanha de lançamento; o padrão do `schema.sql` é 7 dias; ver `supabase/teste-30-dias.sql`).
 - **Cartão:** assinatura do Mercado Pago que **cobra sozinha** todo mês (ou a cada 12 meses no plano anual).
   Se a cobrança falhar, o cliente tem **3 dias de tolerância** e recebe o aviso "não conseguimos cobrar no cartão".
 - **Pix:** 5 dias antes do vencimento o sistema **gera o Pix sozinho** e manda o código no e-mail/WhatsApp.

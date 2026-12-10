@@ -127,7 +127,7 @@
       "<li><b>Parceiros que indicam você</b>, e você a eles, entre quem se completa</li>" +
       "<li><b>Presença no Guia da sua cidade</b> e no “Perto de mim” de quem procura</li>" +
       "<li><b>Artes profissionais</b> para divulgar nas redes em um minuto</li></ul>" +
-      '<div class="acoes"><a class="botao dest" href="' + esc(new URL("app.html", location.href).href) + '">Quero fazer parte · 7 dias grátis</a>' +
+      '<div class="acoes"><a class="botao dest" href="' + esc(new URL("app.html", location.href).href) + '">Quero fazer parte · 30 dias grátis</a>' +
       '<a class="botao" href="' + esc(new URL("index.html", location.href).href) + '">Conhecer o Anuncia Aí</a></div></section>';
   }
   // convite que uma empresa manda para um parceiro (WhatsApp)
@@ -135,7 +135,7 @@
     return "Olá! Tudo bem?\n\nAqui é da *" + c.nome + "*. Fazemos parte da *" + REDE + "*, uma rede de empresas da região que se apoiam e se recomendam, e lembramos de você pelo trabalho sério que faz.\n\n" +
       "Lá cada empresa tem uma vitrine profissional, aparece no Guia da cidade e no “Perto de mim” de quem procura, e cria artes para as redes em um minuto.\n\n" +
       "Seria uma alegria ter a sua empresa como parceira e recomendar o seu trabalho na nossa página.\n\n" +
-      "✨ Conheça e teste 7 dias grátis: " + new URL("index.html", location.href).href + (c.slug ? "\n🔗 Nossa vitrine: " + urlVitrine(c.slug) : "");
+      "✨ Conheça e teste 30 dias grátis: " + new URL("index.html", location.href).href + (c.slug ? "\n🔗 Nossa vitrine: " + urlVitrine(c.slug) : "");
   }
   function msgZap(c) { return "Olá, " + c.nome + "! Vi vocês no Guia " + REDE + " e gostaria de um orçamento."; }
 
