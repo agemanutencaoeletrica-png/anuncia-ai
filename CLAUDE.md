@@ -52,10 +52,17 @@ Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do 
 - Página de convite `grupo.html` (link para divulgar: instalar Telegram conforme o aparelho + entrar no grupo) e seção "Grupo no Telegram" em `vendas.html` apontando para ela.
 
 ## Onde paramos (10/12/2026) — Anuncia Aí
-- Todas as PRs até a #55 estão **mescladas**; nenhuma aberta. `sw.js` em `anuncia-v56`.
-- Feito: frase do dia automática e grupos extras na rotina do Telegram; cartão "Grupo Anuncia Aí BH" na aba Comunidade, página `grupo.html`
-  (convite com instalar o Telegram conforme o aparelho) e seção na `vendas.html`; pacote de artes da Elaine (consórcio).
-- **Dono precisa confirmar:** a rotina enviou ao grupo `@anunciaai_bh`? (rodar `supabase/grupo-extra-telegram.sql`, colar de novo o código na função
-  `smart-action`, robô dentro do grupo, preencher o campo na Biblioteca). Apagar a linha `===` das legendas de pintura na Biblioteca.
-- Não testado em aparelho real: botões do grupo/Play Store; envio ao grupo extra no Telegram real.
+- Todas as PRs até a #58 estão **mescladas**; nenhuma aberta. `sw.js` em `anuncia-v60`.
+- **Campanha Black Friday / 1 mês grátis até 15/01/2027** (decisão do dono): textos do app, site, vendas, convite e Termos dizem **30 dias** de teste;
+  faixa preta "🔥 BLACK FRIDAY" no topo de `app.html` e `vendas.html` (some sozinha após 15/01/2027 pelo relógio do aparelho).
+  O servidor só dá 30 dias depois de rodar `supabase/teste-30-dias.sql` (muda o `default` de `empresas.valido_ate`; só vale para contas novas).
+  **Depois de 15/01/2027:** rodar o comando de voltar a 7 dias (comentado no mesmo SQL) e trocar os textos "30 dias" por "7 dias" (app.js, index/vendas.html, publico.js, termos.html, LEIA-ME).
+  O direito de arrependimento de 7 dias dos Termos (CDC) não muda.
+- **Grupo do Telegram `@anunciaai_bh` é gratuito para sempre** (dono): cartão da aba Comunidade e `grupo.html` com ícone BH (`grupo-bh.png`), selo da promoção e links
+  Play Store / App Store / Computador sempre visíveis. Não prometemos que a publicação automática no Telegram continue grátis após o teste.
+- Artes de divulgação feitas (fora do repo): convite do grupo e anúncio Black Friday "Fale com a gente" (feed 1080x1080 e Status 1080x1920). Anúncio pago no WhatsApp
+  Business: objetivo "Enviem uma mensagem para você" + mensagem de saudação com o link do grupo (não usar link `t.me` direto: a Meta pode reprovar).
+- **Dono precisa fazer:** rodar `teste-30-dias.sql`; confirmar se a rotina enviou ao grupo (rodar `supabase/grupo-extra-telegram.sql`, colar de novo o código na função
+  `smart-action`, robô dentro do grupo, campo na Biblioteca); apagar a linha `===` das legendas de pintura. Falta o endereço público do site para anúncios.
+- Não testado em aparelho real: botões do grupo/Play Store; envio ao grupo extra; cadastro de conta nova com 30 dias.
 - Oferecido e não feito: refazer Imóveis/Serviços/Vantagens/Capa da Elaine com as tabelas novas; versões Story das tabelas; auditoria imutável.
