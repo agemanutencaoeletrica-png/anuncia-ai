@@ -1,7 +1,7 @@
 // Service worker do Anuncia Aí: sempre confere a versão nova no servidor;
 // sem internet, abre a última cópia guardada. Dados e pagamentos nunca ficam aqui.
-var CACHE = "anuncia-v54";
-var BASICOS = ["./index.html", "./app.html", "./vendas.html", "./estilo.css", "./comum.js", "./artes.js", "./app.js", "./publico.js", "./vitrine.html", "./guia.html", "./termos.html", "./privacidade.html", "./config.js", "./icone.svg", "./manifest.webmanifest", "./manifest-dono.webmanifest", "./icone-dono-192.png", "./icone-dono-512.png"];
+var CACHE = "anuncia-v56";
+var BASICOS = ["./index.html", "./app.html", "./vendas.html", "./grupo.html", "./estilo.css", "./comum.js", "./artes.js", "./app.js", "./publico.js", "./vitrine.html", "./guia.html", "./termos.html", "./privacidade.html", "./config.js", "./icone.svg", "./manifest.webmanifest", "./manifest-dono.webmanifest", "./icone-dono-192.png", "./icone-dono-512.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASICOS); }).then(function () { return self.skipWaiting(); }));
 });

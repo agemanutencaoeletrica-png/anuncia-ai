@@ -667,7 +667,13 @@
   }
   function verComunidade(c) {
     var link = E.slug ? P.urlVitrine(E.slug) : "";
-    c.innerHTML = '<div class="cartao"><h2>🗺️ Minha vitrine</h2><p class="mudo peq">Uma página da sua empresa no <a href="guia.html" target="_blank" rel="noopener">Guia ' + esc(P.REDE) + '</a>, com logo, contatos, descrição e as artes que você escolher. ' +
+    var ua = navigator.userAgent || "", ios = /iPhone|iPad|iPod/i.test(ua), andr = /Android/i.test(ua);
+    var instTg = ios ? ["https://apps.apple.com/app/telegram-messenger/id686449807", "App Store"] : andr ? ["https://play.google.com/store/apps/details?id=org.telegram.messenger", "Play Store"] : ["https://desktop.telegram.org/", "site oficial"];
+    var cartaoTg = '<div class="cartao"><h2>💬 Grupo Anuncia Aí BH</h2><p class="mudo peq">Troque ideias, tire dúvidas e divulgue no nosso grupo do Telegram.</p>' +
+      '<div class="acoes"><a class="botao prim" href="https://t.me/anunciaai_bh" target="_blank" rel="noopener">Entrar no grupo</a>' +
+      '<a class="botao" href="' + instTg[0] + '" target="_blank" rel="noopener">Instalar o Telegram (' + instTg[1] + ')</a></div>' +
+      '<p class="mudo peq" style="margin:6px 0 0">Ainda não tem o Telegram? Instale primeiro, abra e volte neste botão para entrar no grupo.</p></div>';
+    c.innerHTML = cartaoTg + '<div class="cartao"><h2>🗺️ Minha vitrine</h2><p class="mudo peq">Uma página da sua empresa no <a href="guia.html" target="_blank" rel="noopener">Guia ' + esc(P.REDE) + '</a>, com logo, contatos, descrição e as artes que você escolher. ' +
       "Só aparece se você ligar. Nome, ramo, cidade, WhatsApp e Instagram vêm de 🏷️ Minha marca.</p>" +
       '<label class="marca-linha"><input type="checkbox" id="cm-vit"> Mostrar a minha empresa no Guia (página pública)</label><p class="mudo peq" style="margin:2px 0 0">Ao ligar, seu nome e logo também podem aparecer nas divulgações do Guia feitas por nós.</p>' +
       '<label for="cm-slug">Endereço da página</label><div class="linha"><span class="peq mudo">…/vitrine.html?e=</span><input id="cm-slug" maxlength="60" autocapitalize="none" spellcheck="false" style="flex:1;min-width:160px"></div>' +
