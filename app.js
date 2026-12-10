@@ -1015,7 +1015,7 @@
     if (!rot || !rot.ativa) return "";
     var n = diaHoraBR(agora), msgs = [], s = rot.ultimo_status || "";
     var hh = (rot.hora < 10 ? "0" : "") + rot.hora + ":00";
-    if (s && s !== "ok") msgs.push((/^A foto saiu/.test(s) ? "A última publicação saiu incompleta: " : "A última tentativa não deu certo: ") + esc(s));
+    if (s && s !== "ok") msgs.push((/^(A foto saiu|Saiu no canal)/.test(s) ? "A última publicação saiu incompleta: " : "A última tentativa não deu certo: ") + esc(s));
     if (rot.ultimo_dia !== n.dia && n.hora >= rot.hora + 1) {
       msgs.push(n.hora >= rot.hora + JANELA_ROTINA_H
         ? "<b>Hoje não saiu publicação</b> (horário: " + hh + ", Brasília). Se você ligou a rotina depois desse horário, ela começa amanhã. Se não, o agendamento do servidor pode estar parado: confira o cron e avise o suporte."
@@ -1079,7 +1079,7 @@
   }
   function montarBiblioteca(c, st) {
     var rot = BIB.rotina || { ativa: false, hora: 9, categorias: [], proxima: 0 }, rascunho = BIB.rascunho; // rascunho: o que a pessoa já mexeu e ainda não salvou
-    if (rascunho) rot = Object.assign({}, rot, { ativa: rascunho.ativa, hora: rascunho.hora, frase_ativa: rascunho.frase_ativa, frase_tema: rascunho.frase_tema });
+    if (rascunho) rot = Object.assign({}, rot, { ativa: rascunho.ativa, hora: rascunho.hora, frase_ativa: rascunho.frase_ativa, frase_tema: rascunho.frase_tema, canais_extra: rascunho.canais_extra });
     // categorias: as da rotina (na ordem escolhida) e depois as demais que existem na biblioteca
     var ordem = rascunho ? rascunho.ordem.slice() : (rot.categorias || []).slice(), marcadas = {};
     if (rascunho) ordem.forEach(function (x) { marcadas[normCat(x)] = !!rascunho.marc[normCat(x)]; }); else ordem.forEach(function (x) { marcadas[normCat(x)] = true; });
@@ -1095,6 +1095,10 @@
       '<label style="display:flex;gap:8px;align-items:center;font-weight:800;margin-top:12px"><input type="checkbox" id="bb-frase" style="width:auto"' + (rot.frase_ativa ? " checked" : "") + '> 💬 Mandar também a frase do dia (texto)</label>' +
       '<p class="mudo peq" style="margin:2px 0 6px">Sai todos os dias no mesmo horário, uns 30 segundos antes da arte. A frase muda sozinha a cada dia.</p>' +
       '<label for="bb-frase-tema">Tema da frase</label><select id="bb-frase-tema">' + Object.keys(R.TEMAS_FRASE).map(function (k) { return '<option value="' + k + '"' + (k === (rot.frase_tema || "ramo") ? " selected" : "") + ">" + esc(R.TEMAS_FRASE[k]) + "</option>"; }).join("") + "</select>" +
+      '<label for="bb-extra" style="margin-top:12px">📣 Enviar também para o grupo (opcional)</label><input id="bb-extra" maxlength="100" placeholder="@anunciaai_bh" value="' + esc((rot.canais_extra || []).join(", ")) + '">' +
+      '<p class="mudo peq" style="margin:2px 0 6px">A frase e a arte do dia vão também para este grupo (até 3, separados por vírgula). <b>O robô do Telegram precisa estar dentro do grupo.</b></p>' +
+      '<label for="bb-extra" style="margin-top:12px">📣 Enviar também para o grupo (opcional)</label><input id="bb-extra" maxlength="100" placeholder="@anunciaai_bh" value="' + esc((rot.canais_extra || []).join(", ")) + '">' +
+      '<p class="mudo peq" style="margin:2px 0 6px">A frase e a arte do dia vão também para este grupo (até 3, separados por vírgula). <b>O robô do Telegram precisa estar dentro do grupo.</b></p>' +
       '<label>Categorias da rotina (a ordem é a da rotação)</label><div id="bb-cats">' +
       (ordem.length ? ordem.map(function (cat, i) {
         return '<div class="linha" style="gap:6px;margin:4px 0"><label style="display:flex;gap:8px;align-items:center;flex:1;margin:0"><input type="checkbox" data-bc="' + i + '" style="width:auto"' + (marcadas[normCat(cat)] ? " checked" : "") + "> " + esc(cat) + ' <span class="mudo peq">(' + cont(cat) + " ativa(s))</span></label>" +
@@ -1106,9 +1110,13 @@
     html += '<div class="cartao"><h3>Artes guardadas (' + BIB.artes.length + "/60)</h3>" +
       (BIB.artes.length ? '<div id="bb-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px"></div>' : '<p class="mudo peq">Nenhuma ainda. Para guardar: em <a href="#pronta">📎 Arte pronta</a> escolha as imagens e use <b>📚 Guardar na biblioteca</b>; em <a href="#criar">🎨 Criar arte</a> o botão também aparece.</p>') + "</div>";
     c.innerHTML = html;
+    var lerExtras = function () {
+      var el = $("#bb-extra", c), v = el ? el.value : "";
+      return v.split(/[,;\s]+/).map(function (x) { x = x.trim(); return x && !/^-?\d/.test(x) && x.charAt(0) !== "@" ? "@" + x : x; }).filter(Boolean);
+    };
     var lerRotina = function () {
       var marc = {}; $$("[data-bc]", c).forEach(function (x) { marc[parseInt(x.dataset.bc, 10)] = x.checked; });
-      return { ativa: $("#bb-ativa", c).checked, hora: parseInt($("#bb-hora", c).value, 10), categorias: ordem.filter(function (x, i) { return marc[i]; }), frase_ativa: $("#bb-frase", c).checked, frase_tema: $("#bb-frase-tema", c).value };
+      return { ativa: $("#bb-ativa", c).checked, hora: parseInt($("#bb-hora", c).value, 10), categorias: ordem.filter(function (x, i) { return marc[i]; }), frase_ativa: $("#bb-frase", c).checked, frase_tema: $("#bb-frase-tema", c).value, canais_extra: lerExtras() };
     };
     var prever = function () {
       var r = lerRotina(), box = $("#bb-prox", c), base = Object.assign({}, BIB.rotina || {}, r);
@@ -1117,12 +1125,12 @@
         : (BIB.artes.length ? '<p class="peq mudo" style="margin:10px 0 0">Nenhuma arte ativa nas categorias marcadas.</p>' : "");
     };
     prever();
-    $$("[data-bc],#bb-hora,#bb-ativa,#bb-frase,#bb-frase-tema", c).forEach(function (x) { x.onchange = prever; });
+    $$("[data-bc],#bb-hora,#bb-ativa,#bb-frase,#bb-frase-tema,#bb-extra", c).forEach(function (x) { x.onchange = prever; });
     var troca = function (i, j) {
       if (j < 0 || j >= ordem.length) return;
       var r = lerRotina(), marc = {}; ordem.forEach(function (x) { marc[normCat(x)] = r.categorias.indexOf(x) >= 0; });
       var t = ordem[i]; ordem[i] = ordem[j]; ordem[j] = t;
-      BIB.rascunho = { ativa: r.ativa, hora: r.hora, frase_ativa: r.frase_ativa, frase_tema: r.frase_tema, ordem: ordem.slice(), marc: marc }; montarBiblioteca(c, st);
+      BIB.rascunho = { ativa: r.ativa, hora: r.hora, frase_ativa: r.frase_ativa, frase_tema: r.frase_tema, canais_extra: r.canais_extra, ordem: ordem.slice(), marc: marc }; montarBiblioteca(c, st);
     };
     $$("[data-sobe]", c).forEach(function (b) { b.onclick = function () { troca(parseInt(b.dataset.sobe, 10), parseInt(b.dataset.sobe, 10) - 1); }; });
     $$("[data-desce]", c).forEach(function (b) { b.onclick = function () { troca(parseInt(b.dataset.desce, 10), parseInt(b.dataset.desce, 10) + 1); }; });
@@ -1130,14 +1138,16 @@
       var b = this, r = lerRotina();
       // sem o SQL da frase (colunas ainda não existem) e com a frase desligada, salva só a rotina, como antes
       if (!r.frase_ativa && !(BIB.rotina && "frase_ativa" in BIB.rotina)) { delete r.frase_ativa; delete r.frase_tema; }
+      if (!r.canais_extra.length && !(BIB.rotina && "canais_extra" in BIB.rotina)) delete r.canais_extra;
+      else if (r.canais_extra.some(function (x) { return !/^(@[A-Za-z][A-Za-z0-9_]{4,31}|-?\d{5,20})$/.test(x); }) || r.canais_extra.length > 3) { A.avisar("Grupo inválido. Use o @ do grupo (ex.: @anunciaai_bh), até 3.", "erro"); return; }
       if (r.ativa && !r.categorias.length && BIB.artes.length) { A.avisar("Marque ao menos uma categoria.", "erro"); return; }
       if (r.ativa && !BIB.artes.length) { A.avisar("Guarde ao menos uma arte antes de ligar a rotina.", "erro"); return; }
       A.ocupado(b, true, "Salvando...");
       q(sb.from("telegram_rotina").select("empresa_id").eq("empresa_id", E.id)).then(function (ex) {
         return ex && ex.length ? q(sb.from("telegram_rotina").update(r).eq("empresa_id", E.id)) : q(sb.from("telegram_rotina").insert(Object.assign({ empresa_id: E.id }, r)));
       }).then(function () {
-        A.avisar((r.ativa ? "Rotina ligada: 1 arte por dia às " + (r.hora < 10 ? "0" : "") + r.hora + "h." : "Rotina salva (desligada).") + (r.frase_ativa ? " Frase do dia ligada (uns 30 s antes)." : ""), "ok"); verBiblioteca(c);
-      }).catch(function (e) { A.ocupado(b, false); A.avisar(/frase_(ativa|tema)/.test(String(e && (e.message || e))) ? "Falta rodar o SQL supabase/frase-telegram.sql no Supabase para ligar a frase do dia." : erroBib(e), "erro"); });
+        A.avisar((r.ativa ? "Rotina ligada: 1 arte por dia às " + (r.hora < 10 ? "0" : "") + r.hora + "h." : "Rotina salva (desligada).") + (r.frase_ativa ? " Frase do dia ligada (uns 30 s antes)." : "") + (r.canais_extra && r.canais_extra.length ? " Também vai para " + r.canais_extra.join(", ") + "." : ""), "ok"); verBiblioteca(c);
+      }).catch(function (e) { A.ocupado(b, false); A.avisar(/canais_extra/.test(String(e && (e.message || e))) ? "Falta rodar o SQL supabase/grupo-extra-telegram.sql no Supabase para enviar também ao grupo." : /frase_(ativa|tema)/.test(String(e && (e.message || e))) ? "Falta rodar o SQL supabase/frase-telegram.sql no Supabase para ligar a frase do dia." : erroBib(e), "erro"); });
     };
     var lista = $("#bb-lista", c); if (!lista) return;
     lista.innerHTML = BIB.artes.map(function (a) {

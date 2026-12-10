@@ -144,6 +144,27 @@ export function diaHoraBrasilia(agora: number) {
 }
 
 
+// ---------- destinos extras (grupos além do canal) ----------
+// telegram_rotina.canais_extra: até 3 grupos/canais que recebem o mesmo (frase e arte do dia). O robô precisa estar no grupo.
+// O canal principal manda como antes; se um extra falhar, o principal já saiu e o aviso aparece na Biblioteca (sem repetir envio).
+export function destinosExtras(lista: unknown, principal: string) {
+  const out: string[] = [];
+  for (const x of Array.isArray(lista) ? lista : []) {
+    const d = String(x || "").trim();
+    if (!/^(@[A-Za-z][A-Za-z0-9_]{4,31}|-?\d{5,20})$/.test(d)) continue;
+    if (d.toLowerCase() === String(principal || "").trim().toLowerCase() || out.some((o) => o.toLowerCase() === d.toLowerCase())) continue;
+    out.push(d); if (out.length >= 3) break;
+  }
+  return out;
+}
+async function paraExtras(t: any, lista: unknown, fazer: (tt: any) => Promise<void>) {
+  const falhas: string[] = [];
+  for (const d of destinosExtras(lista, t.canal)) {
+    try { await fazer({ ...t, canal: d }); } catch (e) { console.error(e); falhas.push(d + ": " + String((e as Error).message || e).slice(0, 120)); }
+  }
+  return falhas;
+}
+
 // ---------- frase do dia (texto) ----------
 // Mesmas listas e mesma regra de escolha da aba Criar arte (artes.js: FRASES, FRASES_RAMO, grupoRamo, fraseDoDia):
 // a frase muda sozinha a cada dia. Mantenha as listas iguais às do app.
@@ -197,8 +218,10 @@ async function processarFrase(r: any, hoje: string, agora: number) {
     const t = (await db("telegram?select=canal,token&empresa_id=eq." + r.empresa_id))[0];
     if (!t) { await fim("Telegram não está configurado em Minha marca.", null); return "sem_telegram"; }
     const frase = fraseDoDia(r.frase_tema || "ramo", empresa.ramo, hoje);
-    await tg(t.token, "sendMessage", { chat_id: t.canal, text: "💬 " + frase, disable_web_page_preview: true });
-    await fim("ok", frase);
+    const msg = (tt: any) => tg(tt.token, "sendMessage", { chat_id: tt.canal, text: "💬 " + frase, disable_web_page_preview: true }).then(() => {});
+    await msg(t);
+    const falhas = await paraExtras(t, r.canais_extra, msg);
+    await fim(falhas.length ? "Saiu no canal, mas não em: " + falhas.join("; ") : "ok", frase);
     return "enviada";
   } catch (e) {
     console.error(e);
@@ -235,8 +258,9 @@ async function processarRotina(r: any, hoje: string, agora: number) {
       await soltar(); return "imagem_sumiu";
     }
     await enviar(t, bytes, a.legenda, () => { fotoSaiu = true; });
+    const falhasExtra = await paraExtras(t, r.canais_extra, (tt) => enviar(tt, bytes, a.legenda));
     await db("telegram_biblioteca?id=eq." + a.id, { method: "PATCH", prefer: "return=minimal", body: { ultima_publicacao: new Date().toISOString(), vezes: (a.vezes || 0) + 1 } });
-    await fim("ok", a.titulo || a.categoria, { proxima: escolha.proxima });
+    await fim(falhasExtra.length ? "Saiu no canal, mas não em: " + falhasExtra.join("; ") : "ok", a.titulo || a.categoria, { proxima: escolha.proxima });
     return "enviada";
   } catch (e) {
     console.error(e);
