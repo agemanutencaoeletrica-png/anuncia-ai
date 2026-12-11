@@ -9,6 +9,9 @@ liberação e bloqueio automáticos, avisos de vencimento, vitrine/guia "AGE Con
 Páginas: `index.html` (site), `app.html` (clientes), `admin.html` (dono), `guia.html`/`vitrine.html` (públicas), `termos.html`, `privacidade.html`.
 Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do `age-servicos`). Passo a passo completo: `LEIA-ME.md`.
 
+**Endereço público (GitHub Pages):** `https://agemanutencaoeletrica-png.github.io/anuncia-ai/` — app `.../app.html`, vendas `.../vendas.html`,
+convite do grupo `.../grupo.html`, painel do dono `.../admin.html`. Usar nos anúncios e nas respostas do WhatsApp.
+
 ## Regras
 - **Nunca** pedir/guardar segredos (Access Token do Mercado Pago, chave do Brevo, service_role, WhatsApp token). Ficam só em Edge Functions → Secrets.
   No `config.js` só a chave publishable.
