@@ -68,4 +68,5 @@ convite do grupo `.../grupo.html`, painel do dono `.../admin.html`. Usar nos an�
 - **Dono precisa fazer:** rodar `teste-30-dias.sql`; confirmar se a rotina enviou ao grupo (rodar `supabase/grupo-extra-telegram.sql`, colar de novo o código na função
   `smart-action`, robô dentro do grupo, campo na Biblioteca); apagar a linha `===` das legendas de pintura. Falta o endereço público do site para anúncios.
 - Não testado em aparelho real: botões do grupo/Play Store; envio ao grupo extra; cadastro de conta nova com 30 dias.
+- **Assistente de IA no app** (ajuda a criar arte/legenda via API do Claude numa função do Supabase): ideia **adiada pelo dono para quando houver clientes**. Pontos a decidir na hora: custo e limite por cliente, aviso em Privacidade/Termos (dados vão à API), chave só nos segredos do Supabase.
 - Oferecido e não feito: refazer Imóveis/Serviços/Vantagens/Capa da Elaine com as tabelas novas; versões Story das tabelas; auditoria imutável.
