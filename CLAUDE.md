@@ -54,6 +54,8 @@ convite do grupo `.../grupo.html`, painel do dono `.../admin.html`. Usar nos an�
 - **Grupo Anuncia Aí BH** (aba 🤝 Comunidade, cartão no topo): botão "Entrar no grupo" (`t.me/anunciaai_bh`) + botão "Instalar o Telegram" conforme o aparelho (Android → Play Store, iPhone → App Store, PC → desktop.telegram.org).
 - Página de convite `grupo.html` (link para divulgar: instalar Telegram conforme o aparelho + entrar no grupo) e seção "Grupo no Telegram" em `vendas.html` apontando para ela.
 
+- **✉️ Comunicados** (aba do painel do dono, `comunicados.js`, SQL `supabase/comunicados.sql`): guarda o comunicado (título, texto, público, data para sumir) e mostra todos os contatos/redes dos clientes (e-mail, WhatsApp, Instagram, site, `redes`). Canais: faixa dentro do app (tabela `comunicados`, lida em `app.js` `comunicadosNoApp`; "Entendi" guarda no aparelho), e-mail automático (função `comunicado-email`, Brevo, uma vez por cliente via `avisos` tipo `com`+8 do id), link do WhatsApp por cliente (wa.me) e CSV de contatos. Instagram/outras redes: só link do perfil (sem envio automático). Consentimento: `empresas.aceita_comunicados` (padrão ligado; caixa em Minha marca → RPC `definir_comunicados`); quem desligou não recebe nem entra nos envios. Sem o SQL, o app e o painel seguem normais (painel avisa).
+
 ## Onde paramos (10/12/2026) — Anuncia Aí
 - Todas as PRs até a #58 estão **mescladas**; nenhuma aberta. `sw.js` em `anuncia-v60`.
 - **Campanha Black Friday / 1 mês grátis até 15/01/2027** (decisão do dono): textos do app, site, vendas, convite e Termos dizem **30 dias** de teste;
