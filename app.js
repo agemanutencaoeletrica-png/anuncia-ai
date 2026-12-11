@@ -158,6 +158,28 @@
     else if (s.dias <= 5 && !s.cartao) h = '<div class="aviso" style="margin:12px 16px 0">Sua assinatura vence em <b>' + A.data(E.valido_ate) + '</b>. <a href="#assinatura">Pagar agora</a></div>';
     if (IND_NOVAS && location.hash.slice(1) !== "indique") h += '<div class="aviso ok" style="margin:12px 16px 0">' + esc(IND_MSG) + ' <a href="#indique">Ver</a></div>';
     $("#faixa").innerHTML = h;
+    comunicadosNoApp();
+  }
+  // comunicados do dono (tabela "comunicados"); some sozinho se o SQL ainda não foi rodado
+  var COMUNICADOS = null;
+  function comunicadosNoApp() {
+    function lerDispensados() { try { return JSON.parse(localStorage.getItem("an_com_ok") || "[]"); } catch (e) { return []; } }
+    function mostrar() {
+      var f = $("#faixa"); if (!f || !COMUNICADOS) return;
+      var ok = lerDispensados(), h = COMUNICADOS.filter(function (x) { return ok.indexOf(x.id) < 0; }).slice(0, 2).map(function (x) {
+        return '<div class="aviso" style="margin:12px 16px 0" data-com="' + esc(x.id) + '"><b>' + esc(x.titulo) + '</b><div style="white-space:pre-wrap;margin-top:4px">' + esc(x.texto) + '</div>' +
+          '<button class="peq" data-fechar="' + esc(x.id) + '" style="margin-top:6px">Entendi</button></div>';
+      }).join("");
+      var div = f.querySelector(".com-lista"); if (div) div.remove();
+      if (h) { div = document.createElement("div"); div.className = "com-lista"; div.innerHTML = h; f.appendChild(div);
+        Array.prototype.forEach.call(div.querySelectorAll("[data-fechar]"), function (b) { b.onclick = function () {
+          var l = lerDispensados(); l.push(b.getAttribute("data-fechar")); try { localStorage.setItem("an_com_ok", JSON.stringify(l.slice(-50))); } catch (e) {} mostrar(); }; }); }
+    }
+    if (COMUNICADOS) { mostrar(); return; }
+    COMUNICADOS = [];
+    sb.from("comunicados").select("id,titulo,texto").order("criado_em", { ascending: false }).limit(5).then(function (r) {
+      if (r && !r.error && r.data) { COMUNICADOS = r.data; mostrar(); }
+    }, function () {});
   }
   function rota() {
     var aba = location.hash.slice(1) || (E.logo ? "criar" : "marca");   // sem logo ainda: começa por Minha marca
@@ -618,11 +640,18 @@
       '<label class="botao peq" style="margin:0;cursor:pointer">📁 Enviar logo (PNG ou JPG)<input type="file" accept="image/png,image/jpeg,image/webp" id="mm-logo" class="oculto"></label>' +
       (E.logo ? '<button class="peq" id="mm-tira">Tirar logo</button>' : "") + "</div>" +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-zapok"> Receber avisos de cobrança no WhatsApp</label>' +
+      '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-novidades"> Receber novidades e comunicados do Anuncia Aí (e-mail, WhatsApp e avisos no app)</label>' +
       '<div id="mm-msg"></div><div class="acoes"><button class="prim" id="mm-salvar">Salvar</button></div></div>' +
       '<div class="cartao" id="mm-tg"><h2>📢 Telegram</h2><div class="mudo peq">Carregando...</div></div>';
     verTelegram($("#mm-tg", c));
     $("#mm-nome").value = E.nome || ""; $("#mm-cid").value = E.cidade || ""; $("#mm-zap").value = E.whatsapp || ""; $("#mm-ig").value = E.instagram || "";
     $("#mm-site").value = E.site || ""; $("#mm-cor1").value = E.cor1 || "#7c3aed"; $("#mm-cor2").value = E.cor2 || "#f59e0b"; $("#mm-zapok").checked = E.aceita_whatsapp !== false;
+    $("#mm-novidades").checked = E.aceita_comunicados !== false;
+    $("#mm-novidades").onchange = function () {
+      var cx = this, v = cx.checked;
+      q(sb.rpc("definir_comunicados", { p: v })).then(function () { E.aceita_comunicados = v; A.avisar(v ? "Você vai receber as novidades" : "Pronto, você não receberá novidades", "ok"); })
+        .catch(function (e) { cx.checked = !v; A.avisar(A.msgErro(e), "erro"); });
+    };
     if (E.logo) $("#mm-logo-v").src = urlLogo();
     function salvar(extra) {
       var p = Object.assign({ nome: $("#mm-nome").value.trim(), ramo: $("#mm-ramo").value.trim(), cidade: $("#mm-cid").value.trim(), whatsapp: $("#mm-zap").value.trim(),
