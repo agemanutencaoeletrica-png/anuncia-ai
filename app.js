@@ -1366,7 +1366,7 @@
   }
   function verVideos(c) {
     // [arquivo, título, descrição, [[segundo em que o passo começa, texto], ...]]  (tempos medidos nos vídeos gravados)
-    var vs = [["apresentacao-anuncia-narrado", "Apresentação do Anuncia Aí (1 minuto, com narração)", "O que o app faz: marca, artes, Arte pronta, Biblioteca, Status e Reels, frases do dia e indique e ganhe.",
+    var vs = [["apresentacao-anuncia-megafone-narrado", "Apresentação do Anuncia Aí (1 minuto, com narração)", "O que o app faz: marca, artes, Arte pronta, Biblioteca, Status e Reels, frases do dia e indique e ganhe.",
       [[0, "Tem empresa que perde cliente por não aparecer nas redes"], [4.6, "Artes profissionais com a sua marca, no celular"], [12.4, "Cadastre a sua marca uma vez"], [20.9, "Escolha o modelo e escreva"],
         [27.3, "Já tem uma arte pronta? Envie na Arte pronta"], [35, "Biblioteca: uma arte por dia no Telegram"], [45, "Status e Reels com um toque"], [53.1, "Frases do dia e legendas"], [59.9, "Indique e ganhe"], [66, "Teste grátis"]]],
       ["como-criar-e-publicar", "Criar uma arte e publicar", "Escolher o modelo, preencher, colocar a foto, trocar o formato e publicar ou agendar no Telegram.",
