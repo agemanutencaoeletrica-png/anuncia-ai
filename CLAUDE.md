@@ -12,6 +12,11 @@ Estática (GitHub Pages) + Supabase próprio (projeto `anuncia-ai`, separado do 
 **Endereço público (GitHub Pages):** `https://agemanutencaoeletrica-png.github.io/anuncia-ai/` — app `.../app.html`, vendas `.../vendas.html`,
 convite do grupo `.../grupo.html`, painel do dono `.../admin.html`. Usar nos anúncios e nas respostas do WhatsApp.
 
+## Regra permanente (dono, 13/12/2026): como enviar vídeos
+**Sempre que eu enviar um vídeo ao dono**, escrever na mensagem, para cada arquivo: o **nome do arquivo**, se está **SEM SOM** ou **COM SOM** (voz) e, se for para
+**trocar no app**, o **nome final exato do arquivo no repositório** (o arquivo já sai salvo com esse nome) e **em que parte do app entra** (aba 🎬 Como usar, `vendas.html`).
+Vídeo só para aprovar: dizer que ainda não entra no app. Mudou o vídeo = nome novo (cache); dizer o nome antigo que sai.
+
 ## Regras
 - **Nunca** pedir/guardar segredos (Access Token do Mercado Pago, chave do Brevo, service_role, WhatsApp token). Ficam só em Edge Functions → Secrets.
   No `config.js` só a chave publishable.
