@@ -1366,9 +1366,9 @@
   }
   function verVideos(c) {
     // [arquivo, título, descrição, [[segundo em que o passo começa, texto], ...]]  (tempos medidos nos vídeos gravados)
-    var vs = [["apresentacao-anuncia-megafone-narrado", "Apresentação do Anuncia Aí (1 minuto, com narração)", "O que o app faz: marca, artes, Arte pronta, Biblioteca, Status e Reels, frases do dia e indique e ganhe.",
-      [[0, "Tem empresa que perde cliente por não aparecer nas redes"], [4.6, "Artes profissionais com a sua marca, no celular"], [12.4, "Cadastre a sua marca uma vez"], [20.9, "Escolha o modelo e escreva"],
-        [27.3, "Já tem uma arte pronta? Envie na Arte pronta"], [35, "Biblioteca: uma arte por dia no Telegram"], [45, "Status e Reels com um toque"], [53.1, "Frases do dia e legendas"], [59.9, "Indique e ganhe"], [66, "Teste grátis"]]],
+    var vs = [["apresentacao-anuncia-voz-feminina-narrado", "Apresentação do Anuncia Aí (1 minuto, com narração)", "O que o app faz: marca, artes, Arte pronta, Biblioteca, Status e Reels, frases do dia e indique e ganhe.",
+      [[0, "Tem empresa que perde cliente por não aparecer nas redes"], [4.5, "Artes profissionais com a sua marca, no celular"], [11.9, "Cadastre a sua marca uma vez"], [19.3, "Escolha o modelo e escreva"],
+        [25.6, "Já tem uma arte pronta? Envie na Arte pronta"], [33.1, "Biblioteca: uma arte por dia no Telegram"], [41, "Status e Reels com um toque"], [48.4, "Frases do dia e legendas"], [54, "Indique e ganhe"], [60.3, "Teste grátis"]]],
       ["como-criar-e-publicar", "Criar uma arte e publicar", "Escolher o modelo, preencher, colocar a foto, trocar o formato e publicar ou agendar no Telegram.",
       [[0, "Anuncia Aí: a sua arte pronta em 1 minuto"], [3.5, "1. Escolha o modelo"], [6.75, "2. Preencha os textos"], [14.75, "3. Coloque a sua foto"], [17.5, "A arte sai pronta, com a sua marca"],
         [21.25, "Feed ou Story: é só trocar o formato"], [26.5, "4. Publique com um toque"], [31.5, "Ou agende o dia e a hora"], [37.75, "Teste grátis"]]],
