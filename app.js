@@ -670,7 +670,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px">' + zoomHtml() + '<canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical de 8 segundos para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical de 8 segundos para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -755,6 +755,7 @@
         A.ocupado(b, false); previaVideo(v, f, leg, fazerVideo);
       }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
     }
+    (function () { var se = $("#ar-efeito", c); if (!se) return; try { se.value = localStorage.getItem("anuncia_efeito") || "pulo"; } catch (e) {} se.onchange = function () { try { localStorage.setItem("anuncia_efeito", se.value); } catch (e) {} }; })();
     $("#ar-video", c).onclick = function () { antesDeSair(fazerVideo); };
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
     ligaRedesLeg(c, "ar-redes", function () { return $("#ar-leg").value; });
@@ -892,6 +893,11 @@
       var fw0 = fonte.naturalWidth || fonte.width, fh0 = fonte.naturalHeight || fonte.height, area0 = H - 140 - 320, k0 = Math.min(W / fw0, area0 / fh0), aw = fw0 * k0, ah = fh0 * k0, ax = (W - aw) / 2, ay = 140 + (area0 - ah) / 2;
       // bolhas de luz suaves que sobem atrás da arte (posições fixas, sem sorteio: o vídeo sai igual a cada gravação)
       var bolhas = []; for (var bi = 0; bi < 14; bi++) bolhas.push({ x: ((bi * 197) % 1080), y0: 400 + ((bi * 331) % 1500), r: 26 + ((bi * 53) % 70), v: 70 + ((bi * 41) % 110), a: 0.12 + ((bi * 13) % 8) / 100, f: bi * 1.3 });
+      // leveza: fundo em meia resolução (já é desfocado) e bolha pré-desenhada (sem criar degradê a cada quadro) — aparelhos lentos perdiam quadros e o vídeo saía curto
+      var fundoS = document.createElement("canvas"); fundoS.width = W / 2; fundoS.height = H / 2; fundoS.getContext("2d").drawImage(fundo, 0, 0, W / 2, H / 2);
+      var sprB = document.createElement("canvas"); sprB.width = sprB.height = 128; var sbx = sprB.getContext("2d"), sg = sbx.createRadialGradient(64, 64, 0, 64, 64, 64); sg.addColorStop(0, "rgba(255,255,255,1)"); sg.addColorStop(1, "rgba(255,255,255,0)"); sbx.fillStyle = sg; sbx.fillRect(0, 0, 128, 128);
+      var cs = { x: Math.max(0, ax - 60), y: Math.max(0, ay - 60) }; cs.w = Math.min(W - cs.x, aw + 120); cs.h = Math.min(H - cs.y, ah + 120);
+      var efeito = (function () { try { return localStorage.getItem("anuncia_efeito") || "pulo"; } catch (e) { return "pulo"; } })();
       var ini = performance.now(), dur = segundos * 1000, saiu = false;
       function vis() { if (document.hidden) saiu = true; }
       document.addEventListener("visibilitychange", vis);
@@ -905,26 +911,66 @@
           R.forma(cx, pc.forma, px, py, pc.r, pc.forma === "balao" ? Math.sin(t + pc.f) * 0.2 : t * 0.8 + pc.f, pc.cor, pc.forma === "estrela" ? 0.55 + 0.4 * Math.sin(t * 3 + pc.f) : 0.85);
         }
       }
+      function emEfeito(nome, t) {
+        var e1 = emTodo(0, 1.1, t), c1 = 1.70158, c3 = c1 + 1, eb = 1 + c3 * Math.pow(e1 - 1, 3) + c1 * Math.pow(e1 - 1, 2);
+        var e2 = emTodo(0, 1.3, t), eo = 1 - Math.pow(1 - e2, 3), ef = emTodo(0, 1.6, t);
+        var el = ef === 0 ? 0 : ef === 1 ? 1 : Math.pow(2, -10 * ef) * Math.sin((ef * 10 - 0.75) * (2 * Math.PI) / 3) + 1;
+        var qd = emTodo(0, 1.3, t);
+        function quica(x) { var n1 = 7.5625, d1 = 2.75; if (x < 1 / d1) return n1 * x * x; if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + 0.75; if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + 0.9375; return n1 * (x -= 2.625 / d1) * x + 0.984375; }
+        var R0 = { al: 1, sc: 1, dx: 0, dy: 0, rot: 0, sx: 1 };
+        function com(o) { for (var k in o) R0[k] = o[k]; return R0; }
+        var d = H * 1.05;
+        switch (nome) {
+          case "fade": return com({ al: e2, sc: 0.96 + 0.04 * eo });
+          case "fade_lento": var e3 = emTodo(0, 2.2, t); return com({ al: e3, sc: 0.97 + 0.03 * e3 });
+          case "rolar": return com({ dx: (1 - eo) * W * 1.05 });
+          case "rolar_esq": return com({ dx: -(1 - eo) * W * 1.05 });
+          case "rolar_cima": return com({ dy: -(1 - eo) * d });
+          case "rolar_baixo": return com({ dy: (1 - eo) * d });
+          case "girar": return com({ al: Math.min(1, e2 * 4), sc: 0.15 + 0.85 * eo, rot: (1 - eo) * -Math.PI * 4 });
+          case "girar_inv": return com({ al: Math.min(1, e2 * 4), sc: 0.15 + 0.85 * eo, rot: (1 - eo) * Math.PI * 4 });
+          case "girar_lado": return com({ al: Math.min(1, e2 * 3), dx: (1 - eo) * W * 0.9, rot: (1 - eo) * Math.PI * 2.5 });
+          case "espiral": return com({ al: Math.min(1, e2 * 3), sc: 0.05 + 0.95 * eo, rot: (1 - eo) * Math.PI * 6, dx: Math.sin((1 - eo) * 9) * 220 * (1 - eo) });
+          case "virar": return com({ al: Math.min(1, e2 * 4), sx: Math.cos((1 - eo) * Math.PI * 1.5) });   // vira como uma carta (3D simples)
+          case "piscar": return com({ al: t >= 1.2 ? 1 : (Math.floor(t / 0.2) % 2 ? 1 : 0.1) });
+          case "piscar_rapido": return com({ al: t >= 1.2 ? 1 : (Math.floor(t / 0.1) % 2 ? 1 : 0.05) });
+          case "neon": return com({ al: t >= 1.5 ? 1 : (t < 0.15 ? 0.05 : (Math.floor(t * 9) % 3 === 0 ? 0.3 : 1)) });
+          case "zoom": return com({ al: Math.min(1, e2 * 3), sc: 0.3 + 0.7 * eo });
+          case "zoom_fora": return com({ al: Math.min(1, e2 * 3), sc: 1.9 - 0.9 * eo });
+          case "pop": return com({ al: Math.min(1, e1 * 4), sc: 0.2 + 0.8 * eb });
+          case "elastico": return com({ al: Math.min(1, ef * 5), sc: 0.15 + 0.85 * el });
+          case "queda": return com({ al: 1, dy: -(1 - quica(qd)) * d });
+          case "subir_quica": return com({ al: 1, dy: (1 - quica(qd)) * d * 0.6 });
+          case "tremer": var ta = t < 1.4 ? 1 - t / 1.4 : 0; return com({ al: Math.min(1, e1 * 3), dx: Math.sin(t * 55) * 40 * ta, dy: Math.cos(t * 47) * 14 * ta, rot: Math.sin(t * 38) * 0.04 * ta });
+          case "balancar": var ba = t < 1.8 ? 1 - t / 1.8 : 0; return com({ al: Math.min(1, e1 * 3), rot: Math.sin(t * 7) * 0.22 * ba });
+          case "batida": var bt = t < 1.8 ? 1 - t / 1.8 : 0; return com({ al: Math.min(1, e1 * 3), sc: 1 + Math.abs(Math.sin(t * 5.2)) * 0.09 * bt - 0.09 * bt * 0 });
+          case "gangorra": var ga = t < 1.6 ? 1 - t / 1.6 : 0; return com({ al: Math.min(1, e1 * 4), sc: 0.7 + 0.3 * eo, rot: Math.sin(t * 6) * 0.3 * ga });
+          case "deslizar_suave": return com({ al: Math.min(1, e2 * 1.5), dx: (1 - eo) * 260 });
+          default: return com({ al: Math.min(1, e1 * 2.2), sc: 0.9 + 0.1 * eb, dy: (1 - eb) * 160 });   // pulo
+        }
+      }
       function emTodo(p0, p1, x) { return Math.max(0, Math.min(1, (x - p0) / (p1 - p0))); }
       function quadro(agora) {
         var p = Math.min(1, (agora - ini) / dur), t = p * segundos;
         // fundo: arte desfocada que se aproxima devagar e balança de lado (fica atrás, mexe diferente da arte = profundidade)
         var zb = 1.14 + 0.06 * p, wb = W * zb, hb = H * zb;
         cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
-        cx.drawImage(fundo, (W - wb) / 2 + Math.sin(t * 0.9) * 28, (H - hb) / 2 - 30 * p, wb, hb);
+        cx.drawImage(fundoS, (W - wb) / 2 + Math.sin(t * 0.9) * 28, (H - hb) / 2 - 30 * p, wb, hb);
         // bolhas de luz subindo
         for (var q = 0; q < bolhas.length; q++) {
           var bo = bolhas[q], by = ((bo.y0 - bo.v * t) % 1900 + 1900) % 1900 - 60, bx = bo.x + Math.sin(t * 0.8 + bo.f) * 36, al = bo.a * (0.6 + 0.4 * Math.sin(t * 1.4 + bo.f));
-          var gb = cx.createRadialGradient(bx, by, 0, bx, by, bo.r); gb.addColorStop(0, "rgba(255,255,255," + al.toFixed(3) + ")"); gb.addColorStop(1, "rgba(255,255,255,0)");
-          cx.fillStyle = gb; cx.beginPath(); cx.arc(bx, by, bo.r, 0, 7); cx.fill();
+          cx.globalAlpha = al; cx.drawImage(sprB, bx - bo.r, by - bo.r, bo.r * 2, bo.r * 2);
         }
+        cx.globalAlpha = 1;
         if (TM) desenhaPecas(t, false);
-        // arte: entra subindo com leve "pulinho" (0 a 1,1 s), depois aproxima devagar e flutua
-        var e = emTodo(0, 1.1, t), c1 = 1.70158, c3 = c1 + 1, eb = 1 + c3 * Math.pow(e - 1, 3) + c1 * Math.pow(e - 1, 2);   // easeOutBack
-        var zoom = (0.9 + 0.1 * eb) * (1 + 0.07 * p), flut = Math.sin(t * 1.6) * 9 * emTodo(1, 1.6, t);
-        var dy = (1 - eb) * 160 - 22 * p + flut, wa = W * zoom, ha = H * zoom;
-        cx.globalAlpha = Math.min(1, e * 2.2);
-        cx.drawImage(arteC, (W - wa) / 2, (H - ha) / 2 + dy, wa, ha);
+        // arte: efeito de entrada escolhido (0 a ~1,4 s), depois aproxima devagar e flutua
+        var ef = emEfeito(efeito, t), zoom = ef.sc * (1 + 0.07 * p), flut = Math.sin(t * 1.6) * 9 * emTodo(1, 1.6, t);
+        var dy = ef.dy - 22 * p + flut, dx = ef.dx, wa = W * zoom, ha = H * zoom;
+        cx.globalAlpha = ef.al;
+        if (ef.al > 0.01) {
+          cx.save(); cx.translate(W / 2 + dx, H / 2 + dy); if (ef.rot) cx.rotate(ef.rot); cx.scale(zoom * (ef.sx || 1), zoom);
+          cx.drawImage(arteC, cs.x, cs.y, cs.w, cs.h, cs.x - W / 2, cs.y - H / 2, cs.w, cs.h); cx.restore();
+        }
         cx.globalAlpha = 1;
         if (TM) desenhaPecas(t, true);
         // brilho diagonal sobre a arte, duas vezes (1,6–3,0 s e 5,2–6,6 s)
@@ -936,7 +982,7 @@
           br.addColorStop(0, "rgba(255,255,255,0)"); br.addColorStop(0.5, "rgba(255,255,255,.24)"); br.addColorStop(1, "rgba(255,255,255,0)");
           cx.fillStyle = br; cx.fillRect(cxA, cyA, wA, hA); cx.restore();
         });
-        if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e2) { limpa(); falha(e2); } }, 200);
+        if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e2) { limpa(); falha(e2); } }, 450);
       }
       rec.start(500); requestAnimationFrame(quadro);
     });
