@@ -48,6 +48,7 @@
           gravar(e); return Promise.resolve({ data: [e], error: null });
         }
         if (n === "salvar_perfil" && e) { e = Object.assign(e, p.p); gravar(e); return Promise.resolve({ data: [e], error: null }); }
+        if (n === "definir_lembretes" && e) { e.aceita_lembretes = p.p !== false; gravar(e); return Promise.resolve({ data: e.aceita_lembretes, error: null }); }
         if (n === "definir_faixa" && e) { e.mostrar_faixa = p.p === true; gravar(e); return Promise.resolve({ data: e.mostrar_faixa, error: null }); }
         if (n === "minhas_indicacoes") return Promise.resolve({ data: { lista: [] }, error: null });
         if (n === "meu_codigo_indicacao") return Promise.resolve({ data: "", error: null });
@@ -900,6 +901,7 @@
       (E.logo ? '<button class="peq" id="mm-tira">Tirar logo</button>' : "") + "</div>" +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-zapok"> Receber avisos de cobrança no WhatsApp</label>' +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-faixa"> Ajudar a divulgar: mostrar a faixa “Feito com Anuncia Aí” (QR code) nas minhas artes</label><p class="mudo peq" id="mm-faixa-d" style="margin:-4px 0 8px"></p>' +
+      '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-lembretes"> Receber lembretes de postar por e-mail (no máximo 1 por semana)</label>' +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-novidades"> Receber novidades e comunicados do Anuncia Aí (e-mail, WhatsApp e avisos no app)</label>' +
       '<div id="mm-msg"></div><div class="acoes"><button class="prim" id="mm-salvar">Salvar</button></div></div>' +
       '<div class="cartao" id="mm-tg"><h2>📢 Telegram</h2><div class="mudo peq">Carregando...</div></div>';
@@ -907,6 +909,12 @@
     $("#mm-nome").value = E.nome || ""; $("#mm-cid").value = E.cidade || ""; $("#mm-zap").value = E.whatsapp || ""; $("#mm-ig").value = E.instagram || "";
     $("#mm-site").value = E.site || ""; $("#mm-cor1").value = E.cor1 || "#7c3aed"; $("#mm-cor2").value = E.cor2 || "#f59e0b"; $("#mm-zapok").checked = E.aceita_whatsapp !== false;
     $("#mm-novidades").checked = E.aceita_comunicados !== false;
+    $("#mm-lembretes").checked = E.aceita_lembretes !== false;
+    $("#mm-lembretes").onchange = function () {
+      var cx = this, v = cx.checked;
+      q(sb.rpc("definir_lembretes", { p: v })).then(function () { E.aceita_lembretes = v; A.avisar(v ? "Você vai receber lembretes de postar" : "Pronto, sem lembretes por e-mail", "ok"); })
+        .catch(function (e) { cx.checked = !v; A.avisar(A.msgErro(e), "erro"); });
+    };
     // faixa "Feito com Anuncia Aí": por padrão NÃO aparece nas artes de ninguém; o cliente que gostar pode ligar para ajudar a divulgar
     $("#mm-faixa").checked = !R.semFaixa(E);
     $("#mm-faixa-d").textContent = "Desligado: as artes saem limpas, só com as suas informações. Ligue se quiser divulgar o Anuncia Aí (QR code embaixo).";
