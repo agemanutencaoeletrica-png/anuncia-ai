@@ -84,7 +84,7 @@ tr.clic { cursor: pointer; } tr.clic:hover { background: var(--sup2); }
 .modelos button.ativo { outline: 3px solid var(--prim); background: var(--sup); }
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .editor { grid-template-columns: 1fr; } }
-.previa canvas { width: 100%; height: auto; border-radius: 12px; display: block; box-shadow: var(--sombra); background: #ddd; }
+.previa canvas { width: auto; max-width: 100%; height: auto; max-height: var(--prev-h, 70vh); margin: 0 auto; border-radius: 12px; display: block; box-shadow: var(--sombra); background: #ddd; }   /* a arte inteira cabe na tela, sem rolar para ver */
 .pix-qr { width: 230px; max-width: 70vw; display: block; margin: 8px auto; background: #fff; padding: 8px; border-radius: 10px; }
 .copia { font-family: monospace; font-size: 12px; word-break: break-all; background: var(--sup2); padding: 10px; border-radius: 10px; }
 .planos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
@@ -139,3 +139,6 @@ tr.clic { cursor: pointer; } tr.clic:hover { background: var(--sup2); }
 .convite .botao { background: rgba(255, 255, 255, .08); color: #f5f1e6; border-color: rgba(245, 241, 230, .35); }
 .convite .botao.dest { background: linear-gradient(135deg, #e6c65c, #c9a227); color: #14132e; border-color: #c9a227; }
 .convite .convite-slogan { font-family: Georgia, "Times New Roman", serif; font-style: italic; color: #e6c65c; font-size: 17px; margin: -4px 0 10px; opacity: 1; }
+
+.zoom-prev { display: flex; gap: 6px; justify-content: center; align-items: center; margin: 0 0 8px; }
+.zoom-prev button { min-width: 44px; }
