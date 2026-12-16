@@ -581,6 +581,12 @@
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var cx = cv.getContext("2d");
     var g = cx.createLinearGradient(0, 0, W, H); g.addColorStop(0, corCanto(fonte, fw, fh, false)); g.addColorStop(1, corCanto(fonte, fw, fh, true));
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // fundo: a própria arte ampliada e desfocada (miniatura 9x16 esticada, funciona em qualquer navegador), para as bordas da arte não ficarem cortadas contra um fundo chapado
+    try {
+      var mn = document.createElement("canvas"); mn.width = 9; mn.height = 16; var mx = mn.getContext("2d"), kc = Math.max(9 / fw, 16 / fh);
+      mx.imageSmoothingQuality = "high"; mx.drawImage(fonte, (9 - fw * kc) / 2, (16 - fh * kc) / 2, fw * kc, fh * kc);
+      cx.imageSmoothingQuality = "high"; cx.drawImage(mn, 0, 0, W, H); cx.fillStyle = "rgba(0,0,0,.22)"; cx.fillRect(0, 0, W, H);
+    } catch (e) { /* fica o degradê */ }
     var area = H - topo - base, k = Math.min(W / fw, area / fh), w = fw * k, h = fh * k;
     cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 30; cx.shadowOffsetY = 8; cx.imageSmoothingQuality = "high";
     cx.drawImage(fonte, (W - w) / 2, topo + (area - h) / 2, w, h); cx.restore();
@@ -602,7 +608,7 @@
       var cena = cenaVertical(fonte, 140, 320);
       var ini = performance.now(), dur = segundos * 1000;
       function quadro(agora) {
-        var p = Math.min(1, (agora - ini) / dur), z = 1 + 0.03 * p, w = W * z, h = H * z;
+        var p = Math.min(1, (agora - ini) / dur), z = 1 + 0.05 * p, w = W * z, h = H * z;
         cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
         cx.globalAlpha = Math.min(1, p * 12);   // entrada suave nos primeiros 0,7 s
         cx.drawImage(cena, (W - w) / 2, (H - h) / 2, w, h);
