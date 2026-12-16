@@ -203,6 +203,19 @@
     if (document.visibilityState !== "visible" || !E || !$("#abas") || Date.now() - conferidoEm < 60000) return;
     conferidoEm = Date.now(); conferirRespostas(); conferirIndicacoes();
   });
+  // lembrete para postar (dentro do app; sem servidor): data comemorativa chegando, "faz N dias que você não posta" ou a ideia do dia.
+  function hojeStr() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function htmlLembrete() {
+    var rota = location.hash.slice(1);
+    if (!E || rota === "comecar" || rota === "criar" || rota === "pronta") return "";
+    var ult = "", ok = ""; try { ult = localStorage.getItem("anuncia_ult_arte_" + E.id) || ""; ok = localStorage.getItem("anuncia_lembrete_ok_" + E.id) || ""; } catch (e) { return ""; }
+    if (!ult || ult === hojeStr() || ok === hojeStr()) return "";   // nunca criou (os Primeiros passos cuidam disso), já postou hoje ou dispensou hoje
+    var dias = Math.round((new Date(hojeStr()) - new Date(ult)) / 864e5), d = R.datasProximas(new Date(), 3)[0], id = R.ideiaDoDia(), msg;
+    if (d) msg = d.ic + " <b>" + esc(d.nome) + "</b> " + (d.em === 0 ? "é hoje" : d.em === 1 ? "é amanhã" : "é em " + d.em + " dias") + ". Que tal postar uma arte?";
+    else if (dias >= 3) msg = "📣 Faz <b>" + dias + " dias</b> que você não posta. Quem aparece sempre é lembrado. Ideia de " + esc(id.dia.toLowerCase()) + ": " + esc(id.texto);
+    else msg = "💡 Que tal postar hoje? Ideia de " + esc(id.dia.toLowerCase()) + ": " + esc(id.texto);
+    return '<div class="aviso" style="margin:12px 16px 0" id="lb-postar">' + msg + ' <a class="botao peq prim" href="#criar">Criar arte</a> <button class="peq" id="lb-agora-nao">Agora não</button></div>';
+  }
   function faixa() {
     var s = A.situacao(E), h = "";
     if (s.bloqueada) h = '<div class="aviso erro" style="margin:12px 16px 0"><b>Acesso pausado.</b> ' + (E.status === "teste" || s.teste ? "O teste grátis terminou." : "Não identificamos o pagamento.") +
@@ -212,7 +225,9 @@
     if (IND_NOVAS && location.hash.slice(1) !== "indique") h += '<div class="aviso ok" style="margin:12px 16px 0">' + esc(IND_MSG) + ' <a href="#indique">Ver</a></div>';
     if (DEMO) h = '<div class="aviso" style="margin:12px 16px 0;border:1px solid #f59e0b">🧪 <b>Modo de teste.</b> Nada é enviado nem guardado em servidor; Telegram, Biblioteca e assinatura ficam desligados. ' +
       '<button class="peq prim" id="dm-criar">Criar minha conta</button> <button class="peq" id="dm-recomecar">🔄 Recomeçar o teste</button></div>' + h;
+    if (!s.bloqueada) h += htmlLembrete();
     $("#faixa").innerHTML = h;
+    if ($("#lb-agora-nao")) $("#lb-agora-nao").onclick = function () { try { localStorage.setItem("anuncia_lembrete_ok_" + E.id, hojeStr()); } catch (e) { /* ok */ } $("#lb-postar").remove(); };
     if (DEMO) { $("#dm-criar").onclick = function () { try { sessionStorage.removeItem("an_demo"); } catch (e) { /* ok */ } location.href = location.pathname; }; $("#dm-recomecar").onclick = sairDemo; }
     comunicadosNoApp();
   }
@@ -256,7 +271,7 @@
 
   // ---------- uso do app e opinião do cliente ----------
   // registra (só datas) que o cliente abriu o app / criou uma arte; sem o supabase/atividade.sql a chamada falha em silêncio
-  function registrarUso(arte) { if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!arte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
+  function registrarUso(arte) { if (arte && E) { try { localStorage.setItem("anuncia_ult_arte_" + E.id, hojeStr()); } catch (e) { /* ok */ } } if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!arte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
   function chaveOpiniao() { return "anuncia_opiniao_" + E.id; }
   // pergunta uma vez, depois da 1ª arte: 😀 / 😐 / 😕 (+ o que melhorar). Vai para 💡 Sugestões do painel do dono (enviar_sugestao)
   function pedirOpiniao() {
@@ -582,7 +597,7 @@
       }).join("") +
       (M.fotos ? '<label>' + (M.fotos === 2 ? "Fotos (antes e depois)" : "Foto") + '</label><div id="ar-dica-foto" class="aviso" style="display:none;margin:0 0 8px">💡 Com a foto do seu trabalho a arte fica bem melhor. Toque em <b>📷 Escolher foto</b>.</div><div class="linha">' + [0, 1].slice(0, M.fotos).map(function (i) {
         return '<label class="botao peq" style="margin:0;cursor:pointer">📷 ' + (M.fotos === 2 ? (i ? "Depois" : "Antes") : "Escolher foto") + '<input type="file" accept="image/*" data-foto="' + i + '" class="oculto"></label>';
-      }).join("") + (M.fotos === 1 ? '<button type="button" class="peq" id="ar-exemplo" title="Desenho de exemplo do seu ramo, nas cores da sua marca">🖼️ Usar imagem de exemplo</button>' : "") + "</div>" +
+      }).join("") + "</div>" +
       (M.fotos === 1 ? '<div class="mudo peq" style="margin-top:4px">Sem foto agora? A imagem de exemplo é um desenho do seu ramo (não é foto). Troque pela foto do seu trabalho quando tiver.</div>' : "") : "") +
       (!E.logo ? '<div class="aviso peq">Dica: coloque o seu logo em <a href="#marca">Minha marca</a> para ele aparecer nas artes.</div>' : "") +
       '<details id="ar-est" style="margin-top:10px"' + (Object.keys(arte.estilo || {}).length ? " open" : "") + '><summary class="forte">🎨 Estilo: letra, tamanho, cores e foto</summary>' +
@@ -648,11 +663,6 @@
       seguir();
     }
     dicaFoto(); cartaoDatas(c);
-    if ($("#ar-exemplo", c)) $("#ar-exemplo", c).onclick = function () {
-      var cv = R.ilustracao(R.grupoRamo(E.ramo), arte.estilo.cor1 || E.cor1, arte.estilo.cor2 || E.cor2), u = cv.toDataURL("image/jpeg", 0.85), im = new Image();
-      im.onload = function () { arte.fotos[0] = im; arte.fotosURL[0] = u; redesenhar(); dicaFoto(); salvarRasc(); A.avisar("Imagem de exemplo colocada. Troque pela sua foto quando tiver.", "ok"); };
-      im.src = u;
-    };
     $("#ar-limpar", c).onclick = function () {
       if (!window.confirm("Apagar o que foi escrito neste modelo e voltar ao exemplo?")) return;
       delete arte.por[arte.modelo]; abrirModelo(arte.modelo); salvarRasc(); verCriar(c);
