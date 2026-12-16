@@ -265,6 +265,56 @@
     } catch (e) { return null; }   // imagem de outro domínio sem permissão, etc.
   }
 
+
+  // ---------- datas comemorativas e ideia do dia ----------
+  function pascoa(ano) {   // algoritmo de Meeus/Jones/Butcher (calendário gregoriano)
+    var a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+      h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(ano, mes - 1, dia);
+  }
+  function enesimoDia(ano, mes, diaSemana, n) {   // n-ésimo (1..) dia da semana (0=dom) do mês (mes 0..11)
+    var d = new Date(ano, mes, 1), add = (diaSemana - d.getDay() + 7) % 7; return new Date(ano, mes, 1 + add + (n - 1) * 7);
+  }
+  // [nome, ícone, função(ano)→Date, selo, título, texto, chamada]
+  var DATAS = [
+    ["Ano Novo", "🎆", function (y) { return new Date(y, 0, 1); }, "FELIZ ANO NOVO", "Que o novo ano seja de conquistas!", "Obrigado por estar com a gente. Vamos juntos em mais um ano.", "Conte com a gente em {ano}"],
+    ["Carnaval", "🎭", function (y) { var p = pascoa(y); return new Date(y, p.getMonth(), p.getDate() - 47); }, "CARNAVAL", "Aproveite o Carnaval com segurança!", "Confira nosso horário especial de funcionamento no feriado.", "Bom feriado para você!"],
+    ["Dia da Mulher", "💐", function (y) { return new Date(y, 2, 8); }, "DIA DA MULHER", "Parabéns a todas as mulheres!", "Hoje e sempre, nossa homenagem a quem faz a diferença.", "Feliz Dia da Mulher!"],
+    ["Dia do Consumidor", "🛍️", function (y) { return new Date(y, 2, 15); }, "DIA DO CONSUMIDOR", "Dia do Consumidor: condições especiais", "Aproveite as ofertas que preparamos para você.", "Fale com a gente"],
+    ["Páscoa", "🐰", pascoa, "PÁSCOA", "Uma Páscoa de paz e renovação", "Desejamos a você e à sua família uma Feliz Páscoa.", "Feliz Páscoa!"],
+    ["Dia do Trabalhador", "🛠️", function (y) { return new Date(y, 4, 1); }, "DIA DO TRABALHADOR", "Feliz Dia do Trabalhador!", "Nossa homenagem a quem faz o Brasil acontecer todos os dias.", "Bom feriado!"],
+    ["Dia das Mães", "🌹", function (y) { return enesimoDia(y, 4, 0, 2); }, "DIA DAS MÃES", "Presente para quem você mais ama", "Condições especiais para o Dia das Mães. Venha conferir!", "Fale com a gente"],
+    ["Dia dos Namorados", "❤️", function (y) { return new Date(y, 5, 12); }, "DIA DOS NAMORADOS", "Surpreenda quem você ama", "Ofertas especiais para o Dia dos Namorados.", "Aproveite!"],
+    ["Dia dos Pais", "👔", function (y) { return enesimoDia(y, 7, 0, 2); }, "DIA DOS PAIS", "Presente para o seu herói", "Condições especiais para o Dia dos Pais. Venha conferir!", "Fale com a gente"],
+    ["Dia do Cliente", "🤝", function (y) { return new Date(y, 8, 15); }, "DIA DO CLIENTE", "Obrigado por confiar em nós!", "Hoje o dia é seu: agradecemos a sua preferência.", "Você é muito importante para nós"],
+    ["Dia das Crianças", "🧸", function (y) { return new Date(y, 9, 12); }, "DIA DAS CRIANÇAS", "Feliz Dia das Crianças!", "Ofertas especiais para alegrar o dia da criançada.", "Venha conferir!"],
+    ["Black Friday", "🔥", function (y) { return enesimoDia(y, 10, 5, 4); }, "BLACK FRIDAY", "Black Friday: ofertas imperdíveis", "Descontos especiais só por tempo limitado.", "Garanta já o seu!"],
+    ["Natal", "🎄", function (y) { return new Date(y, 11, 25); }, "FELIZ NATAL", "Um Natal cheio de paz e alegria", "Agradecemos a confiança e desejamos boas festas a você e à sua família.", "Boas festas!"]
+  ];
+  // datas nos próximos "dias" dias (a partir de hoje, inclusive), da mais próxima para a mais distante
+  function datasProximas(hoje, dias) {
+    hoje = hoje || new Date(); var ini = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()), fim = ini.getTime() + (dias || 21) * 864e5, out = [];
+    DATAS.forEach(function (d) {
+      [ini.getFullYear(), ini.getFullYear() + 1].forEach(function (y) {
+        var dt = d[2](y), t = dt.getTime();
+        if (t >= ini.getTime() && t <= fim) out.push({ nome: d[0], ic: d[1], data: dt, em: Math.round((t - ini.getTime()) / 864e5), selo: d[3], titulo: d[4], texto: d[5], detalhe: d[6].replace("{ano}", y) });
+      });
+    });
+    return out.sort(function (a, b) { return a.data - b.data; });
+  }
+  // ideia de post para o dia da semana (0=dom): modelo + texto sugerido
+  var IDEIAS_DIA = [
+    ["Domingo", "frase", "Uma frase para começar a semana bem"],
+    ["Segunda", "aviso", "Horário de funcionamento da semana"],
+    ["Terça", "divulgar", "Apresente um serviço ou produto"],
+    ["Quarta", "servico", "Mostre tudo o que você oferece"],
+    ["Quinta", "antes_depois", "Mostre um resultado: antes e depois"],
+    ["Sexta", "promocao", "Promoção de fim de semana"],
+    ["Sábado", "novidade", "Uma novidade para o fim de semana"]
+  ];
+  function ideiaDoDia(hoje) { var i = IDEIAS_DIA[(hoje || new Date()).getDay()]; return { dia: i[0], modelo: i[1], texto: i[2] }; }
+
   // ---------- imagem de exemplo por ramo: ilustração desenhada no aparelho (sem arquivo externo, sem direitos autorais), nas cores da marca ----------
   function misturar(hex, f) {   // f = quanto de branco (0..1)
     var n = parseInt(String(hex || "#7c3aed").slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
@@ -540,5 +590,5 @@
     return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
   }
 
-  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, ilustracao: ilustracao, coresDoLogo: coresDoLogo, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
+  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, ilustracao: ilustracao, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
 })();
