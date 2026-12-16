@@ -433,7 +433,7 @@
     function fotoH(h, dh) { return FOTOABS || Math.max(110, Math.round(h) - dh); }
     corpo(0);
     if (semFoto) {   // sem foto: não desenha caixa vazia; o texto fica maior e centralizado na altura livre
-      DESL = Math.max(0, Math.round((fimArea - 8 - ULT) * 0.4)); if (DESL) corpo(0);
+      DESL = Math.max(0, Math.round((fimArea - 8 - ULT) * 0.5)); if (DESL) corpo(0);
     } else if (grande) {   // foto grande: mede o texto com a foto mínima e dá toda a sobra para a foto
       FOTOABS = 110; corpo(0); var sobra = fimArea - 8 - ULT; FOTOABS = 110 + Math.max(0, Math.round(sobra)); corpo(0); FOTOABS = 0;
     } else if (ULT > fimArea - 8) corpo(Math.round(ULT - (fimArea - 8)));   // não coube: a foto encolhe o que faltou
@@ -442,8 +442,23 @@
     var fh = 116, fy = story ? H - 264 : H - 138;
     var ry = semFx ? fy : fy - 22 - 110;
     cx.fillStyle = claro ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.28)"; arred(cx, P - 16, ry, W - 2 * P + 32, 110, 30); cx.fill();
-    var cont = [e.whatsapp ? "📲 " + e.whatsapp : "", e.instagram ? "📷 " + (e.instagram.charAt(0) === "@" ? e.instagram : "@" + e.instagram) : "", e.cidade ? "📍 " + e.cidade : ""].filter(Boolean).join("   ");
-    texto(cx, cont || e.nome || "", P + 10, ry + 30, W - 2 * P - 20, { tam: story ? 46 : 40, min: 24, linhas: 1, peso: "700", cor: txt, centro: true });
+    // contatos com ícones desenhados (sem emoji do sistema): telefone, Instagram e cidade, centralizados no rodapé
+    var itens = [];
+    if (e.whatsapp) itens.push({ ic: "tel", t: e.whatsapp });
+    if (e.instagram) itens.push({ ic: "ig", t: e.instagram.charAt(0) === "@" ? e.instagram : "@" + e.instagram });
+    if (e.cidade) itens.push({ ic: "pin", t: e.cidade });
+    if (!itens.length) texto(cx, e.nome || "", P + 10, ry + 30, W - 2 * P - 20, { tam: story ? 46 : 40, min: 24, linhas: 1, peso: "700", cor: txt, centro: true });
+    else {
+      var disp = W - 2 * P - 20, ft = story ? 46 : 40, GAP = 40, ESP = 12, total;
+      for (; ft >= 22; ft -= 2) { cx.font = "700 " + ft + "px " + FAM; total = itens.reduce(function (s, it) { return s + ft + ESP + cx.measureText(it.t).width; }, 0) + GAP * (itens.length - 1); if (total <= disp) break; }
+      var ix = P + 10 + Math.max(0, (disp - total) / 2), cy = ry + 55;
+      itens.forEach(function (it) {
+        iconeContato(cx, it.ic, ix, cy - ft / 2, ft, txt);
+        cx.font = "700 " + ft + "px " + FAM; cx.fillStyle = txt; cx.textAlign = "left"; cx.textBaseline = "middle"; cx.fillText(it.t, ix + ft + ESP, cy + 2);
+        ix += ft + ESP + cx.measureText(it.t).width + GAP;
+      });
+      cx.textBaseline = "alphabetic";
+    }
     if (semFx) return cv;   // sem a faixa: só os contatos da empresa
     var mk = marcaLink(d.codigo), qm = qrMatriz(mk.url);
     cx.fillStyle = "rgba(255,255,255,.96)"; arred(cx, P - 16, fy, W - 2 * P + 32, fh, 22); cx.fill();
@@ -454,6 +469,17 @@
     cx.textAlign = "left"; cx.textBaseline = "alphabetic"; cx.fillStyle = "#4c1d95"; cx.font = "900 30px system-ui, Arial"; cx.fillText("Feito com Anuncia Aí", tx, fy + 32);
     cx.fillStyle = "#7c3aed"; cx.font = "600 22px system-ui, Arial"; cx.fillText("Crie a sua arte grátis: " + mk.curto, tx, fy + 60, W - 2 * P - (tx - P) + 8);
     return cv;
+  }
+
+  // ícones simples do rodapé (traço do Material Design, 24x24), na cor do texto
+  var IC_TEL = "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z";
+  var IC_PIN = "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z";
+  function iconeContato(cx, tipo, x, y, s, cor) {
+    cx.save(); cx.translate(x, y); cx.scale(s / 24, s / 24); cx.fillStyle = cor; cx.strokeStyle = cor;
+    if (tipo === "ig") {
+      cx.lineWidth = 2.2; arred(cx, 3, 3, 18, 18, 5.5); cx.stroke(); cx.beginPath(); cx.arc(12, 12, 4.2, 0, 7); cx.stroke(); cx.beginPath(); cx.arc(17.2, 6.8, 1.3, 0, 7); cx.fill();
+    } else cx.fill(new Path2D(tipo === "tel" ? IC_TEL : IC_PIN));
+    cx.restore();
   }
 
   function legenda(modelo, c, e, links) {
