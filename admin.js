@@ -66,6 +66,8 @@
     ({ empresas: verEmpresas, pagamentos: verPagamentos, indicacoes: verIndicacoes, avisos: verAvisos, sugestoes: verSugestoes, interessados: verInteressados, coletiva: function (c2) { window.AN_COLETIVA.ver(c2, sb); }, comunicados: function (c2) { window.AN_COMUNICADOS.ver(c2, sb, S); }, planos: verPlanos })[aba]($("#conteudo"));
   }
   // cortesia: empresa ativa que nunca teve pagamento aprovado e aplicado (liberada à mão). Não conta como pagante nem na receita.
+  var PERMANENTE = "2099-12-31T23:59:59.000Z";
+  function permanente(e) { return e.status === "ativa" && new Date(e.valido_ate).getFullYear() >= 2090; }
   function cortesia(e) {
     if (e.status !== "ativa") return false;
     return !S.pag.some(function (p) { return p.empresa_id === e.id && p.status === "approved" && p.aplicado && !p.estornado_em; });
@@ -77,7 +79,7 @@
     if (s.bloqueada) return '<span class="selo critico">bloqueada</span>';
     if (s.teste) return '<span class="selo atencao">teste · ' + s.dias + "d</span>";
     if (s.dias <= 5 && !s.cartao) return '<span class="selo atencao">vence em ' + s.dias + "d</span>";
-    if (cortesia(e)) return '<span class="selo">ativa · cortesia</span>';
+    if (cortesia(e)) return '<span class="selo">' + (permanente(e) ? "ativa · cortesia permanente" : "ativa · cortesia") + "</span>";
     return '<span class="selo bom">ativa' + (s.cartao ? " · cartão" : "") + "</span>";
   }
   function msgCobranca(e) {
@@ -139,7 +141,7 @@
     var j = A.janela('<div class="linha">' + selo(e) + '<span class="mudo peq">cliente desde ' + A.data(e.criado_em) + "</span></div>" +
       '<p><b>' + esc(e.email) + "</b>" + (e.whatsapp ? " · " + esc(e.whatsapp) : "") + (e.instagram ? " · " + esc(e.instagram) : "") + "<br>" + esc([e.ramo, e.cidade].filter(Boolean).join(" · ")) + "</p>" +
       '<p>Válido até <b>' + A.dataHora(e.valido_ate) + "</b> · plano " + esc(nomePlano(e.plano)) + " · " + (e.metodo === "cartao" ? "cartão (automático)" : e.metodo === "pix" ? "Pix" : "sem forma de pagamento") + "</p>" +
-      '<div class="acoes"><button data-dias="7">+7 dias</button><button data-dias="30">+30 dias</button><button class="bom" id="em-lib">Liberar</button><button class="perigo" id="em-blq">Bloquear</button></div>' +
+      '<div class="acoes"><button data-dias="7">+7 dias</button><button data-dias="30">+30 dias</button><button class="bom" id="em-lib">Liberar</button><button id="em-perm" title="Libera sem cobrança, sem data para acabar e sem avisos de vencimento">♾ Cortesia permanente</button><button class="perigo" id="em-blq">Bloquear</button></div>' +
       '<label for="em-obs">Anotação (só você vê)</label><textarea id="em-obs" rows="2">' + esc(e.observacao || "") + '</textarea><button class="peq" id="em-sobs" style="margin-top:6px">Salvar anotação</button>' +
       "<h3 style='margin-top:16px'>Pagamentos</h3>" + (pags.length ? '<div class="tabela"><table><tbody>' + pags.map(function (p) {
         return "<tr><td>" + A.dataHora(p.pago_em || p.criado_em) + "</td><td>" + esc(p.tipo) + "</td><td>" + A.dinheiro(p.valor) + "</td><td>" + esc(p.status) + (p.aplicado ? " ✔" : "") + "</td></tr>";
@@ -161,6 +163,11 @@
       };
     });
     $("#em-lib", el).onclick = function () { salvar({ status: "ativa", valido_ate: new Date(Math.max(Date.now() + A.DIA, new Date(e.valido_ate).getTime())).toISOString() }, "Liberada"); };
+    $("#em-perm", el).onclick = function () {
+      if (!window.confirm("Deixar " + e.nome + " como CORTESIA PERMANENTE (sem cobrança e sem data para acabar)? Para desfazer depois use Bloquear ou dê uma nova data.")) return;
+      var nota = "Cortesia permanente (dono, " + new Date().toLocaleDateString("pt-BR") + ")";
+      salvar({ status: "ativa", valido_ate: PERMANENTE, observacao: e.observacao && e.observacao.indexOf("Cortesia permanente") < 0 ? e.observacao + " | " + nota : (e.observacao || nota) }, "Cortesia permanente ligada");
+    };
     $("#em-blq", el).onclick = function () { if (window.confirm("Bloquear " + e.nome + " agora?")) salvar({ status: "bloqueada" }, "Bloqueada"); };
     $("#em-sobs", el).onclick = function () { salvar({ observacao: $("#em-obs", el).value.trim() || null }, "Anotação salva"); };
   }
