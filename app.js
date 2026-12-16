@@ -3,7 +3,7 @@
   "use strict";
   var A = window.AN, R = window.AN_ARTES, esc = A.esc, $ = A.$, $$ = A.$$;
   var app = $("#app"), sb = null, E = null, PLANOS = [], logoImg = null, logoDe = null;
-  var ABAS = [["marca", "🏷️ Minha marca"], ["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["biblioteca", "📚 Biblioteca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["redes", "📲 Como publicar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
+  var ABAS = [["marca", "🏷️ Minha marca"], ["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["carrossel", "🎠 Carrossel"], ["biblioteca", "📚 Biblioteca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["redes", "📲 Como publicar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
   // código de indicação que veio no link (?ind=XXXXXX): fica guardado até a empresa ser criada
   var IND_CHAVE = "anuncia_indicacao";
   (function () { var c = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12); if (c) try { localStorage.setItem(IND_CHAVE, c); } catch (e) { /* sem armazenamento */ } })();
@@ -15,7 +15,7 @@
   // ---------- 🧪 modo de teste (sem e-mail nem senha): dados só neste aparelho, nada vai ao servidor ----------
   var DEMO = false;
   try { DEMO = /[?&]demo=1/.test(location.search) || sessionStorage.getItem("an_demo") === "1"; } catch (e) { DEMO = /[?&]demo=1/.test(location.search); }
-  var ABAS_DEMO = ["comecar", "marca", "criar", "pronta", "videos", "redes"];
+  var ABAS_DEMO = ["comecar", "marca", "criar", "carrossel", "pronta", "videos", "redes"];
   function clienteDemo() {
     var CH = "an_demo_empresa", urls = {};
     function ler() { try { return JSON.parse(localStorage.getItem(CH) || "null"); } catch (e) { return null; } }
@@ -290,7 +290,7 @@
     $("#abas").innerHTML = ABAS_V.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
     faixa();
     var c = $("#conteudo");
-    ({ comecar: verComecar, criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, redes: verRedes, sugestoes: verSugestoes, mais: verMais })[aba](c);
+    ({ comecar: verComecar, criar: verCriar, pronta: verPronta, carrossel: verCarrossel, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, redes: verRedes, sugestoes: verSugestoes, mais: verMais })[aba](c);
   }
 
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
@@ -1308,6 +1308,61 @@
     return "✨ Confira o nosso trabalho!\n✅ Qualidade, capricho e preço justo.\nPeça o seu orçamento sem compromisso!";
   }
   function chaveTxtPronta() { return "anuncia_pronta_txt_" + E.id; }
+  // ---------- 🎠 carrossel: várias telas para postar de uma vez ----------
+  var CARR = { tipo: "dicas", n: 5, telas: null, estilo: {} };
+  function verCarrossel(c) {
+    var C = window.AN_CARR;
+    if (!C) { c.innerHTML = '<div class="cartao"><p class="aviso">Não consegui carregar o carrossel. Atualize a página.</p></div>'; return; }
+    function novo() { CARR.telas = C.roteiro(CARR.tipo, E, CARR.n); }
+    if (!CARR.telas) novo();
+    var tipos = Object.keys(C.ROTEIROS).map(function (k) { return '<option value="' + k + '"' + (k === CARR.tipo ? " selected" : "") + ">" + C.ROTEIROS[k].nome + "</option>"; }).join("");
+    var ns = [3, 4, 5, 6, 7].map(function (n) { return '<option value="' + n + '"' + (n === CARR.n ? " selected" : "") + ">" + n + " telas</option>"; }).join("");
+    c.innerHTML = '<div class="cartao"><h3>🎠 Carrossel</h3><p class="mudo peq">Várias telas para o cliente <b>arrastar e salvar</b>: capa, conteúdo e chamada final com o seu WhatsApp. Escolha o assunto, ajuste os textos e baixe todas de uma vez.</p>' +
+      '<div class="linha" style="gap:10px;flex-wrap:wrap"><div><label for="cr-tipo">Assunto</label><select id="cr-tipo">' + tipos + '</select></div><div><label for="cr-n">Quantas telas</label><select id="cr-n">' + ns + '</select></div></div>' +
+      '<div class="acoes"><button class="peq" id="cr-novo">↻ Refazer os textos deste assunto</button></div>' +
+      '<div id="cr-campos"></div></div>' +
+      '<div class="cartao"><h3>Prévia</h3><div id="cr-prev" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px"></div>' +
+      '<div class="acoes"><button class="prim" id="cr-todas">📤 Compartilhar / baixar todas</button><button id="cr-zip">⬇ Baixar uma por uma</button></div>' +
+      '<label for="cr-leg">Legenda (com palavras de busca; edite à vontade)</label><textarea id="cr-leg" rows="9"></textarea><div class="acoes"><button id="cr-copiar">📋 Copiar legenda</button></div>' +
+      '<p class="mudo peq">Dica: a 1ª tela decide se a pessoa continua. Capriche no título da capa.</p></div>';
+    function campos() {
+      $("#cr-campos", c).innerHTML = CARR.telas.map(function (t, i) {
+        var rot = t.tipo === "capa" ? "Capa" : t.tipo === "cta" ? "Chamada final" : "Tela " + i;
+        return '<div style="margin-top:10px"><b class="peq">' + rot + '</b><input type="text" data-cr-t="' + i + '" maxlength="90" value="' + A.esc(t.t) + '" placeholder="Título"><textarea data-cr-x="' + i + '" rows="2" maxlength="240" placeholder="Texto">' + A.esc(t.x) + "</textarea></div>";
+      }).join("");
+      $$("[data-cr-t]", c).forEach(function (el) { el.oninput = function () { CARR.telas[+el.dataset.crT].t = el.value; prever(); }; });
+      $$("[data-cr-x]", c).forEach(function (el) { el.oninput = function () { CARR.telas[+el.dataset.crX].x = el.value; prever(); }; });
+    }
+    var tmr = null;
+    function prever() {
+      clearTimeout(tmr); tmr = setTimeout(function () {
+        var box = $("#cr-prev", c); if (!box) return; box.innerHTML = "";
+        CARR.telas.forEach(function (t, i) { var cv = document.createElement("canvas"); cv.style.cssText = "width:100%;height:auto;border-radius:10px;box-shadow:var(--sombra);background:#ddd"; C.desenhar(cv, t, i, CARR.telas.length, E, logoImg, arte.estilo); box.appendChild(cv); });
+        if (!CARR.legEdit) $("#cr-leg", c).value = C.legenda(CARR.tipo, CARR.telas[0], E);
+      }, 120);
+    }
+    function blobs() {
+      return Promise.all(CARR.telas.map(function (t, i) {
+        return new Promise(function (ok) { var cv = document.createElement("canvas"); C.desenhar(cv, t, i, CARR.telas.length, E, logoImg, arte.estilo); cv.toBlob(function (b) { ok(new File([b], "carrossel-" + (i + 1) + "-de-" + CARR.telas.length + ".jpg", { type: "image/jpeg" })); }, "image/jpeg", 0.92); });
+      }));
+    }
+    $("#cr-tipo", c).onchange = function () { CARR.tipo = this.value; CARR.legEdit = false; novo(); campos(); prever(); };
+    $("#cr-n", c).onchange = function () { CARR.n = +this.value; novo(); campos(); prever(); };
+    $("#cr-novo", c).onclick = function () { CARR.legEdit = false; novo(); campos(); prever(); };
+    $("#cr-leg", c).oninput = function () { CARR.legEdit = true; };
+    $("#cr-copiar", c).onclick = function () { A.copiar($("#cr-leg", c).value, "Legenda copiada."); };
+    $("#cr-todas", c).onclick = function () {
+      var b = this; A.ocupado(b, true, "Preparando as telas...");
+      blobs().then(function (fs) {
+        A.ocupado(b, false); var leg = $("#cr-leg", c).value; registrarUso(true);
+        if (navigator.canShare && navigator.canShare({ files: fs })) return A.copiar(leg, "Legenda copiada.").catch(function () {}).then(function () { return navigator.share({ files: fs, text: leg }).catch(function (e) { if (e && e.name === "AbortError") return; throw e; }); });
+        fs.forEach(function (f, i) { setTimeout(function () { A.baixar(f, f.name); }, i * 400); }); A.copiar(leg, "Telas baixadas e legenda copiada. No Instagram, escolha todas na ordem 1, 2, 3…");
+      }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
+    };
+    $("#cr-zip", c).onclick = function () { blobs().then(function (fs) { registrarUso(true); fs.forEach(function (f, i) { setTimeout(function () { A.baixar(f, f.name); }, i * 400); }); A.copiar($("#cr-leg", c).value, "Telas baixadas e legenda copiada."); }); };
+    campos(); prever();
+  }
+
   function verPronta(c) {
     if (codigoInd === null) q(sb.rpc("meu_codigo_indicacao")).then(function (cod) { codigoInd = cod || ""; redesenharProntas(); }).catch(function () { codigoInd = ""; });
     c.innerHTML = '<div class="cartao"><h3>📎 Arte pronta</h3><p class="mudo peq">Escolha as imagens que você já fez (do celular ou do computador). Elas vão direto para a publicação, <b>sem mudar o desenho</b>: só entra uma faixa fina “Feito com Anuncia Aí”, com QR code, embaixo.</p>' +
