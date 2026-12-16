@@ -297,6 +297,14 @@
     ["Dia do Cliente", "🤝", function (y) { return new Date(y, 8, 15); }, "DIA DO CLIENTE", "Obrigado por confiar em nós!", "Hoje o dia é seu: agradecemos a sua preferência.", "Você é muito importante para nós"],
     ["Dia das Crianças", "🧸", function (y) { return new Date(y, 9, 12); }, "DIA DAS CRIANÇAS", "Feliz Dia das Crianças!", "Ofertas especiais para alegrar o dia da criançada.", "Venha conferir!"],
     ["Black Friday", "🔥", function (y) { return enesimoDia(y, 10, 5, 4); }, "BLACK FRIDAY", "Black Friday: ofertas imperdíveis", "Descontos especiais só por tempo limitado.", "Garanta já o seu!"],
+    ["Dia da Beleza", "💅", function (y) { return new Date(y, 0, 19); }, "DIA DA BELEZA", "Hoje é o dia de quem cuida da sua beleza", "Parabéns aos profissionais da beleza! Agende o seu horário.", "Agende pelo WhatsApp"],
+    ["Volta às aulas", "🎒", function (y) { return enesimoDia(y, 1, 1, 1); }, "VOLTA ÀS AULAS", "Volta às aulas com o pé direito", "Condições especiais para começar o ano com tudo.", "Venha conferir!"],
+    ["Festa Junina", "🎉", function (y) { return new Date(y, 5, 24); }, "FESTA JUNINA", "Arraiá de ofertas!", "Venha curtir o clima de festa junina com condições especiais.", "Vem pro arraiá!"],
+    ["Dia da Pizza", "🍕", function (y) { return new Date(y, 6, 10); }, "DIA DA PIZZA", "Hoje é Dia da Pizza!", "Venha comemorar com a gente. Peça já a sua!", "Peça pelo WhatsApp"],
+    ["Dia do Amigo", "🫶", function (y) { return new Date(y, 6, 20); }, "DIA DO AMIGO", "Amigo é presente na vida da gente", "Traga um amigo e comemore com a gente.", "Feliz Dia do Amigo!"],
+    ["Dia dos Avós", "👵", function (y) { return new Date(y, 6, 26); }, "DIA DOS AVÓS", "Avós: amor que a gente leva para sempre", "Nossa homenagem a quem enche a vida de carinho.", "Feliz Dia dos Avós!"],
+    ["Dia do Eletricista", "⚡", function (y) { return new Date(y, 9, 17); }, "DIA DO ELETRICISTA", "Feliz Dia do Eletricista!", "Segurança e qualidade em cada instalação.", "Peça seu orçamento"],
+    ["Dia do Pintor", "🎨", function (y) { return new Date(y, 9, 18); }, "DIA DO PINTOR", "Feliz Dia do Pintor!", "Dando cor e vida a cada ambiente.", "Peça seu orçamento"],
     ["Natal", "🎄", function (y) { return new Date(y, 11, 25); }, "FELIZ NATAL", "Um Natal cheio de paz e alegria", "Agradecemos a confiança e desejamos boas festas a você e à sua família.", "Boas festas!"]
   ];
   // datas nos próximos "dias" dias (a partir de hoje, inclusive), da mais próxima para a mais distante
@@ -507,10 +515,19 @@
     pais:        { dir: "cai",  formas: ["estrela", "estrela"],            cores: ["#93c5fd", "#fde68a", "#ffffff"] },
     cliente:     { dir: "sobe", formas: ["estrela", "coracao"],            cores: ["#fde68a", "#ffffff"] },
     criancas:    { dir: "sobe", formas: ["balao", "estrela", "balao"],     cores: ["#f87171", "#facc15", "#60a5fa", "#4ade80"] },
-    blackfriday: { dir: "cai",  formas: ["porcento", "estrela"],           cores: ["#fbbf24", "#ffffff"] }
+    blackfriday: { dir: "cai",  formas: ["porcento", "estrela"],           cores: ["#fbbf24", "#ffffff"] },
+    beleza:      { dir: "sobe", formas: ["flor", "estrela", "coracao"],    cores: ["#fbcfe8", "#f9a8d4", "#ffffff"] },
+    aulas:       { dir: "cai",  formas: ["estrela", "confete"],            cores: ["#93c5fd", "#fde68a", "#ffffff"] },
+    junina:      { dir: "sobe", formas: ["confete", "estrela", "confete"], cores: ["#f97316", "#facc15", "#ef4444", "#22c55e"] },
+    pizza:       { dir: "cai",  formas: ["confete", "estrela"],            cores: ["#ef4444", "#fbbf24", "#ffffff"] },
+    amigo:       { dir: "sobe", formas: ["coracao", "estrela"],            cores: ["#fde68a", "#93c5fd", "#ffffff"] },
+    avos:        { dir: "sobe", formas: ["coracao", "flor"],               cores: ["#fbcfe8", "#fde68a", "#ffffff"] },
+    eletricista: { dir: "cai",  formas: ["estrela", "engrenagem"],         cores: ["#facc15", "#fde68a", "#ffffff"] },
+    pintor:      { dir: "cai",  formas: ["confete", "confete", "estrela"], cores: ["#ef4444", "#facc15", "#3b82f6", "#22c55e"] }
   };
   var TEMA_REGEX = [["natal", /natal|boas festas/], ["anonovo", /ano novo|reveillon|feliz 20\d\d/], ["carnaval", /carnaval/], ["mulher", /dia da mulher|mulheres/], ["consumidor", /consumidor/],
-    ["pascoa", /pascoa/], ["trabalhador", /trabalhador/], ["maes", /dia das maes/], ["namorados", /namorados/], ["pais", /dia dos pais/], ["cliente", /dia do cliente/], ["criancas", /crianca/], ["blackfriday", /black friday/]];
+    ["pascoa", /pascoa/], ["trabalhador", /trabalhador/], ["maes", /dia das maes/], ["namorados", /namorados/], ["pais", /dia dos pais/], ["cliente", /dia do cliente/], ["criancas", /crianca/], ["blackfriday", /black friday/],
+    ["beleza", /dia da beleza/], ["aulas", /volta as aulas/], ["junina", /festa junina|festas juninas|sao joao/], ["pizza", /dia da pizza/], ["amigo", /dia do amigo/], ["avos", /dia dos avos/], ["eletricista", /dia do eletricista/], ["pintor", /dia do pintor/]];
   function temaDaArte(c) {
     c = c || {}; var nz = function (v) { return String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); };
     var grupos = [nz(c.selo), nz([c.titulo, c.texto, c.detalhe].join(" "))];   // o selo manda; depois o resto do texto
