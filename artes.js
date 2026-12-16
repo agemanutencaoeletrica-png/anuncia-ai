@@ -390,6 +390,8 @@
     return { url: base + "index.html" + (codigo ? "?ind=" + encodeURIComponent(codigo) : ""), curto: base.replace(/^https?:\/\//, "").replace(/\/$/, "") };
   }
 
+  // a faixa só pode ser tirada por quem paga (status "ativa"); no modo de teste (demo_ok) qualquer um pode, para o dono ver
+  function semFaixa(e) { e = e || {}; return e.mostrar_faixa === false && (e.status === "ativa" || !!e.demo_ok); }
   // dados: { modelo, formato, campos, fotos: [img], empresa, logo: img, codigo: código de indicação da empresa }
   function desenhar(cv, d) {
     var f = FORMATOS[d.formato] || FORMATOS.post, W = f[0], H = f[1], e = d.empresa || {}, c = d.campos || {}, M = MODELOS[d.modelo] || MODELOS.promocao;
@@ -401,7 +403,7 @@
     var g = cx.createLinearGradient(0, 0, W, H); g.addColorStop(0, cor1); g.addColorStop(1, escurecer(cor1, claro ? 0.86 : 0.62));
     var semFoto = ["promocao", "divulgar", "novidade"].indexOf(d.modelo) >= 0 && !(d.fotos && d.fotos[0]), TT = semFoto ? 1.5 : 1, DESL = 0;
     var story = d.formato === "story", compact = d.formato === "quadrado", P = compact ? 48 : 64, y, PL = compact ? 84 : 100;
-    var rod = story ? 412 : 284, fimArea = H - rod, larg = W - 2 * P;   // rodapé: contatos + faixa fixa "Feito com Anuncia Aí"
+    var semFx = semFaixa(e), rod = semFx ? (story ? 288 : 162) : (story ? 412 : 284), fimArea = H - rod, larg = W - 2 * P;   // rodapé: contatos + faixa "Feito com Anuncia Aí" (o cliente pagante pode tirar a faixa)
     FAM = FAMILIAS[es.fonte] || FAMILIAS.padrao; var grande = es.fotoTam === "grande" && ["promocao", "divulgar", "novidade"].indexOf(d.modelo) >= 0;
     ESC = (es.escala || 1) * (compact ? 0.86 : 1) * (grande ? 0.9 : 1); AJ = es.ajuste === "inteira" ? "inteira" : "preencher"; FOTOABS = 0;
     // dh: quanto a foto deve encolher (2ª passada, quando o texto não coube no espaço)
@@ -487,10 +489,11 @@
     ULT = 0;
     // faixa fixa "Feito com Anuncia Aí" (QR + endereço): faz parte da imagem, o app não tem como tirá-la
     var fh = 116, fy = story ? H - 264 : H - 138;
-    var ry = fy - 22 - 110;
+    var ry = semFx ? fy : fy - 22 - 110;
     cx.fillStyle = claro ? "rgba(255,255,255,.55)" : "rgba(0,0,0,.28)"; arred(cx, P - 16, ry, W - 2 * P + 32, 110, 30); cx.fill();
     var cont = [e.whatsapp ? "📲 " + e.whatsapp : "", e.instagram ? "📷 " + (e.instagram.charAt(0) === "@" ? e.instagram : "@" + e.instagram) : "", e.cidade ? "📍 " + e.cidade : ""].filter(Boolean).join("   ");
     texto(cx, cont || e.nome || "", P + 10, ry + 30, W - 2 * P - 20, { tam: story ? 46 : 40, min: 24, linhas: 1, peso: "700", cor: txt, centro: true });
+    if (semFx) return cv;   // sem a faixa: só os contatos da empresa
     var mk = marcaLink(d.codigo), qm = qrMatriz(mk.url);
     cx.fillStyle = "rgba(255,255,255,.96)"; arred(cx, P - 16, fy, W - 2 * P + 32, fh, 22); cx.fill();
     var tx = P + 8;
@@ -521,9 +524,9 @@
 
   // ---------- arte pronta (feita fora do app): a imagem NÃO é alterada; só ganha a faixa "Feito com Anuncia Aí" embaixo ----------
   // im: imagem já carregada. Escala para no máximo 1080 de largura e 1920 de altura; a faixa fica abaixo (não cobre nada).
-  function desenharPronta(cv, im, codigo, jaTemFaixa) {
+  function desenharPronta(cv, im, codigo, jaTemFaixa, tirarFaixa) {
     var k = Math.min(1, 1080 / im.width, 1920 / im.height), W = Math.round(im.width * k), H = Math.round(im.height * k);
-    if (jaTemFaixa) {   // a imagem veio do próprio app (já tem a faixa): não repete
+    if (jaTemFaixa || tirarFaixa) {   // a imagem veio do próprio app (já tem a faixa) ou o cliente escolheu não usar a faixa: só a imagem
       cv.width = W; cv.height = H; var c0 = cv.getContext("2d"); c0.imageSmoothingQuality = "high"; c0.drawImage(im, 0, 0, W, H); return cv;
     }
     var bh = Math.max(130, Math.round(W * 0.14)), s = bh / 100;
@@ -590,5 +593,5 @@
     return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
   }
 
-  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, ilustracao: ilustracao, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
+  window.AN_ARTES = { semFaixa: semFaixa, FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, ilustracao: ilustracao, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
 })();
