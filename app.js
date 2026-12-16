@@ -203,6 +203,12 @@
     if (document.visibilityState !== "visible" || !E || !$("#abas") || Date.now() - conferidoEm < 60000) return;
     conferidoEm = Date.now(); conferirRespostas(); conferirIndicacoes();
   });
+  // zoom da prévia da arte: 🔍− reduz o quadro (dá para ver a arte inteira, de longe), 🔍+ aumenta; lembra neste aparelho
+  function zoomPrev() { var v = 70; try { v = Number(localStorage.getItem("anuncia_prev_h")) || 70; } catch (e) { /* ok */ } return Math.min(90, Math.max(30, v)); }
+  function zoomAplicar(v) { document.documentElement.style.setProperty("--prev-h", v + "vh"); try { localStorage.setItem("anuncia_prev_h", String(v)); } catch (e) { /* ok */ } }
+  function zoomHtml() { return '<div class="zoom-prev" data-zoom><button type="button" class="peq" data-zm="-" aria-label="Diminuir a prévia">🔍 −</button><span class="mudo peq">tamanho</span><button type="button" class="peq" data-zm="+" aria-label="Aumentar a prévia">🔍 +</button></div>'; }
+  document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("[data-zm]"); if (!b) return; zoomAplicar(Math.min(90, Math.max(30, zoomPrev() + (b.dataset.zm === "+" ? 10 : -10)))); });
+  zoomAplicar(zoomPrev());
   // lembrete para postar (dentro do app; sem servidor): data comemorativa chegando, "faz N dias que você não posta" ou a ideia do dia.
   function hojeStr() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function htmlLembrete() {
@@ -352,7 +358,7 @@
       };
     } else if (PASSO === 2) {
       c.innerHTML = cab + '<p class="mudo">Pronto: esta é a sua <b>primeira arte</b>, já com o nome e as cores da sua empresa. Os textos são sugestões do seu ramo: você pode mudar tudo e acrescentar a foto do seu trabalho.</p>' +
-        '<div class="previa" style="text-align:center"><canvas id="cv-primeira" style="max-width:100%;border-radius:12px"></canvas></div>' +
+        '<div class="previa" style="text-align:center">' + zoomHtml() + '<canvas id="cv-primeira" style="max-width:100%;border-radius:12px"></canvas></div>' +
         '<div class="acoes"><button id="cm-voltar">← Voltar</button><button id="cm-editar">✏️ Mudar texto e foto</button><button class="prim" id="cm-gostei">👍 Gostei, compartilhar →</button></div></div>' + pular;
       prepararPrimeira().then(function () { return R.garantirQr().catch(function () {}); }).then(function () { var cv = $("#cv-primeira"); if (cv) desenharAgora(cv); });
       $("#cm-voltar").onclick = function () { PASSO = 1; verComecar(c); };
@@ -611,7 +617,7 @@
       '<button class="texto peq" id="ar-est-limpa">↺ Voltar ao estilo da minha marca</button></details>' +
       '<label for="ar-leg">Legenda do post</label><textarea id="ar-leg" rows="7"></textarea><button class="texto peq" id="ar-regera">↻ Gerar a legenda de novo</button>' + htmlRedesLeg("ar-redes") +
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
-      '<div><div class="previa cartao" style="padding:10px"><canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
+      '<div><div class="previa cartao" style="padding:10px">' + zoomHtml() + '<canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
       '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical de 8 segundos para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
