@@ -388,7 +388,7 @@
         return '<label for="ar-' + f[0] + '">' + esc(f[1]) + "</label>" + (longo ? '<textarea id="ar-' + f[0] + '" data-campo="' + f[0] + '" rows="3" maxlength="300"></textarea>' :
           '<input id="ar-' + f[0] + '" data-campo="' + f[0] + '" maxlength="80"' + (f[0] === "de" || f[0] === "por" ? ' inputmode="decimal"' : "") + ">");
       }).join("") +
-      (M.fotos ? '<label>' + (M.fotos === 2 ? "Fotos (antes e depois)" : "Foto") + '</label><div class="linha">' + [0, 1].slice(0, M.fotos).map(function (i) {
+      (M.fotos ? '<label>' + (M.fotos === 2 ? "Fotos (antes e depois)" : "Foto") + '</label><div id="ar-dica-foto" class="aviso" style="display:none;margin:0 0 8px">💡 Com a foto do seu trabalho a arte fica bem melhor. Toque em <b>📷 Escolher foto</b>.</div><div class="linha">' + [0, 1].slice(0, M.fotos).map(function (i) {
         return '<label class="botao peq" style="margin:0;cursor:pointer">📷 ' + (M.fotos === 2 ? (i ? "Depois" : "Antes") : "Escolher foto") + '<input type="file" accept="image/*" data-foto="' + i + '" class="oculto"></label>';
       }).join("") + "</div>" : "") +
       (!E.logo ? '<div class="aviso peq">Dica: coloque o seu logo em <a href="#marca">Minha marca</a> para ele aparecer nas artes.</div>' : "") +
@@ -444,6 +444,17 @@
       // escreveu a própria frase: para de trocar sozinha, para não perder o texto
       $("#ar-texto", c).addEventListener("input", function () { arte.campos.auto = ""; $("#ar-auto", c).checked = false; });
     }
+    // falta foto? (só nos modelos que usam foto): mostra a dica e, ao postar/baixar/gerar vídeo, pergunta antes
+    function fotosFaltando() { var M2 = R.MODELOS[arte.modelo], n = M2 && M2.fotos || 0, f = 0; for (var i = 0; i < n; i++) if (!arte.fotos[i]) f++; return f; }
+    function dicaFoto() { var d = $("#ar-dica-foto", c); if (d) d.style.display = fotosFaltando() ? "" : "none"; }
+    function antesDeSair(seguir) {
+      if (!fotosFaltando()) return seguir();
+      if (window.confirm("Esta arte está SEM FOTO. Com a foto do seu trabalho ela fica bem melhor.\n\nOK = escolher a foto agora\nCancelar = seguir sem foto")) {
+        var inp = $$("[data-foto]", c).filter(function (x) { return !arte.fotos[Number(x.dataset.foto)]; })[0]; if (inp) inp.click(); return;
+      }
+      seguir();
+    }
+    dicaFoto();
     $("#ar-limpar", c).onclick = function () {
       if (!window.confirm("Apagar o que foi escrito neste modelo e voltar ao exemplo?")) return;
       delete arte.por[arte.modelo]; abrirModelo(arte.modelo); salvarRasc(); verCriar(c);
@@ -455,7 +466,7 @@
         var n = Number(inp.dataset.foto), im = new Image();
         im.onload = function () {
           var u = fotoReduzida(im), red = new Image();
-          red.onload = function () { arte.fotos[n] = red; arte.fotosURL[n] = u; redesenhar(); }; red.src = u;
+          red.onload = function () { arte.fotos[n] = red; arte.fotosURL[n] = u; redesenhar(); dicaFoto(); }; red.src = u;
           URL.revokeObjectURL(im.src);
         };
         im.src = URL.createObjectURL(f);
@@ -465,26 +476,20 @@
     $("#ar-regera", c).onclick = function () { arte.legendaEditada = false; redesenhar(); };
     function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
     function nome() { return "anuncia-ai-" + arte.modelo + "-" + Date.now() + ".jpg"; }
-    $("#ar-baixar", c).onclick = function () { blob().then(function (b) { A.baixar(b, nome()); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); }); };
-    $("#ar-video", c).onclick = function () {
-      var b = this, leg = $("#ar-leg").value;
-      A.ocupado(b, true, "Gerando vídeo (8 s)...");
+    $("#ar-baixar", c).onclick = function () { antesDeSair(function () { blob().then(function (b) { A.baixar(b, nome()); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); }); }); };
+    function fazerVideo() {
+      var b = $("#ar-video", c), leg = $("#ar-leg").value;
+      A.ocupado(b, true, "Gravando 8 s — não saia desta tela...");
       R.garantirQr().catch(function () {}).then(function () {
         var st = document.createElement("canvas");   // o vídeo é sempre vertical 9:16, mesmo que a arte esteja em outro formato
         R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
         return gerarVideo(st, 8);
       }).then(function (v) {
         var f = new File([v.blob], "anuncia-ai-" + arte.modelo + "-" + Date.now() + "." + v.ext, { type: v.blob.type });
-        A.ocupado(b, false);
-        return A.copiar(leg, "Legenda copiada.").catch(function () {}).then(function () {
-          if (navigator.canShare && navigator.canShare({ files: [f] })) {
-            return navigator.share({ files: [f], text: leg }).catch(function (e) { if (e && e.name === "AbortError") return; A.baixar(f, f.name); });
-          }
-          A.baixar(f, f.name);
-          A.avisar("Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM; se o Instagram ou o WhatsApp recusar, abra em outro aparelho com Chrome atualizado." : ""), "ok");
-        });
+        A.ocupado(b, false); previaVideo(v, f, leg, fazerVideo);
       }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
-    };
+    }
+    $("#ar-video", c).onclick = function () { antesDeSair(fazerVideo); };
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
     ligaRedesLeg(c, "ar-redes", function () { return $("#ar-leg").value; });
     $("#ar-vit", c).onclick = function () {
@@ -548,7 +553,8 @@
         };
       };
     });
-    if ($("#ar-postar", c)) $("#ar-postar", c).onclick = function () {
+    if ($("#ar-postar", c)) $("#ar-postar", c).onclick = function () { antesDeSair(postarAgora); };
+    function postarAgora() {
       var t = $("#ar-leg").value;
       A.copiar(t, "Legenda copiada").then(blob).then(function (b) {
         return navigator.share({ files: [new File([b], nome(), { type: "image/jpeg" })], text: t });
@@ -603,22 +609,48 @@
       var parts = [], rec;
       try { rec = new MediaRecorder(cap, { mimeType: t.mime, videoBitsPerSecond: 6000000 }); } catch (e) { return falha(e); }
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) parts.push(ev.data); };
-      rec.onerror = function (ev) { falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
-      rec.onstop = function () { var b = new Blob(parts, { type: t.mime.split(";")[0] }); b.size > 1000 ? ok({ blob: b, ext: t.ext }) : falha(new Error("O vídeo saiu vazio. Tente de novo.")); };
+      rec.onerror = function (ev) { limpa(); falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
+      rec.onstop = function () {
+        limpa();
+        if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Toque em 🎬 Vídeo de novo e fique nesta tela até terminar (8 segundos)."));
+        var b = new Blob(parts, { type: t.mime.split(";")[0] }); b.size > 1000 ? ok({ blob: b, ext: t.ext }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
+      };
       var cena = cenaVertical(fonte, 140, 320);
-      var ini = performance.now(), dur = segundos * 1000;
+      var ini = performance.now(), dur = segundos * 1000, saiu = false;
+      function vis() { if (document.hidden) saiu = true; }
+      document.addEventListener("visibilitychange", vis);
+      function limpa() { document.removeEventListener("visibilitychange", vis); }
       function quadro(agora) {
         var p = Math.min(1, (agora - ini) / dur), z = 1 + 0.05 * p, w = W * z, h = H * z;
         cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
         cx.globalAlpha = Math.min(1, p * 12);   // entrada suave nos primeiros 0,7 s
         cx.drawImage(cena, (W - w) / 2, (H - h) / 2, w, h);
         cx.globalAlpha = 1;
-        if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e) { falha(e); } }, 200);
+        if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e) { limpa(); falha(e); } }, 200);
       }
       rec.start(500); requestAnimationFrame(quadro);
     });
   }
 
+  // prévia do vídeo gravado: o cliente assiste e confere a duração ANTES de compartilhar/baixar
+  function previaVideo(v, f, leg, refazer) {
+    var url = URL.createObjectURL(v.blob), aviso = v.ext === "webm" ? '<div class="aviso">Formato WEBM: se o Instagram ou o WhatsApp recusar, tente em outro aparelho com Chrome atualizado.</div>' : "";
+    var j = A.janela('<video id="vp-v" src="' + url + '" controls playsinline autoplay muted loop style="width:100%;max-height:62vh;background:#000;border-radius:12px"></video>' +
+      '<p id="vp-dur" class="mudo peq" style="margin:8px 0">Conferindo o vídeo...</p>' + aviso +
+      '<div class="acoes"><button class="prim" id="vp-ok">📤 Compartilhar / baixar</button><button id="vp-de-novo">🔁 Refazer</button><button id="vp-x">Fechar</button></div>', { titulo: "🎬 Veja o vídeo antes de postar", aoFechar: function () { URL.revokeObjectURL(url); } });
+    var vd = $("#vp-v", j.el), info = $("#vp-dur", j.el);
+    vd.onloadedmetadata = function () {
+      var d = vd.duration;
+      if (!isFinite(d)) { vd.currentTime = 1e6; vd.ontimeupdate = function () { vd.ontimeupdate = null; mostra(vd.duration); vd.currentTime = 0; }; } else mostra(d);
+    };
+    function mostra(d) {
+      if (!isFinite(d)) { info.textContent = "Assista e confira: o vídeo deve ter cerca de 8 segundos."; return; }
+      info.innerHTML = d < 6.5 ? '⚠️ <b>O vídeo saiu com ' + d.toFixed(1).replace(".", ",") + ' segundos</b> (o esperado é 8). Toque em <b>Refazer</b> e fique nesta tela até terminar.' : "✅ Duração: " + d.toFixed(1).replace(".", ",") + " segundos.";
+    }
+    $("#vp-ok", j.el).onclick = function () { j.fechar(); entregarArquivo(f, leg, "Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM." : "")); };
+    $("#vp-de-novo", j.el).onclick = function () { j.fechar(); if (refazer) refazer(); };
+    $("#vp-x", j.el).onclick = j.fechar;
+  }
   // entrega um arquivo: copia a legenda e abre o compartilhar do aparelho (ou baixa)
   function entregarArquivo(f, leg, msgBaixou) {
     return A.copiar(leg || "", "Legenda copiada.").catch(function () {}).then(function () {
@@ -1241,7 +1273,7 @@
       if (acao === "story" || acao === "video") b.onclick = function () {
         if (!a.url) { A.avisar("A imagem ainda não carregou. Aguarde um instante e tente de novo.", "erro"); return; }
         var ehVideo = acao === "video", rot0 = b.textContent;
-        A.ocupado(b, true, ehVideo ? "Gravando 8 s..." : "Gerando...");
+        A.ocupado(b, true, ehVideo ? "Gravando 8 s — não saia desta tela..." : "Gerando...");
         imagemDe(a.url).then(function (im) {
           if (!ehVideo) return new Promise(function (ok) { cenaVertical(im, 220, 220).toBlob(function (bl) { ok({ blob: bl, ext: "jpg" }); }, "image/jpeg", 0.92); });
           return gerarVideo(im, 8);
@@ -1249,6 +1281,7 @@
           if (!r.blob) throw new Error("Não consegui gerar o arquivo.");
           A.ocupado(b, false);
           var f = new File([r.blob], "anuncia-ai-" + (ehVideo ? "video" : "story") + "-" + Date.now() + "." + r.ext, { type: r.blob.type || (r.ext === "jpg" ? "image/jpeg" : "video/" + r.ext) });
+          if (ehVideo) return previaVideo(r, f, a.legenda || "", function () { b.click(); });
           return entregarArquivo(f, a.legenda || "", (ehVideo ? "Vídeo" : "Imagem") + " baixado(a) e legenda copiada." + (r.ext === "webm" ? " Atenção: formato WEBM; se a rede recusar, tente em outro aparelho com Chrome atualizado." : ""));
         }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
       };
