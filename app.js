@@ -43,7 +43,7 @@
       rpc: function (n, p) {
         var e = ler();
         if (n === "criar_empresa") {
-          e = { id: "demo", dono: "demo", nome: p.p_nome, ramo: p.p_ramo || "", cidade: p.p_cidade || "", whatsapp: p.p_whatsapp || "", instagram: p.p_instagram || "", site: "", cor1: "#7c3aed", cor2: "#f59e0b",
+          e = { id: "demo", dono: "demo", nome: p.p_nome, ramo: p.p_ramo || "", cidade: p.p_cidade || "", whatsapp: p.p_whatsapp || "", instagram: p.p_instagram || "", site: "", endereco: "", horario: "", cor1: "#7c3aed", cor2: "#f59e0b",
             logo: null, status: "teste", valido_ate: new Date(Date.now() + 30 * 864e5).toISOString(), criado_em: new Date().toISOString(), aceita_whatsapp: true, aceita_comunicados: true, mostrar_faixa: false };
           gravar(e); return Promise.resolve({ data: [e], error: null });
         }
@@ -163,6 +163,17 @@
     return '<input id="' + id + '" list="' + id + '-lista" maxlength="60" autocomplete="off" placeholder="Escolha da lista ou escreva o seu" value="' + esc(atual || "") + '">' +
       '<datalist id="' + id + '-lista">' + Object.keys(R.RAMOS).map(function (k) { return '<option value="' + esc(k) + '"></option>'; }).join("") + "</datalist>";
   }
+  // ramos digitados por outros clientes (aparecem aqui quando 2+ empresas usaram o mesmo; precisa do supabase/empresa-contatos.sql)
+  function completarRamos(id) {
+    try { Promise.resolve(sb.rpc("listar_ramos")).then(function (r) { var l = r && r.data, dl = document.getElementById(id + "-lista"); if (!dl || !Array.isArray(l)) return;
+      var tem = {}; Array.prototype.forEach.call(dl.options, function (o) { tem[o.value.toLowerCase()] = 1; });
+      l.forEach(function (n) { if (!tem[String(n).toLowerCase()]) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); } }); }).catch(function () {}); } catch (e) { /* sem a função: segue só com a lista padrão */ }
+  }
+  function guardarRamo(ramo) {
+    ramo = semAspas(ramo); if (!ramo || R.RAMOS[ramo] || DEMO) return;
+    try { Promise.resolve(sb.rpc("registrar_ramo", { p_nome: ramo })).catch(function () {}); } catch (e) { /* sem a função: ignora */ }
+  }
+  function semAspas(v) { return String(v || "").trim().replace(/^["“”'‘’]+|["“”'‘’]+$/g, "").trim(); }
   function telaPrimeiroAcesso() {
     app.innerHTML = '<div class="entrada" style="max-width:520px"><div class="logo-g">Anuncia <span>Aí</span></div><form class="cartao" id="f-emp"><h2>Sua empresa</h2>' +
       '<p class="mudo peq">Esses dados aparecem nas artes. Você ganha <b>30 dias grátis</b> para testar.</p>' +
@@ -170,16 +181,26 @@
       '<label for="pe-ramo">Ramo</label>' + campoRamo("pe-ramo", "") +
       '<div class="duas"><div><label for="pe-cid">Cidade</label><input id="pe-cid" maxlength="80"></div><div><label for="pe-zap">WhatsApp</label><input id="pe-zap" type="tel" maxlength="30" placeholder="(31) 99999-9999"></div></div>' +
       '<label for="pe-ig">Instagram</label><input id="pe-ig" maxlength="60" placeholder="@suaempresa">' +
+      '<div class="duas"><div><label for="pe-site">Site (opcional)</label><input id="pe-site" maxlength="120" inputmode="url" placeholder="www.suaempresa.com.br"></div><div><label for="pe-hor">Horário (opcional)</label><input id="pe-hor" maxlength="80" placeholder="Seg a sex, 8h às 18h"></div></div>' +
+      '<label for="pe-end">Endereço (opcional)</label><input id="pe-end" maxlength="200" placeholder="Rua, número, bairro">' +
       '<label for="pe-ind">Código de indicação (se alguém indicou)</label><input id="pe-ind" maxlength="12" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px" value="' + esc(indGuardado()) + '" placeholder="Opcional">' +
       '<div id="pe-msg"></div><div class="acoes"><button class="prim" type="submit">Começar</button></div></form>' +
       '<p style="text-align:center"><button class="texto peq" id="pe-sair">Sair</button></p></div>';
+    completarRamos("pe-ramo");
     $("#pe-sair").onclick = function () { sb.auth.signOut(); };
     $("#f-emp").onsubmit = function (ev) {
       ev.preventDefault();
       var b = $("button[type=submit]", this);
       A.ocupado(b, true, "Criando...");
-      q(sb.rpc("criar_empresa", { p_nome: $("#pe-nome").value.trim(), p_ramo: $("#pe-ramo").value.trim() || null, p_cidade: $("#pe-cid").value.trim() || null,
-        p_whatsapp: $("#pe-zap").value.trim() || null, p_instagram: $("#pe-ig").value.trim() || null })).then(function () {
+      q(sb.rpc("criar_empresa", { p_nome: $("#pe-nome").value.trim(), p_ramo: semAspas($("#pe-ramo").value) || null, p_cidade: $("#pe-cid").value.trim() || null,
+        p_whatsapp: $("#pe-zap").value.trim() || null, p_instagram: $("#pe-ig").value.trim() || null })).then(function (n) {
+          // site, endereço e horário (opcionais) vão pelo salvar_perfil; se o SQL do horário/endereço não foi rodado, só estes dois não ficam guardados
+          guardarRamo($("#pe-ramo").value);
+          var emp = Array.isArray(n) ? n[0] : n, site = $("#pe-site").value.trim(), hor = $("#pe-hor").value.trim(), end = $("#pe-end").value.trim();
+          if (!emp || !(site || hor || end)) return;
+          return q(sb.rpc("salvar_perfil", { p: { nome: emp.nome, ramo: emp.ramo || "", cidade: emp.cidade || "", whatsapp: emp.whatsapp || "", instagram: emp.instagram || "", site: site,
+            endereco: end, horario: hor, cor1: emp.cor1, cor2: emp.cor2, aceita_whatsapp: emp.aceita_whatsapp !== false } })).catch(function () { A.avisar("Empresa criada, mas site, endereço ou horário não foram guardados. Preencha de novo em Minha marca.", "erro"); });
+        }).then(function () {
           // indicação: liga a empresa nova a quem indicou (se o código não valer, avisa e segue)
           var cod = $("#pe-ind").value.trim().toUpperCase();
           if (!cod) return;
@@ -308,7 +329,7 @@
   // conta nova (até 3 dias) que ainda não terminou os primeiros passos
   function precisaComecar() { return E && !comecarFeito() && Date.now() - new Date(E.criado_em).getTime() < 3 * 864e5; }
   function perfilAtual(extra) {
-    return Object.assign({ nome: E.nome, ramo: E.ramo || "", cidade: E.cidade || "", whatsapp: E.whatsapp || "", instagram: E.instagram || "", site: E.site || "",
+    return Object.assign({ nome: E.nome, ramo: E.ramo || "", cidade: E.cidade || "", whatsapp: E.whatsapp || "", instagram: E.instagram || "", site: E.site || "", endereco: E.endereco || "", horario: E.horario || "",
       cor1: E.cor1, cor2: E.cor2, aceita_whatsapp: E.aceita_whatsapp !== false }, extra || {});
   }
   // monta no estado da arte a 1ª arte: "Divulgar" com o texto do ramo e a imagem de exemplo (a pessoa troca por foto depois)
@@ -895,6 +916,7 @@
       '<label for="mm-ramo">Ramo</label>' + campoRamo("mm-ramo", E.ramo) +
       '<div class="duas"><div><label for="mm-cid">Cidade</label><input id="mm-cid" maxlength="80"></div><div><label for="mm-zap">WhatsApp</label><input id="mm-zap" type="tel" maxlength="30"></div></div>' +
       '<div class="duas"><div><label for="mm-ig">Instagram</label><input id="mm-ig" maxlength="60" placeholder="@suaempresa"></div><div><label for="mm-site">Site (opcional)</label><input id="mm-site" maxlength="120"></div></div>' +
+      '<div class="duas"><div><label for="mm-hor">Horário de atendimento (opcional)</label><input id="mm-hor" maxlength="80" placeholder="Seg a sex, 8h às 18h"></div><div><label for="mm-end">Endereço (opcional)</label><input id="mm-end" maxlength="200" placeholder="Rua, número, bairro"></div></div>' +
       '<div class="duas"><div><label for="mm-cor1">Cor principal</label><input type="color" id="mm-cor1"></div><div><label for="mm-cor2">Cor de destaque</label><input type="color" id="mm-cor2"></div></div>' +
       '<label>Logo</label><div class="linha"><img id="mm-logo-v" alt="" style="width:72px;height:72px;object-fit:contain;background:#fff;border-radius:12px;border:1px solid var(--borda)' + (E.logo ? "" : ";display:none") + '">' +
       '<label class="botao peq" style="margin:0;cursor:pointer">📁 Enviar logo (PNG ou JPG)<input type="file" accept="image/png,image/jpeg,image/webp" id="mm-logo" class="oculto"></label>' +
@@ -907,7 +929,8 @@
       '<div class="cartao" id="mm-tg"><h2>📢 Telegram</h2><div class="mudo peq">Carregando...</div></div>';
     verTelegram($("#mm-tg", c));
     $("#mm-nome").value = E.nome || ""; $("#mm-cid").value = E.cidade || ""; $("#mm-zap").value = E.whatsapp || ""; $("#mm-ig").value = E.instagram || "";
-    $("#mm-site").value = E.site || ""; $("#mm-cor1").value = E.cor1 || "#7c3aed"; $("#mm-cor2").value = E.cor2 || "#f59e0b"; $("#mm-zapok").checked = E.aceita_whatsapp !== false;
+    $("#mm-site").value = E.site || ""; $("#mm-hor").value = E.horario || ""; $("#mm-end").value = E.endereco || ""; $("#mm-cor1").value = E.cor1 || "#7c3aed"; $("#mm-cor2").value = E.cor2 || "#f59e0b"; $("#mm-zapok").checked = E.aceita_whatsapp !== false;
+    completarRamos("mm-ramo");
     $("#mm-novidades").checked = E.aceita_comunicados !== false;
     $("#mm-lembretes").checked = E.aceita_lembretes !== false;
     $("#mm-lembretes").onchange = function () {
@@ -930,13 +953,15 @@
     };
     if (E.logo) $("#mm-logo-v").src = urlLogo();
     function salvar(extra) {
-      var p = Object.assign({ nome: $("#mm-nome").value.trim(), ramo: $("#mm-ramo").value.trim(), cidade: $("#mm-cid").value.trim(), whatsapp: $("#mm-zap").value.trim(),
-        instagram: $("#mm-ig").value.trim(), site: $("#mm-site").value.trim(), cor1: $("#mm-cor1").value, cor2: $("#mm-cor2").value, aceita_whatsapp: $("#mm-zapok").checked }, extra || {});
+      var p = Object.assign({ nome: $("#mm-nome").value.trim(), ramo: semAspas($("#mm-ramo").value), cidade: $("#mm-cid").value.trim(), whatsapp: $("#mm-zap").value.trim(),
+        instagram: $("#mm-ig").value.trim(), site: $("#mm-site").value.trim(), endereco: $("#mm-end").value.trim(), horario: $("#mm-hor").value.trim(), cor1: $("#mm-cor1").value, cor2: $("#mm-cor2").value, aceita_whatsapp: $("#mm-zapok").checked }, extra || {});
       return q(sb.rpc("salvar_perfil", { p: p })).then(function (n) { E = Array.isArray(n) ? n[0] : n; return carregarLogo(); });
     }
     $("#mm-salvar").onclick = function () {
       var b = this; A.ocupado(b, true, "Salvando...");
-      salvar().then(function () { A.ocupado(b, false); A.avisar("Salvo", "ok"); $(".topo .peq").textContent = E.nome; })
+      salvar().then(function () { A.ocupado(b, false); guardarRamo($("#mm-ramo").value);
+        var perdeu = ($("#mm-hor").value.trim() && !E.horario) || ($("#mm-end").value.trim() && !E.endereco);
+        if (perdeu) A.avisar("Salvo, mas horário/endereço não foram guardados: rode o supabase/empresa-contatos.sql no Supabase.", "erro"); else A.avisar("Salvo", "ok"); $(".topo .peq").textContent = E.nome; })
         .catch(function (e) { A.ocupado(b, false); $("#mm-msg").innerHTML = '<div class="aviso erro">' + esc(A.msgErro(e)) + "</div>"; });
     };
     if ($("#mm-tira")) $("#mm-tira").onclick = function () { salvar({ logo: "" }).then(function () { verMarca(c); }).catch(function (e) { A.avisar(A.msgErro(e), "erro"); }); };
