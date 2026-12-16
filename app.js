@@ -670,7 +670,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px">' + zoomHtml() + '<canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical de 8 segundos para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -745,16 +745,17 @@
     $("#ar-baixar", c).onclick = function () { antesDeSair(function () { blob().then(function (b) { A.baixar(b, nome()); registrarUso(true); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); setTimeout(pedirOpiniao, 1500); }); }); };
     function fazerVideo() {
       var b = $("#ar-video", c), leg = $("#ar-leg").value;
-      A.ocupado(b, true, "Gravando 8 s — não saia desta tela...");
+      A.ocupado(b, true, "Gravando " + duracaoVideo() + " s — não saia desta tela...");
       R.garantirQr().catch(function () {}).then(function () {
         var st = document.createElement("canvas");   // o vídeo é sempre vertical 9:16, mesmo que a arte esteja em outro formato
         R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
-        return gerarVideo(st, 8, R.temaDaArte(arte.campos));
+        return gerarVideo(st, duracaoVideo(), R.temaDaArte(arte.campos));
       }).then(function (v) {
         var f = new File([v.blob], "anuncia-ai-" + arte.modelo + "-" + Date.now() + "." + v.ext, { type: v.blob.type });
         A.ocupado(b, false); previaVideo(v, f, leg, fazerVideo);
       }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
     }
+    (function () { var sd = $("#ar-dur", c); if (sd) { sd.value = String(duracaoVideo()); sd.onchange = function () { try { localStorage.setItem("anuncia_video_seg", sd.value); } catch (e) {} }; } })();
     (function () { var se = $("#ar-efeito", c); if (!se) return; try { se.value = localStorage.getItem("anuncia_efeito") || "pulo"; } catch (e) {} se.onchange = function () { try { localStorage.setItem("anuncia_efeito", se.value); } catch (e) {} }; })();
     $("#ar-video", c).onclick = function () { antesDeSair(fazerVideo); };
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
@@ -872,6 +873,8 @@
     return cv;
   }
   // fonte: canvas ou imagem qualquer; vai para a área segura (topo 140, base 320) e devolve { blob, ext }
+  // duração do vídeo: escolhida em Criar arte (8, 15, 20 ou 30 s) e lembrada neste aparelho; padrão 15 s (8 s ficou curto)
+  function duracaoVideo() { try { var n = Number(localStorage.getItem("anuncia_video_seg")); return [8, 15, 20, 30].indexOf(n) >= 0 ? n : 15; } catch (e) { return 15; } }
   function gerarVideo(fonte, segundos, tema) {
     return new Promise(function (ok, falha) {
       var t = tipoVideo(), W = 1080, H = 1920;
@@ -887,11 +890,11 @@
       rec.onerror = function (ev) { limpa(); falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
       rec.onstop = function () {
         limpa();
-        if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Toque em 🎬 Vídeo de novo e fique nesta tela até terminar (8 segundos)."));
+        if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Toque em 🎬 Vídeo de novo e fique nesta tela até terminar (" + segundos + " segundos)."));
         var b = new Blob(parts, { type: t.mime.split(";")[0] }); var fps = nq / (segundos + 0.45);
         // menos de 15 quadros por segundo = vídeo travando; no modo normal liga o modo leve para a próxima gravação
         if (!leve && fps < 15) { try { localStorage.setItem("anuncia_video_leve", "1"); } catch (e) { /* sem armazenamento */ } }
-        b.size > 1000 ? ok({ blob: b, ext: t.ext, fps: fps, leve: leve, travou: !leve && fps < 15 }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
+        b.size > 1000 ? ok({ blob: b, ext: t.ext, seg: segundos, fps: fps, leve: leve, travou: !leve && fps < 15 }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
       };
       var fundo = cenaVertical(fonte, 140, 320, "fundo"), arteC = cenaVertical(fonte, 140, 320, "arte");
       // retângulo da arte dentro da cena (para o brilho passar só por cima dela)
@@ -955,6 +958,7 @@
         }
       }
       function emTodo(p0, p1, x) { return Math.max(0, Math.min(1, (x - p0) / (p1 - p0))); }
+      var brilhos = []; for (var bb = 1.6; bb + 1.4 < segundos - 0.3; bb += 3.6) brilhos.push(bb);
       function quadro(agora) {
         var p = Math.min(1, (agora - ini) / dur), t = p * segundos;
         nq++; cx.setTransform(ES, 0, 0, ES, 0, 0);
@@ -979,8 +983,8 @@
         }
         cx.globalAlpha = 1;
         if (TM) desenhaPecas(t, true);
-        // brilho diagonal sobre a arte, duas vezes (1,6–3,0 s e 5,2–6,6 s)
-        [1.6, 5.2].forEach(function (b0) {
+        // brilho diagonal sobre a arte, a cada 3,6 s a partir de 1,6 s
+        brilhos.forEach(function (b0) {
           var s = (t - b0) / 1.4; if (s <= 0 || s >= 1) return;
           var cxA = (W - wa) / 2 + ax * zoom, cyA = (H - ha) / 2 + dy + ay * zoom, wA = aw * zoom, hA = ah * zoom;
           cx.save(); cx.beginPath(); cx.rect(cxA, cyA, wA, hA); cx.clip();
@@ -1008,8 +1012,8 @@
       if (!isFinite(d)) { vd.currentTime = 1e6; vd.ontimeupdate = function () { vd.ontimeupdate = null; mostra(vd.duration); vd.currentTime = 0; }; } else mostra(d);
     };
     function mostra(d) {
-      if (!isFinite(d)) { info.textContent = "Assista e confira: o vídeo deve ter cerca de 8 segundos."; return; }
-      info.innerHTML = d < 6.5 ? '⚠️ <b>O vídeo saiu com ' + d.toFixed(1).replace(".", ",") + ' segundos</b> (o esperado é 8). Toque em <b>Refazer</b> e fique nesta tela até terminar.' : "✅ Duração: " + d.toFixed(1).replace(".", ",") + " segundos.";
+      if (!isFinite(d)) { info.textContent = "Assista e confira: o vídeo deve ter cerca de " + (v.seg || 8) + " segundos."; return; }
+      var esp = v.seg || 8; info.innerHTML = d < esp * 0.8 ? '⚠️ <b>O vídeo saiu com ' + d.toFixed(1).replace(".", ",") + ' segundos</b> (o esperado é ' + esp + '). Toque em <b>Refazer</b> e fique nesta tela até terminar.' : "✅ Duração: " + d.toFixed(1).replace(".", ",") + " segundos.";
     }
     $("#vp-ok", j.el).onclick = function () { j.fechar(); registrarUso(true); entregarArquivo(f, leg, "Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM." : "")); };
     $("#vp-de-novo", j.el).onclick = function () { j.fechar(); if (refazer) refazer(); };
@@ -1667,7 +1671,7 @@
       return '<div class="cartao" style="padding:10px;margin:0' + (a.ativa ? "" : ";opacity:.7") + '" data-art="' + esc(a.id) + '"><img data-bimg alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:var(--sup2);display:block">' +
         '<div style="margin-top:6px"><span class="selo">' + esc(a.categoria) + "</span>" + (a.ativa ? "" : ' <span class="selo atencao">pausada</span>') + "</div>" +
         '<b class="peq">' + esc(a.titulo || "sem título") + '</b><div class="mudo peq">' + (a.vezes ? "Publicada " + a.vezes + "x · última " + esc(quandoCurto(a.ultima_publicacao)) : "Nunca publicada") + "</div>" +
-        '<div class="acoes" style="margin-top:6px"><button data-b="tg" class="peq">📢 Publicar agora</button><button data-b="baixar" class="peq" title="Baixa a arte original, no tamanho em que foi guardada">⬇ Baixar</button><button data-b="story" class="peq" title="Versão vertical 1080×1920 para Story e Status">📱 Story/Status</button><button data-b="video" class="peq" title="Vídeo vertical de 8 s para Reels e Status">🎬 Vídeo</button><button data-b="ativa" class="peq">' + (a.ativa ? "⏸ Pausar" : "▶ Ativar") + '</button><button data-b="edita" class="peq">✏️ Editar</button><button data-b="rm" class="perigo peq">🗑 Remover</button></div><div data-b-box class="oculto"></div></div>';
+        '<div class="acoes" style="margin-top:6px"><button data-b="tg" class="peq">📢 Publicar agora</button><button data-b="baixar" class="peq" title="Baixa a arte original, no tamanho em que foi guardada">⬇ Baixar</button><button data-b="story" class="peq" title="Versão vertical 1080×1920 para Story e Status">📱 Story/Status</button><button data-b="video" class="peq" title="Vídeo vertical para Reels e Status (duração escolhida em Criar arte; padrão 15 s)">🎬 Vídeo</button><button data-b="ativa" class="peq">' + (a.ativa ? "⏸ Pausar" : "▶ Ativar") + '</button><button data-b="edita" class="peq">✏️ Editar</button><button data-b="rm" class="perigo peq">🗑 Remover</button></div><div data-b-box class="oculto"></div></div>';
     }).join("");
     Promise.resolve().then(function () {
       return sb.storage.from("biblioteca").createSignedUrls(BIB.artes.map(function (a) { return a.imagem; }), 3600);
@@ -1713,10 +1717,10 @@
       if (acao === "story" || acao === "video") b.onclick = function () {
         if (!a.url) { A.avisar("A imagem ainda não carregou. Aguarde um instante e tente de novo.", "erro"); return; }
         var ehVideo = acao === "video", rot0 = b.textContent;
-        A.ocupado(b, true, ehVideo ? "Gravando 8 s — não saia desta tela..." : "Gerando...");
+        A.ocupado(b, true, ehVideo ? "Gravando " + duracaoVideo() + " s — não saia desta tela..." : "Gerando...");
         imagemDe(a.url).then(function (im) {
           if (!ehVideo) return new Promise(function (ok) { cenaVertical(im, 220, 220).toBlob(function (bl) { ok({ blob: bl, ext: "jpg" }); }, "image/jpeg", 0.92); });
-          return gerarVideo(im, 8);
+          return gerarVideo(im, duracaoVideo());
         }).then(function (r) {
           if (!r.blob) throw new Error("Não consegui gerar o arquivo.");
           A.ocupado(b, false);
@@ -1829,7 +1833,7 @@
       ["✈️ Telegram", "Automático", ["Em Criar arte, toque em <b>Publicar no Telegram</b> para postar na hora, ou em <b>Agendar</b> para escolher dia e hora.", "Na <b>📚 Biblioteca</b> você liga a rotina: uma arte por dia, na hora escolhida, sem abrir o app."]],
       ["📷 Instagram", "Você toca em publicar", ["No celular: toque em <b>Postar</b> (imagem) ou <b>🎬 Vídeo (Reels/Status)</b> e escolha o Instagram no menu. Depois escolha Feed, Reels ou Story.", "Se o Instagram não aparecer no menu: toque em <b>Baixar</b>, abra o Instagram, toque no <b>+</b> e escolha o arquivo na galeria.", "A legenda já fica copiada: cole no campo de legenda. Para o Instagram, use o botão <b>Instagram</b> em \"Copiar a legenda ajustada\" (troca o link por \"link na bio\").", "Link não clica na legenda: coloque o link da sua vitrine ou do seu site no perfil (link na bio)."]],
       ["📘 Facebook", "Você toca em publicar", ["No celular: <b>Postar</b> ou <b>🎬 Vídeo</b> e escolha o Facebook; depois Publicação, Story ou Reels.", "No computador: toque em <b>Baixar</b>, abra a sua página, escolha <b>Criar publicação</b> ou <b>Criar reel</b> e envie o arquivo. Cole a legenda.", "Para publicar na página da empresa, você precisa ser administrador dela.", "No Facebook o link da legenda clica: pode usar a legenda normal."]],
-      ["💬 WhatsApp (Status e conversas)", "Você toca em publicar", ["No celular: <b>Postar</b> ou <b>🎬 Vídeo</b>, escolha o WhatsApp e depois <b>Status</b> (ou o contato/grupo).", "Cole a legenda no campo de texto do Status. O link da legenda clica no WhatsApp.", "O vídeo vertical de 8 segundos funciona bem no Status."]],
+      ["💬 WhatsApp (Status e conversas)", "Você toca em publicar", ["No celular: <b>Postar</b> ou <b>🎬 Vídeo</b>, escolha o WhatsApp e depois <b>Status</b> (ou o contato/grupo).", "Cole a legenda no campo de texto do Status. O link da legenda clica no WhatsApp.", "O vídeo vertical funciona bem no Status (até 30 segundos)."]],
       ["🎵 TikTok", "Você toca em publicar", ["Melhor com vídeo: toque em <b>🎬 Vídeo (Reels/Status)</b> e escolha o TikTok no menu. Se não aparecer, toque em <b>Baixar</b>, abra o TikTok, toque no <b>+</b> e escolha o vídeo da galeria.", "Cole a legenda: use o botão <b>TikTok</b> em \"Copiar a legenda ajustada\" (com mais hashtags e \"link no perfil\").", "Imagem parada: o TikTok aceita fotos em algumas contas; se não aparecer essa opção, use o vídeo."]],
       ["🎬 Kwai", "Você toca em publicar", ["Toque em <b>🎬 Vídeo (Reels/Status)</b> e escolha o Kwai no menu. Se não aparecer, toque em <b>Baixar</b>, abra o Kwai, toque no <b>+</b> e escolha o vídeo da galeria.", "Cole a legenda do botão <b>Kwai</b> em \"Copiar a legenda ajustada\"."]],
       ["✖️ X (antigo Twitter)", "Você toca em publicar", ["Mais rápido: em Criar arte, toque em <b>Baixar imagem</b> e depois em <b>✖️ Abrir o X com o texto</b>. O X abre com o texto pronto; é só anexar a imagem baixada e publicar.", "Ou toque em <b>Postar</b> e escolha o X no menu (celular).", "O X aceita no máximo 280 caracteres. Use o botão <b>X</b> em \"Copiar a legenda ajustada\": ele corta o texto e avisa quantos caracteres ficaram."]]
