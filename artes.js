@@ -232,7 +232,7 @@
     cx.save(); arred(cx, x, y, w, h, raio || 28); cx.clip();
     if (img) {
       var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.max(w / iw, h / ih), sw = w / k, sh = h / k;
-      if (AJ === "inteira" || (AJ === "auto" && (sw * sh) / (iw * ih) < 0.62)) {   // automático: se cortar tiraria muito da foto (logo, foto quadrada em caixa larga), mostra inteira   // mostra a foto inteira, sem cortar (sobra uma faixa escura nos lados ou em cima/embaixo)
+      if (AJ === "inteira" || (AJ === "auto" && (sw * sh) / (iw * ih) < 0.8)) {   // automático: se cortar tiraria muito da foto (logo, foto quadrada em caixa larga), mostra inteira   // mostra a foto inteira, sem cortar (sobra uma faixa escura nos lados ou em cima/embaixo)
         var ki = Math.min(w / iw, h / ih); cx.fillStyle = "rgba(0,0,0,.28)"; cx.fillRect(x, y, w, h);
         cx.drawImage(img, x + (w - iw * ki) / 2, y + (h - ih * ki) / 2, iw * ki, ih * ki);
       } else cx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
@@ -362,7 +362,8 @@
     var semFoto = ["promocao", "divulgar", "novidade"].indexOf(d.modelo) >= 0 && !(d.fotos && d.fotos[0]), TT = semFoto ? 1.5 : 1, DESL = 0;
     var story = d.formato === "story", compact = d.formato === "quadrado", P = compact ? 48 : 64, y, PL = compact ? 84 : 100;
     var semFx = semFaixa(e), rod = semFx ? (story ? 288 : 162) : (story ? 412 : 284), fimArea = H - rod, larg = W - 2 * P;   // rodapé: contatos + faixa "Feito com Anuncia Aí" (o cliente pagante pode tirar a faixa)
-    FAM = FAMILIAS[es.fonte] || FAMILIAS.padrao; var grande = es.fotoTam === "grande" && ["promocao", "divulgar", "novidade"].indexOf(d.modelo) >= 0;
+    FAM = FAMILIAS[es.fonte] || FAMILIAS.padrao; var f0 = d.fotos && d.fotos[0], proporcao = f0 ? (f0.naturalWidth || f0.width) / (f0.naturalHeight || f0.height) : 2, quadradaOuAlta = proporcao < 1.3 && d.formato !== "story";   // foto quadrada/vertical num post largo: a caixa cresce sozinha (automático)
+    var grande = (es.fotoTam === "grande" || (!es.fotoTam && quadradaOuAlta)) && ["promocao", "divulgar", "novidade"].indexOf(d.modelo) >= 0;
     ESC = (es.escala || 1) * (compact ? 0.86 : 1) * (grande ? 0.9 : 1); AJ = es.ajuste === "inteira" ? "inteira" : es.ajuste === "cortar" ? "preencher" : "auto"; FOTOABS = 0;
     // dh: quanto a foto deve encolher (2ª passada, quando o texto não coube no espaço)
     function corpo(dh) {
