@@ -491,31 +491,69 @@
     cx.restore();
   }
 
-  // enfeites de data comemorativa: floco de neve de 6 pontas e estrelinha de 4 pontas (traços simples, sem imagem externa)
+  // enfeites de data comemorativa: cada data tem a sua animação (formas desenhadas no aparelho, sem imagem externa)
+  // dir: "cai" (de cima para baixo) ou "sobe"; formas e cores se alternam entre as peças
+  var TEMAS = {
+    natal:       { dir: "cai",  formas: ["floco", "floco", "estrela"],     cores: ["#ffffff", "#ffffff", "#fde68a"] },
+    anonovo:     { dir: "sobe", formas: ["estrela", "confete", "estrela"], cores: ["#fde68a", "#ffffff", "#fbbf24"] },
+    carnaval:    { dir: "cai",  formas: ["confete", "confete", "estrela"], cores: ["#f472b6", "#facc15", "#34d399", "#60a5fa"] },
+    mulher:      { dir: "cai",  formas: ["flor", "coracao", "flor"],       cores: ["#f9a8d4", "#fbcfe8", "#f472b6"] },
+    consumidor:  { dir: "cai",  formas: ["porcento", "estrela"],           cores: ["#fde68a", "#ffffff"] },
+    pascoa:      { dir: "cai",  formas: ["ovo", "ovo", "flor"],            cores: ["#fca5a5", "#fde68a", "#a7f3d0", "#c4b5fd"] },
+    trabalhador: { dir: "cai",  formas: ["engrenagem", "estrela"],         cores: ["#fde68a", "#ffffff"] },
+    maes:        { dir: "sobe", formas: ["coracao", "flor", "coracao"],    cores: ["#fbcfe8", "#f9a8d4", "#ffffff"] },
+    namorados:   { dir: "sobe", formas: ["coracao"],                       cores: ["#fecdd3", "#fb7185", "#ffffff"] },
+    pais:        { dir: "cai",  formas: ["estrela", "estrela"],            cores: ["#93c5fd", "#fde68a", "#ffffff"] },
+    cliente:     { dir: "sobe", formas: ["estrela", "coracao"],            cores: ["#fde68a", "#ffffff"] },
+    criancas:    { dir: "sobe", formas: ["balao", "estrela", "balao"],     cores: ["#f87171", "#facc15", "#60a5fa", "#4ade80"] },
+    blackfriday: { dir: "cai",  formas: ["porcento", "estrela"],           cores: ["#fbbf24", "#ffffff"] }
+  };
+  var TEMA_REGEX = [["natal", /natal|boas festas/], ["anonovo", /ano novo|reveillon|feliz 20\d\d/], ["carnaval", /carnaval/], ["mulher", /dia da mulher|mulheres/], ["consumidor", /consumidor/],
+    ["pascoa", /pascoa/], ["trabalhador", /trabalhador/], ["maes", /dia das maes/], ["namorados", /namorados/], ["pais", /dia dos pais/], ["cliente", /dia do cliente/], ["criancas", /crianca/], ["blackfriday", /black friday/]];
   function temaDaArte(c) {
-    c = c || {}; var t = [c.selo, c.titulo, c.texto, c.detalhe].join(" ").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    if (/natal|boas festas/.test(t)) return "natal";
-    if (/ano novo|reveillon|feliz 20\d\d/.test(t)) return "anonovo";
+    c = c || {}; var nz = function (v) { return String(v || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(); };
+    var grupos = [nz(c.selo), nz([c.titulo, c.texto, c.detalhe].join(" "))];   // o selo manda; depois o resto do texto
+    for (var g = 0; g < grupos.length; g++) for (var k = 0; k < TEMA_REGEX.length; k++) if (TEMA_REGEX[k][1].test(grupos[g])) return TEMA_REGEX[k][0];
     return "";
   }
-  function floco(cx, x, y, r, rot, cor, al) {
-    cx.save(); cx.translate(x, y); cx.rotate(rot || 0); cx.strokeStyle = cor; cx.globalAlpha = al; cx.lineCap = "round"; cx.lineWidth = Math.max(1.5, r / 9);
-    for (var i = 0; i < 6; i++) { cx.rotate(Math.PI / 3); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(0, -r); cx.moveTo(0, -r * 0.55); cx.lineTo(r * 0.25, -r * 0.8); cx.moveTo(0, -r * 0.55); cx.lineTo(-r * 0.25, -r * 0.8); cx.stroke(); }
+  // desenha uma forma centrada em (x, y) com "raio" r
+  function forma(cx, nome, x, y, r, rot, cor, al) {
+    cx.save(); cx.translate(x, y); cx.rotate(rot || 0); cx.globalAlpha = al; cx.fillStyle = cor; cx.strokeStyle = cor; cx.lineCap = "round";
+    if (nome === "floco") {
+      cx.lineWidth = Math.max(1.5, r / 9);
+      for (var i = 0; i < 6; i++) { cx.rotate(Math.PI / 3); cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(0, -r); cx.moveTo(0, -r * 0.55); cx.lineTo(r * 0.25, -r * 0.8); cx.moveTo(0, -r * 0.55); cx.lineTo(-r * 0.25, -r * 0.8); cx.stroke(); }
+    } else if (nome === "estrela") {
+      cx.beginPath(); for (var j = 0; j < 8; j++) { var a = j * Math.PI / 4 - Math.PI / 2, rr = j % 2 ? r * 0.28 : r; cx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } cx.closePath(); cx.fill();
+    } else if (nome === "coracao") {
+      cx.beginPath(); cx.moveTo(0, r * 0.9); cx.bezierCurveTo(-r * 1.3, -r * 0.1, -r * 0.6, -r * 1.0, 0, -r * 0.35); cx.bezierCurveTo(r * 0.6, -r * 1.0, r * 1.3, -r * 0.1, 0, r * 0.9); cx.fill();
+    } else if (nome === "flor") {
+      for (var p = 0; p < 5; p++) { cx.beginPath(); cx.arc(Math.cos(p * 1.2566) * r * 0.5, Math.sin(p * 1.2566) * r * 0.5, r * 0.45, 0, 7); cx.fill(); }
+      cx.globalAlpha = al; cx.fillStyle = "#fde68a"; cx.beginPath(); cx.arc(0, 0, r * 0.22, 0, 7); cx.fill();
+    } else if (nome === "confete") {
+      cx.fillRect(-r * 0.5, -r * 0.2, r, r * 0.4);
+    } else if (nome === "ovo") {
+      cx.beginPath(); cx.ellipse(0, 0, r * 0.65, r * 0.9, 0, 0, 7); cx.fill();
+      cx.strokeStyle = "rgba(255,255,255,.75)"; cx.lineWidth = Math.max(2, r / 6); cx.beginPath(); cx.moveTo(-r * 0.62, -r * 0.1); cx.lineTo(-r * 0.3, r * 0.12); cx.lineTo(0, -r * 0.1); cx.lineTo(r * 0.3, r * 0.12); cx.lineTo(r * 0.62, -r * 0.1); cx.stroke();
+    } else if (nome === "engrenagem") {
+      cx.lineWidth = r * 0.32; cx.beginPath(); cx.arc(0, 0, r * 0.55, 0, 7); cx.stroke();
+      for (var d = 0; d < 8; d++) { cx.beginPath(); cx.moveTo(Math.cos(d * Math.PI / 4) * r * 0.6, Math.sin(d * Math.PI / 4) * r * 0.6); cx.lineTo(Math.cos(d * Math.PI / 4) * r, Math.sin(d * Math.PI / 4) * r); cx.stroke(); }
+    } else if (nome === "balao") {
+      cx.beginPath(); cx.ellipse(0, -r * 0.1, r * 0.62, r * 0.78, 0, 0, 7); cx.fill();
+      cx.beginPath(); cx.moveTo(0, r * 0.7); cx.lineTo(-r * 0.12, r * 0.88); cx.lineTo(r * 0.12, r * 0.88); cx.closePath(); cx.fill();
+      cx.lineWidth = Math.max(1.5, r / 14); cx.beginPath(); cx.moveTo(0, r * 0.88); cx.quadraticCurveTo(r * 0.2, r * 1.3, -r * 0.1, r * 1.7); cx.stroke();
+    } else if (nome === "porcento") {
+      cx.font = "900 " + Math.round(r * 1.9) + "px Arial, Helvetica, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("%", 0, 0);
+    }
     cx.restore(); cx.globalAlpha = 1;
   }
-  function estrela(cx, x, y, r, cor, al) {
-    cx.save(); cx.translate(x, y); cx.fillStyle = cor; cx.globalAlpha = al; cx.beginPath();
-    for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.28 : r; cx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-    cx.closePath(); cx.fill(); cx.restore(); cx.globalAlpha = 1;
-  }
-  // enfeite parado da arte (fica atrás do texto): neve e estrelas no alto, onde costuma sobrar espaço
+  // enfeite parado da arte (fica atrás do texto), no alto, onde costuma sobrar espaço
   function enfeiteTema(cx, tema, W, H) {
-    if (!tema) return;
+    var t = TEMAS[tema]; if (!t) return;
     for (var i = 0; i < 11; i++) {
       var x = (i * 173 + 90) % (W - 80) + 40, y = 165 + ((i * 97) % Math.round(H * 0.15)), r = 14 + (i * 7) % 22;
-      if (tema === "natal") floco(cx, x, y, r, i * 0.5, "#ffffff", 0.55); else estrela(cx, x, y, r * 0.9, "#fde68a", 0.7);
+      forma(cx, t.formas[i % t.formas.length], x, y, r, i * 0.5, t.cores[(i * 3) % t.cores.length], 0.6);
     }
-    if (tema === "natal") { estrela(cx, W - 150, 210, 34, "#fde68a", 0.9); estrela(cx, W - 215, 150, 18, "#fde68a", 0.8); }
+    forma(cx, t.formas[t.formas.length - 1], W - 150, 210, 34, 0, t.cores[t.cores.length - 1], 0.9);
   }
 
   function legenda(modelo, c, e, links) {
@@ -606,5 +644,5 @@
     return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
   }
 
-  window.AN_ARTES = { temaDaArte: temaDaArte, floco: floco, estrela: estrela, semFaixa: semFaixa, FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
+  window.AN_ARTES = { temaDaArte: temaDaArte, TEMAS: TEMAS, forma: forma, semFaixa: semFaixa, FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
 })();
