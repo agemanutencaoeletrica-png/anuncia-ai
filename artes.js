@@ -390,8 +390,8 @@
     return { url: base + "index.html" + (codigo ? "?ind=" + encodeURIComponent(codigo) : ""), curto: base.replace(/^https?:\/\//, "").replace(/\/$/, "") };
   }
 
-  // a faixa só pode ser tirada por quem paga (status "ativa"); no modo de teste (demo_ok) qualquer um pode, para o dono ver
-  function semFaixa(e) { e = e || {}; return e.mostrar_faixa === false && (e.status === "ativa" || !!e.demo_ok); }
+  // a faixa "Feito com Anuncia Aí" só entra se a empresa ligar a caixa em Minha marca (padrão: desligada, para todos, inclusive no teste grátis)
+  function semFaixa(e) { e = e || {}; return e.mostrar_faixa !== true; }
   // dados: { modelo, formato, campos, fotos: [img], empresa, logo: img, codigo: código de indicação da empresa }
   function desenhar(cv, d) {
     var f = FORMATOS[d.formato] || FORMATOS.post, W = f[0], H = f[1], e = d.empresa || {}, c = d.campos || {}, M = MODELOS[d.modelo] || MODELOS.promocao;
