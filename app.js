@@ -876,17 +876,22 @@
     return new Promise(function (ok, falha) {
       var t = tipoVideo(), W = 1080, H = 1920;
       if (!t) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
-      var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      // modo leve (720x1280): usado quando o aparelho não deu conta de gravar 1080x1920 e perdeu quadros (a imagem "trava"); desenha-se sempre em 1080x1920 e só a gravação é reduzida
+      var ES = (function () { try { return localStorage.getItem("anuncia_video_leve") === "1" ? 2 / 3 : 1; } catch (e) { return 1; } })(), leve = ES < 1, nq = 0;
+      var cv = document.createElement("canvas"); cv.width = Math.round(W * ES); cv.height = Math.round(H * ES);
       var cx = cv.getContext("2d"), cap = cv.captureStream ? cv.captureStream(30) : null;
       if (!cap) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
       var parts = [], rec;
-      try { rec = new MediaRecorder(cap, { mimeType: t.mime, videoBitsPerSecond: 6000000 }); } catch (e) { return falha(e); }
+      try { rec = new MediaRecorder(cap, { mimeType: t.mime, videoBitsPerSecond: Math.round(6000000 * ES * ES) }); } catch (e) { return falha(e); }
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) parts.push(ev.data); };
       rec.onerror = function (ev) { limpa(); falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
       rec.onstop = function () {
         limpa();
         if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Toque em 🎬 Vídeo de novo e fique nesta tela até terminar (8 segundos)."));
-        var b = new Blob(parts, { type: t.mime.split(";")[0] }); b.size > 1000 ? ok({ blob: b, ext: t.ext }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
+        var b = new Blob(parts, { type: t.mime.split(";")[0] }); var fps = nq / (segundos + 0.45);
+        // menos de 15 quadros por segundo = vídeo travando; no modo normal liga o modo leve para a próxima gravação
+        if (!leve && fps < 15) { try { localStorage.setItem("anuncia_video_leve", "1"); } catch (e) { /* sem armazenamento */ } }
+        b.size > 1000 ? ok({ blob: b, ext: t.ext, fps: fps, leve: leve, travou: !leve && fps < 15 }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
       };
       var fundo = cenaVertical(fonte, 140, 320, "fundo"), arteC = cenaVertical(fonte, 140, 320, "arte");
       // retângulo da arte dentro da cena (para o brilho passar só por cima dela)
@@ -952,6 +957,7 @@
       function emTodo(p0, p1, x) { return Math.max(0, Math.min(1, (x - p0) / (p1 - p0))); }
       function quadro(agora) {
         var p = Math.min(1, (agora - ini) / dur), t = p * segundos;
+        nq++; cx.setTransform(ES, 0, 0, ES, 0, 0);
         // fundo: arte desfocada que se aproxima devagar e balança de lado (fica atrás, mexe diferente da arte = profundidade)
         var zb = 1.14 + 0.06 * p, wb = W * zb, hb = H * zb;
         cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
@@ -991,6 +997,8 @@
   // prévia do vídeo gravado: o cliente assiste e confere a duração ANTES de compartilhar/baixar
   function previaVideo(v, f, leg, refazer) {
     var url = URL.createObjectURL(v.blob), aviso = v.ext === "webm" ? '<div class="aviso">Formato WEBM: se o Instagram ou o WhatsApp recusar, tente em outro aparelho com Chrome atualizado.</div>' : "";
+    if (v.travou) aviso += '<div class="aviso">⚠️ Este aparelho gravou com poucos quadros (' + Math.round(v.fps) + ' por segundo) e a imagem pode travar. Toque em <b>Refazer</b>: agora a gravação sai em tamanho mais leve (720×1280), mais fluida.</div>';
+    else if (v.leve) aviso += '<div class="peq mudo">Gravação em tamanho leve (720×1280, ' + Math.round(v.fps) + ' quadros por segundo). <a href="#" id="vp-hd">Voltar ao tamanho máximo</a></div>';
     var j = A.janela('<video id="vp-v" src="' + url + '" controls playsinline autoplay muted loop style="width:100%;max-height:62vh;background:#000;border-radius:12px"></video>' +
       '<p id="vp-dur" class="mudo peq" style="margin:8px 0">Conferindo o vídeo...</p>' + aviso +
       '<div class="acoes"><button class="prim" id="vp-ok">📤 Compartilhar / baixar</button><button id="vp-de-novo">🔁 Refazer</button><button id="vp-x">Fechar</button></div>', { titulo: "🎬 Veja o vídeo antes de postar", aoFechar: function () { URL.revokeObjectURL(url); } });
@@ -1006,6 +1014,7 @@
     $("#vp-ok", j.el).onclick = function () { j.fechar(); registrarUso(true); entregarArquivo(f, leg, "Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM." : "")); };
     $("#vp-de-novo", j.el).onclick = function () { j.fechar(); if (refazer) refazer(); };
     $("#vp-x", j.el).onclick = j.fechar;
+    var hd = $("#vp-hd", j.el); if (hd) hd.onclick = function (ev) { ev.preventDefault(); try { localStorage.removeItem("anuncia_video_leve"); } catch (e) { /* sem armazenamento */ } A.avisar("Voltou ao tamanho máximo. Toque em Refazer.", "ok"); };
   }
   // entrega um arquivo: copia a legenda e abre o compartilhar do aparelho (ou baixa)
   function entregarArquivo(f, leg, msgBaixou) {
