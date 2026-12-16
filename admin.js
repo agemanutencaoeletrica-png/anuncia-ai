@@ -167,7 +167,7 @@
   }
   function verAvisos(c) {
     var nome = function (id) { var e = S.emp.filter(function (x) { return x.id === id; })[0]; return e ? e.nome : "—"; };
-    var rot = { d5: "5 dias antes", d3: "3 dias antes", d1: "véspera", bloqueio: "bloqueio", cartao_falhou: "cartão não passou" };
+    var rot = { d5: "5 dias antes", d3: "3 dias antes", d1: "véspera", bloqueio: "bloqueio", cartao_falhou: "cartão não passou", novo: "cliente novo (aviso ao dono)" };
     c.innerHTML = '<div class="cartao"><h2>Avisos enviados</h2><p class="mudo peq">A cobrança diária avisa 5, 3 e 1 dia antes do vencimento e no bloqueio, por e-mail e WhatsApp (se configurado).</p>' +
       '<div class="tabela"><table><thead><tr><th>Quando</th><th>Empresa</th><th>Aviso</th><th>Canal</th><th>Resultado</th></tr></thead><tbody>' +
       (S.av.length ? S.av.map(function (a) {
