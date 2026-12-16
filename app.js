@@ -866,13 +866,13 @@
       function vis() { if (document.hidden) saiu = true; }
       document.addEventListener("visibilitychange", vis);
       function limpa() { document.removeEventListener("visibilitychange", vis); }
-      // data comemorativa (Natal / Ano Novo): neve e estrelas que caem ou brilham; posições fixas
-      var pecas = []; if (tema) for (var pi = 0; pi < 26; pi++) pecas.push({ x: (pi * 211 + 60) % 1000 + 40, y0: (pi * 373) % 2000, v: 90 + (pi * 37) % 130, r: 14 + (pi * 11) % 26, f: pi * 0.9, frente: pi % 3 === 0, est: tema === "anonovo" || pi % 7 === 0 });
+      // data comemorativa: cada tema tem as suas formas e cores (R.TEMAS em artes.js); posições fixas
+      var TM = tema && R.TEMAS[tema], pecas = []; if (TM) for (var pi = 0; pi < 26; pi++) pecas.push({ x: (pi * 211 + 60) % 1000 + 40, y0: (pi * 373) % 2000, v: 90 + (pi * 37) % 130, r: 14 + (pi * 11) % 26, f: pi * 0.9, frente: pi % 3 === 0, forma: TM.formas[pi % TM.formas.length], cor: TM.cores[(pi * 3) % TM.cores.length] });
       function desenhaPecas(t, frente) {
         for (var k = 0; k < pecas.length; k++) {
           var pc = pecas[k]; if (pc.frente !== frente) continue;
-          var px = pc.x + Math.sin(t * 0.9 + pc.f) * 40, py = tema === "anonovo" ? 1900 - (((pc.y0 + pc.v * t) % 2000 + 2000) % 2000) : ((pc.y0 + pc.v * t) % 2000) - 40;
-          if (pc.est) R.estrela(cx, px, py, pc.r * 0.9, "#fde68a", 0.55 + 0.4 * Math.sin(t * 3 + pc.f)); else R.floco(cx, px, py, pc.r, t * 0.8 + pc.f, "#ffffff", 0.85);
+          var px = pc.x + Math.sin(t * 0.9 + pc.f) * 40, py = TM.dir === "sobe" ? 1900 - (((pc.y0 + pc.v * t) % 2000 + 2000) % 2000) : ((pc.y0 + pc.v * t) % 2000) - 40;
+          R.forma(cx, pc.forma, px, py, pc.r, pc.forma === "balao" ? Math.sin(t + pc.f) * 0.2 : t * 0.8 + pc.f, pc.cor, pc.forma === "estrela" ? 0.55 + 0.4 * Math.sin(t * 3 + pc.f) : 0.85);
         }
       }
       function emTodo(p0, p1, x) { return Math.max(0, Math.min(1, (x - p0) / (p1 - p0))); }
@@ -888,7 +888,7 @@
           var gb = cx.createRadialGradient(bx, by, 0, bx, by, bo.r); gb.addColorStop(0, "rgba(255,255,255," + al.toFixed(3) + ")"); gb.addColorStop(1, "rgba(255,255,255,0)");
           cx.fillStyle = gb; cx.beginPath(); cx.arc(bx, by, bo.r, 0, 7); cx.fill();
         }
-        if (tema) desenhaPecas(t, false);
+        if (TM) desenhaPecas(t, false);
         // arte: entra subindo com leve "pulinho" (0 a 1,1 s), depois aproxima devagar e flutua
         var e = emTodo(0, 1.1, t), c1 = 1.70158, c3 = c1 + 1, eb = 1 + c3 * Math.pow(e - 1, 3) + c1 * Math.pow(e - 1, 2);   // easeOutBack
         var zoom = (0.9 + 0.1 * eb) * (1 + 0.07 * p), flut = Math.sin(t * 1.6) * 9 * emTodo(1, 1.6, t);
@@ -896,7 +896,7 @@
         cx.globalAlpha = Math.min(1, e * 2.2);
         cx.drawImage(arteC, (W - wa) / 2, (H - ha) / 2 + dy, wa, ha);
         cx.globalAlpha = 1;
-        if (tema) desenhaPecas(t, true);
+        if (TM) desenhaPecas(t, true);
         // brilho diagonal sobre a arte, duas vezes (1,6–3,0 s e 5,2–6,6 s)
         [1.6, 5.2].forEach(function (b0) {
           var s = (t - b0) / 1.4; if (s <= 0 || s >= 1) return;
