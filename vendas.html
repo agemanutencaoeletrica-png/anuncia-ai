@@ -123,6 +123,12 @@
   R.garantirQr().catch(function () {}).then(function () {
     ex.forEach(function (d) { var cv = document.createElement("canvas"); R.desenhar(cv, Object.assign({ fotos: [] }, d)); box.appendChild(cv); });
   });
+  // funil: visita à página e cliques nos dois botões de entrada (só contagem, sem dado pessoal)
+  A.evento("vendas_visita");
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href^="app.html"]'); if (!a) return;
+    A.evento(/demo=1/.test(a.getAttribute("href")) ? "vendas_demo_clique" : "vendas_testar_clique");
+  });
   // links de entrada levam o código de indicação, se houver
   if (ind) Array.prototype.forEach.call(document.querySelectorAll('a[href="app.html"]'), function (a) { a.href = "app.html?ind=" + ind; });
   // WhatsApp de suporte
