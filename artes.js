@@ -569,7 +569,7 @@
     else if (modelo === "aviso") t = "📢 " + (c.titulo || "") + "\n" + (c.texto || "");
     else t = "💬 “" + (c.texto || "") + "”" + (c.autor ? " — " + c.autor : "");
     var ls = [links.cliente ? "🔗 " + (e.nome || "Saiba mais") + ": " + links.cliente : "", links.anuncia ? "✨ Feito com Anuncia Aí (crie a sua arte grátis): " + links.anuncia : ""].filter(Boolean).join("\n");
-    return t + "\n\n" + (e.nome ? e.nome + "\n" : "") + (contato ? contato + "\n" : "") + (ls ? "\n" + ls + "\n" : "") + "\n" + tags;
+    return t + "\n\n" + (e.nome ? e.nome + "\n" : "") + ((e.ramo && e.cidade) ? "🔎 " + e.ramo + " em " + e.cidade + "\n" : "") + (contato ? contato + "\n" : "") + (ls ? "\n" + ls + "\n" : "") + "\n" + tags;
   }
 
 
