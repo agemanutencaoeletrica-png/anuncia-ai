@@ -44,10 +44,11 @@
         var e = ler();
         if (n === "criar_empresa") {
           e = { id: "demo", dono: "demo", nome: p.p_nome, ramo: p.p_ramo || "", cidade: p.p_cidade || "", whatsapp: p.p_whatsapp || "", instagram: p.p_instagram || "", site: "", cor1: "#7c3aed", cor2: "#f59e0b",
-            logo: null, status: "teste", valido_ate: new Date(Date.now() + 30 * 864e5).toISOString(), criado_em: new Date().toISOString(), aceita_whatsapp: true, aceita_comunicados: true };
+            logo: null, status: "teste", valido_ate: new Date(Date.now() + 30 * 864e5).toISOString(), criado_em: new Date().toISOString(), aceita_whatsapp: true, aceita_comunicados: true, mostrar_faixa: true, demo_ok: true };
           gravar(e); return Promise.resolve({ data: [e], error: null });
         }
         if (n === "salvar_perfil" && e) { e = Object.assign(e, p.p); gravar(e); return Promise.resolve({ data: [e], error: null }); }
+        if (n === "definir_faixa" && e) { e.mostrar_faixa = p.p !== false; gravar(e); return Promise.resolve({ data: e.mostrar_faixa, error: null }); }
         if (n === "minhas_indicacoes") return Promise.resolve({ data: { lista: [] }, error: null });
         if (n === "meu_codigo_indicacao") return Promise.resolve({ data: "", error: null });
         return Promise.resolve({ data: null, error: null });
@@ -495,7 +496,7 @@
   var codigoInd = null;
   function linksDaArte() {
     var cliente = E.vitrine && E.slug ? window.AN_PUB.urlVitrine(E.slug) : (E.site ? (/^https?:\/\//i.test(E.site) ? E.site : "https://" + E.site) : "");
-    return { cliente: cliente, anuncia: R.marcaLink(codigoInd).url };
+    return { cliente: cliente, anuncia: R.semFaixa(E) ? "" : R.marcaLink(codigoInd).url };
   }
   function desenharAgora(cv) { R.desenhar(cv, { modelo: arte.modelo, formato: arte.formato, campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo }); }
   // antes de baixar, compartilhar ou publicar: garante o QR da faixa "Feito com Anuncia Aí" na imagem
@@ -882,6 +883,7 @@
       '<label class="botao peq" style="margin:0;cursor:pointer">📁 Enviar logo (PNG ou JPG)<input type="file" accept="image/png,image/jpeg,image/webp" id="mm-logo" class="oculto"></label>' +
       (E.logo ? '<button class="peq" id="mm-tira">Tirar logo</button>' : "") + "</div>" +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-zapok"> Receber avisos de cobrança no WhatsApp</label>' +
+      '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-faixa"> Mostrar a faixa “Feito com Anuncia Aí” (QR code) nas minhas artes</label><p class="mudo peq" id="mm-faixa-d" style="margin:-4px 0 8px"></p>' +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-novidades"> Receber novidades e comunicados do Anuncia Aí (e-mail, WhatsApp e avisos no app)</label>' +
       '<div id="mm-msg"></div><div class="acoes"><button class="prim" id="mm-salvar">Salvar</button></div></div>' +
       '<div class="cartao" id="mm-tg"><h2>📢 Telegram</h2><div class="mudo peq">Carregando...</div></div>';
@@ -889,6 +891,15 @@
     $("#mm-nome").value = E.nome || ""; $("#mm-cid").value = E.cidade || ""; $("#mm-zap").value = E.whatsapp || ""; $("#mm-ig").value = E.instagram || "";
     $("#mm-site").value = E.site || ""; $("#mm-cor1").value = E.cor1 || "#7c3aed"; $("#mm-cor2").value = E.cor2 || "#f59e0b"; $("#mm-zapok").checked = E.aceita_whatsapp !== false;
     $("#mm-novidades").checked = E.aceita_comunicados !== false;
+    // faixa "Feito com Anuncia Aí": quem está no teste grátis mantém; quem paga pode tirar (e o modo de teste do dono também)
+    var podeTirar = E.status === "ativa" || !!E.demo_ok;
+    $("#mm-faixa").checked = !R.semFaixa(E); $("#mm-faixa").disabled = !podeTirar;
+    $("#mm-faixa-d").textContent = podeTirar ? "Desmarque se não quiser divulgar o Anuncia Aí nas suas artes. Só as suas informações aparecem." : "Disponível para quem assina um plano. No teste grátis a faixa fica nas artes.";
+    $("#mm-faixa").onchange = function () {
+      var cx = this, v = cx.checked;
+      q(sb.rpc("definir_faixa", { p: v })).then(function () { E.mostrar_faixa = v; A.avisar(v ? "A faixa volta a aparecer nas artes" : "Pronto, as artes saem sem a faixa", "ok"); })
+        .catch(function (e) { cx.checked = !v; A.avisar(A.msgErro(e), "erro"); });
+    };
     $("#mm-novidades").onchange = function () {
       var cx = this, v = cx.checked;
       q(sb.rpc("definir_comunicados", { p: v })).then(function () { E.aceita_comunicados = v; A.avisar(v ? "Você vai receber as novidades" : "Pronto, você não receberá novidades", "ok"); })
@@ -1171,7 +1182,7 @@
   }
   function redesenharProntas() {
     var cvs = $$("canvas.pr-cv"); if (!cvs.length) return;
-    cvs.forEach(function (cv) { var it = PRONTA.itens.filter(function (x) { return String(x.id) === cv.dataset.id; })[0]; if (it) R.desenharPronta(cv, it.img, codigoInd, it.jaTem); });
+    cvs.forEach(function (cv) { var it = PRONTA.itens.filter(function (x) { return String(x.id) === cv.dataset.id; })[0]; if (it) R.desenharPronta(cv, it.img, codigoInd, it.jaTem, R.semFaixa(E)); });
   }
   function montarProntas(c) {
     var lista = $("#pr-lista", c); if (!lista) return;
@@ -1187,7 +1198,7 @@
     redesenharProntas();
     var blobPronta = function (it) {
       return R.garantirQr().catch(function () {}).then(function () {
-        var cv = lista.querySelector('canvas[data-id="' + it.id + '"]'); R.desenharPronta(cv, it.img, codigoInd, it.jaTem);
+        var cv = lista.querySelector('canvas[data-id="' + it.id + '"]'); R.desenharPronta(cv, it.img, codigoInd, it.jaTem, R.semFaixa(E));
         return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); });
       });
     };
