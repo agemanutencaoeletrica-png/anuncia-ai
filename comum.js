@@ -108,7 +108,26 @@
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(function () {}); });
   }
 
+  // FUNIL: conta visitas/cliques por dia e origem do link (sem dado pessoal; uma vez por evento por aba aberta).
+  // Nunca atrapalha o app: falha em silêncio (e sem o supabase/funil.sql nada é gravado).
+  function origemDoLink() {
+    try {
+      var o = (new URLSearchParams(location.search).get("utm_source") || new URLSearchParams(location.search).get("origem") || "").toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, 30);
+      if (o) sessionStorage.setItem("an_origem", o);
+      return sessionStorage.getItem("an_origem") || "";
+    } catch (e) { return ""; }
+  }
+  function evento(nome) {
+    try {
+      var chave = "an_ev_" + nome; if (sessionStorage.getItem(chave)) return; sessionStorage.setItem(chave, "1");
+      if (!configurado()) return;
+      fetch(CFG.SUPABASE_URL + "/rest/v1/rpc/registrar_evento", { method: "POST", keepalive: true,
+        headers: { "Content-Type": "application/json", apikey: CFG.SUPABASE_ANON_KEY, Authorization: "Bearer " + CFG.SUPABASE_ANON_KEY },
+        body: JSON.stringify({ p_evento: nome, p_origem: origemDoLink() }) }).catch(function () { /* sem rede: ignora */ });
+    } catch (e) { /* ignora */ }
+  }
+
   window.AN = { CFG: CFG, DIA: DIA, esc: esc, $: $, $$: $$, data: data, dataHora: dataHora, dinheiro: dinheiro, soDigitos: soDigitos, linkZap: linkZap,
     situacao: situacao, avisar: avisar, msgErro: msgErro, janela: janela, ocupado: ocupado, campoSenha: campoSenha, ligarVerSenha: ligarVerSenha,
-    configurado: configurado, cliente: cliente, telaSemConfig: telaSemConfig, copiar: copiar, baixar: baixar, funcao: funcao };
+    configurado: configurado, cliente: cliente, telaSemConfig: telaSemConfig, copiar: copiar, baixar: baixar, funcao: funcao, evento: evento };
 })();

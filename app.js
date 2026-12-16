@@ -67,6 +67,7 @@
 
   function iniciar() {
     if (!DEMO && !A.configurado()) { A.telaSemConfig(app); return; }
+    if (DEMO) A.evento("demo_aberto");
     try { sb = DEMO ? clienteDemo() : A.cliente(); } catch (e) { app.innerHTML = '<div class="entrada"><div class="aviso erro">' + esc(A.msgErro(e)) + "</div></div>"; return; }
     var recuperando = /type=recovery/.test(location.hash);
     sb.auth.onAuthStateChange(function (ev) {
@@ -81,6 +82,7 @@
 
   // ---------- entrar / criar conta ----------
   function telaLogin(msg, criar) {
+    if (!DEMO) A.evento("app_visita");
     window.removeEventListener("hashchange", rota);
     app.innerHTML = '<div class="entrada"><div class="logo-g">Anuncia <span>Aí</span></div><p class="mudo" style="text-align:center;margin:4px 0 16px">Artes prontas para divulgar o seu negócio</p>' +
       '<form class="cartao" id="f-login"><div class="linha" style="margin-bottom:6px"><button type="button" class="peq ' + (criar ? "" : "prim") + '" id="l-entrar">Entrar</button>' +
@@ -195,7 +197,7 @@
       q(sb.rpc("criar_empresa", { p_nome: $("#pe-nome").value.trim(), p_ramo: semAspas($("#pe-ramo").value) || null, p_cidade: $("#pe-cid").value.trim() || null,
         p_whatsapp: $("#pe-zap").value.trim() || null, p_instagram: $("#pe-ig").value.trim() || null })).then(function (n) {
           // site, endereço e horário (opcionais) vão pelo salvar_perfil; se o SQL do horário/endereço não foi rodado, só estes dois não ficam guardados
-          guardarRamo($("#pe-ramo").value);
+          guardarRamo($("#pe-ramo").value); if (!DEMO) A.evento("cadastro_ok");
           var emp = Array.isArray(n) ? n[0] : n, site = $("#pe-site").value.trim(), hor = $("#pe-hor").value.trim(), end = $("#pe-end").value.trim();
           if (!emp || !(site || hor || end)) return;
           return q(sb.rpc("salvar_perfil", { p: { nome: emp.nome, ramo: emp.ramo || "", cidade: emp.cidade || "", whatsapp: emp.whatsapp || "", instagram: emp.instagram || "", site: site,
@@ -299,7 +301,7 @@
 
   // ---------- uso do app e opinião do cliente ----------
   // registra (só datas) que o cliente abriu o app / criou uma arte; sem o supabase/atividade.sql a chamada falha em silêncio
-  function registrarUso(ehArte) { if (ehArte && E) { lembrarUltimo(); contarArte(); try { localStorage.setItem("anuncia_ult_arte_" + E.id, hojeStr()); } catch (e) { /* ok */ } } if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!ehArte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
+  function registrarUso(ehArte) { if (DEMO && ehArte) A.evento("demo_arte"); if (ehArte && E) { lembrarUltimo(); contarArte(); try { localStorage.setItem("anuncia_ult_arte_" + E.id, hojeStr()); } catch (e) { /* ok */ } } if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!ehArte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
   // ⭐ avaliação do app (estrelas + comentário): pede uma vez depois da 3ª arte e fica disponível em 💡 Sugestões. Vai por enviar_sugestao (sem SQL novo)
   function chaveAval() { return "anuncia_aval_" + E.id; }
   function contarArte() { try { var k = "anuncia_n_artes_" + E.id; localStorage.setItem(k, String((Number(localStorage.getItem(k)) || 0) + 1)); } catch (e) { /* sem armazenamento */ } }
