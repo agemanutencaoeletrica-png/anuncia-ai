@@ -4,6 +4,9 @@
 -- Sem este SQL as artes já saem sem a faixa; só a caixa de ligar a faixa precisa dele.
 -- =====================================================================
 alter table public.empresas add column if not exists mostrar_faixa boolean not null default false;
+-- se a versão anterior deste arquivo já foi rodada (padrão "ligada"), corrige para "desligada" para todos
+alter table public.empresas alter column mostrar_faixa set default false;
+update public.empresas set mostrar_faixa = false where mostrar_faixa is distinct from false;
 
 create or replace function public.definir_faixa(p boolean) returns boolean
 language plpgsql volatile security definer set search_path = public as $$
