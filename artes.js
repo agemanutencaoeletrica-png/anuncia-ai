@@ -315,55 +315,6 @@
   ];
   function ideiaDoDia(hoje) { var i = IDEIAS_DIA[(hoje || new Date()).getDay()]; return { dia: i[0], modelo: i[1], texto: i[2] }; }
 
-  // ---------- imagem de exemplo por ramo: ilustração desenhada no aparelho (sem arquivo externo, sem direitos autorais), nas cores da marca ----------
-  function misturar(hex, f) {   // f = quanto de branco (0..1)
-    var n = parseInt(String(hex || "#7c3aed").slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
-    function m(v) { return Math.round(v + (255 - v) * f); } return "rgb(" + m(r) + "," + m(g) + "," + m(b) + ")";
-  }
-  function ilustracao(grupo, cor1, cor2) {
-    var W = 1200, H = 900, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var cx = cv.getContext("2d");
-    var P = cor1 || "#7c3aed", A = cor2 || "#f59e0b", claroP = misturar(P, 0.82), claroA = misturar(A, 0.7), branco = "#ffffff";
-    var g = cx.createLinearGradient(0, 0, W, H); g.addColorStop(0, misturar(A, 0.88)); g.addColorStop(1, misturar(P, 0.8)); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
-    cx.fillStyle = claroA; cx.beginPath(); cx.arc(1020, 140, 230, 0, 7); cx.fill(); cx.fillStyle = claroP; cx.beginPath(); cx.arc(130, 800, 260, 0, 7); cx.fill();
-    function c(x, y, r, cor) { cx.fillStyle = cor; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
-    function rr(x, y, w, h, r, cor) { cx.fillStyle = cor; cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); cx.fill(); }
-    cx.lineCap = "round"; cx.lineJoin = "round";
-    if (grupo === "obra") {   // casa com rolo de pintura
-      rr(300, 380, 600, 380, 14, branco); cx.fillStyle = P; cx.beginPath(); cx.moveTo(260, 400); cx.lineTo(600, 160); cx.lineTo(940, 400); cx.closePath(); cx.fill();
-      rr(540, 560, 120, 200, 10, A); rr(360, 450, 110, 110, 10, claroP); rr(730, 450, 110, 110, 10, claroP);
-      rr(870, 600, 180, 170, 18, A); rr(850, 580, 220, 36, 14, P); rr(890, 670, 140, 50, 12, branco);
-    } else if (grupo === "comida") {   // pizza
-      c(600, 450, 290, "#f3c677"); c(600, 450, 250, "#e0502f"); c(600, 450, 225, "#f7d98b");
-      [[480, 350], [690, 330], [560, 520], [720, 500], [610, 430], [470, 480]].forEach(function (p) { c(p[0], p[1], 38, "#c2371f"); });
-      [[540, 410], [660, 560], [750, 420], [430, 400]].forEach(function (p) { c(p[0], p[1], 20, "#3f8f3a"); });
-      cx.strokeStyle = "rgba(0,0,0,.18)"; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(600, 225); cx.lineTo(600, 675); cx.moveTo(375, 450); cx.lineTo(825, 450); cx.stroke();
-    } else if (grupo === "beleza") {   // flor de lótus + pedras
-      [-60, -30, 0, 30, 60].forEach(function (a, i) { cx.save(); cx.translate(600, 560); cx.rotate(a * Math.PI / 180); cx.fillStyle = i % 2 ? A : P; cx.beginPath(); cx.ellipse(0, -150, 70, 190, 0, 0, 7); cx.fill(); cx.restore(); });
-      rr(360, 600, 480, 90, 45, branco); rr(430, 690, 340, 80, 40, claroP); rr(500, 770, 200, 70, 35, claroA);
-    } else if (grupo === "saude") {   // coração com cruz
-      cx.fillStyle = P; cx.beginPath(); cx.moveTo(600, 760); cx.bezierCurveTo(230, 520, 330, 220, 600, 380); cx.bezierCurveTo(870, 220, 970, 520, 600, 760); cx.fill();
-      rr(555, 400, 90, 260, 14, branco); rr(470, 485, 260, 90, 14, branco);
-      cx.strokeStyle = A; cx.lineWidth = 16; cx.beginPath(); cx.moveTo(120, 800); cx.lineTo(380, 800); cx.lineTo(430, 700); cx.lineTo(500, 860); cx.lineTo(560, 780); cx.stroke();
-    } else if (grupo === "pets") {   // pata
-      c(600, 600, 150, P); [[400, 430], [520, 330], [680, 330], [800, 430]].forEach(function (p) { c(p[0], p[1], 70, A); });
-      c(600, 620, 60, claroP);
-    } else if (grupo === "carro") {   // carro de lado
-      rr(250, 470, 700, 190, 50, P); cx.fillStyle = P; cx.beginPath(); cx.moveTo(400, 470); cx.lineTo(480, 340); cx.lineTo(730, 340); cx.lineTo(830, 470); cx.closePath(); cx.fill();
-      cx.fillStyle = claroP; cx.beginPath(); cx.moveTo(440, 465); cx.lineTo(500, 370); cx.lineTo(590, 370); cx.lineTo(590, 465); cx.closePath(); cx.fill();
-      cx.beginPath(); cx.moveTo(620, 465); cx.lineTo(620, 370); cx.lineTo(715, 370); cx.lineTo(785, 465); cx.closePath(); cx.fill();
-      c(420, 665, 80, "#2b2b36"); c(420, 665, 38, branco); c(790, 665, 80, "#2b2b36"); c(790, 665, 38, branco); rr(900, 520, 50, 36, 10, A);
-    } else if (grupo === "negocio") {   // gráfico subindo
-      [[300, 560, 120], [460, 470, 210], [620, 380, 300], [780, 290, 390]].forEach(function (b, i) { rr(b[0], b[1] + 130, 110, b[2], 14, i === 3 ? A : P); });
-      cx.strokeStyle = A; cx.lineWidth = 22; cx.beginPath(); cx.moveTo(280, 520); cx.lineTo(480, 420); cx.lineTo(640, 330); cx.lineTo(880, 190); cx.stroke();
-      cx.fillStyle = A; cx.beginPath(); cx.moveTo(930, 150); cx.lineTo(820, 170); cx.lineTo(900, 260); cx.closePath(); cx.fill();
-    } else {   // comércio: sacola de compras
-      rr(380, 340, 440, 430, 28, P); cx.strokeStyle = P; cx.lineWidth = 26; cx.beginPath(); cx.arc(520, 340, 80, Math.PI, 0); cx.arc(680, 340, 80, Math.PI, 0); cx.stroke();
-      cx.fillStyle = A; cx.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 50 : 110; cx.lineTo(600 + Math.cos(a) * r, 560 + Math.sin(a) * r); } cx.closePath(); cx.fill();
-      rr(860, 560, 170, 200, 18, A); rr(160, 600, 150, 160, 16, claroP);
-    }
-    return cv;
-  }
-
   // ---------- faixa "Feito com Anuncia Aí": endereço, QR e link de indicação ----------
   var qrCarregando = null, qrCache = {};
   function garantirQr() {
@@ -593,5 +544,5 @@
     return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
   }
 
-  window.AN_ARTES = { semFaixa: semFaixa, FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, ilustracao: ilustracao, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
+  window.AN_ARTES = { semFaixa: semFaixa, FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
 })();
