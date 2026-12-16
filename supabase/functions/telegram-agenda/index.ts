@@ -192,8 +192,8 @@ function grupoRamo(ramo: unknown): string {
   const r = String(ramo || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (/pint|eletric|reform|constru|obra|gesso|drywall|encan|hidraul|ar-cond|refriger|marcen|serralh|vidrac|fachad|corda|pedreir|jardin|dedetiz|limpeza|chaveir|mudan|assistencia|prestador/.test(r)) return "obra";
   if (/restaur|lanch|pizz|hamburg|acai|sorvet|marmit|padar|confeit|doce|bolo|bar|bebida|hortifr|acougue/.test(r)) return "comida";
-  if (/salao|beleza|barbear|manicur|sobrancel|cilio|estetic/.test(r)) return "beleza";
-  if (/saude|clinic|farmac|drogar|otica|academ|esport/.test(r)) return "saude";
+  if (/salao|beleza|barbear|manicur|sobrancel|cilio|estetic|drenagem|massag|depil|maquiag|cabele/.test(r)) return "beleza";
+  if (/saude|clinic|farmac|drogar|otica|academ|esport|fisio|nutri|psicolog|dentis|odont/.test(r)) return "saude";
   if (/pet|veterin/.test(r)) return "pets";
   if (/oficin|auto|lava|carro/.test(r)) return "carro";
   if (/consorc|seguro|credit|contab|advoc|imobil|corretor/.test(r)) return "negocio";

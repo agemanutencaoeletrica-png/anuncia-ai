@@ -368,7 +368,7 @@
     carregarRasc();
     var M = R.MODELOS[arte.modelo];
     // ao trocar de modelo, os campos novos começam com o exemplo; os já preenchidos continuam
-    M.campos.forEach(function (f) { if (!(f[0] in arte.campos)) arte.campos[f[0]] = f[2]; });
+    M.campos.forEach(function (f) { if (!(f[0] in arte.campos)) { var ex = R.exemploRamo(arte.modelo, f[0], E.ramo); arte.campos[f[0]] = ex !== undefined ? ex : f[2]; } });
     if (arte.modelo === "frase") fraseAutomatica();
     // boas-vindas: mostra uma vez que existem outros projetos (aba ✨ Mais apps)
     var chaveMais = "anuncia_mais_visto_" + E.id, verAviso = false;
@@ -621,12 +621,18 @@
       document.addEventListener("visibilitychange", vis);
       function limpa() { document.removeEventListener("visibilitychange", vis); }
       function quadro(agora) {
-        var p = Math.min(1, (agora - ini) / dur), z = 1 + 0.05 * p, w = W * z, h = H * z;
+        var p = Math.min(1, (agora - ini) / dur), t = p * segundos, z = 1 + 0.05 * p, w = W * z, h = H * z;
+        var e = Math.min(1, t / 0.9); e = 1 - Math.pow(1 - e, 3);   // entrada: a arte sobe e aparece em ~0,9 s
         cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
-        cx.globalAlpha = Math.min(1, p * 12);   // entrada suave nos primeiros 0,7 s
-        cx.drawImage(cena, (W - w) / 2, (H - h) / 2, w, h);
+        cx.globalAlpha = Math.min(1, e * 1.4);
+        cx.drawImage(cena, (W - w) / 2, (H - h) / 2 + (1 - e) * 90 - 26 * p, w, h);   // sobe na entrada e depois desliza de leve
         cx.globalAlpha = 1;
-        if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e) { limpa(); falha(e); } }, 200);
+        // brilho que passa na diagonal, de 2,2 s a 3,6 s
+        var s = (t - 2.2) / 1.4;
+        if (s > 0 && s < 1) { var gx = -400 + s * (W + 800), br = cx.createLinearGradient(gx - 140, 0, gx + 140, 360);
+          br.addColorStop(0, "rgba(255,255,255,0)"); br.addColorStop(0.5, "rgba(255,255,255,.16)"); br.addColorStop(1, "rgba(255,255,255,0)");
+          cx.fillStyle = br; cx.fillRect(0, 0, W, H); }
+        if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e2) { limpa(); falha(e2); } }, 200);
       }
       rec.start(500); requestAnimationFrame(quadro);
     });

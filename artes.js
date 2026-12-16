@@ -143,8 +143,8 @@
     var r = String(ramo || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     if (/pint|eletric|reform|constru|obra|gesso|drywall|encan|hidraul|ar-cond|refriger|marcen|serralh|vidrac|fachad|corda|pedreir|jardin|dedetiz|limpeza|chaveir|mudan|assistencia|prestador/.test(r)) return "obra";
     if (/restaur|lanch|pizz|hamburg|acai|sorvet|marmit|padar|confeit|doce|bolo|bar|bebida|hortifr|acougue/.test(r)) return "comida";
-    if (/salao|beleza|barbear|manicur|sobrancel|cilio|estetic/.test(r)) return "beleza";
-    if (/saude|clinic|farmac|drogar|otica|academ|esport/.test(r)) return "saude";
+    if (/salao|beleza|barbear|manicur|sobrancel|cilio|estetic|drenagem|massag|depil|maquiag|cabele/.test(r)) return "beleza";
+    if (/saude|clinic|farmac|drogar|otica|academ|esport|fisio|nutri|psicolog|dentis|odont/.test(r)) return "saude";
     if (/pet|veterin/.test(r)) return "pets";
     if (/oficin|auto|lava|carro/.test(r)) return "carro";
     if (/consorc|seguro|credit|contab|advoc|imobil|corretor/.test(r)) return "negocio";
@@ -156,6 +156,23 @@
     var ls = frasesDoTema(tema, ramo), d = data || new Date();
     var dia = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
     return ls[(((dia + (salto || 0)) % ls.length) + ls.length) % ls.length];
+  }
+  // textos de exemplo de cada modelo conforme o ramo da empresa (só o que vem preenchido de início; o cliente edita). Sem ramo reconhecido, usa o exemplo padrão.
+  var EXEMPLOS_RAMO = {
+    obra: { promocao: { titulo: "Pintura de apartamento", de: "", por: "Sob orçamento", detalhe: "Orçamento sem compromisso", selo: "OFERTA" }, divulgar: { titulo: "Reformas e reparos", texto: "Equipe treinada, material de qualidade e garantia", detalhe: "Peça seu orçamento!", selo: "ORÇAMENTO GRÁTIS" }, novidade: { titulo: "Novo serviço disponível!", texto: "Agora também atendemos manutenção preventiva" }, servico: { itens: "Pintura\nInstalação elétrica\nReformas\nManutenção" } },
+    comida: { promocao: { titulo: "Pizza grande", de: "59,90", por: "39,90", detalhe: "Só até domingo!", selo: "PROMOÇÃO" }, divulgar: { titulo: "Peça pelo WhatsApp", texto: "Feito na hora, com ingredientes frescos", detalhe: "Entrega no bairro", selo: "ENTREGA" }, novidade: { titulo: "Novo no cardápio!", texto: "Venha experimentar o prato novo da casa" }, servico: { itens: "Almoço executivo\nMarmitas\nEncomendas\nEntregas" } },
+    beleza: { promocao: { titulo: "Sessão especial", de: "120,00", por: "89,90", detalhe: "Agende seu horário!", selo: "PROMOÇÃO" }, divulgar: { titulo: "Cuide de você", texto: "Atendimento com hora marcada e produtos de qualidade", detalhe: "Agende pelo WhatsApp", selo: "AGENDE" }, novidade: { titulo: "Novo tratamento!", texto: "Conheça o novo serviço do nosso espaço" }, servico: { itens: "Atendimento com hora marcada\nSessões individuais\nPacotes promocionais\nAgendamento pelo WhatsApp" } },
+    comercio: { promocao: { titulo: "Produto em oferta", de: "59,90", por: "39,90", detalhe: "Só até domingo!", selo: "PROMOÇÃO" }, divulgar: { titulo: "Venha nos conhecer", texto: "Variedade, preço justo e atendimento de perto", detalhe: "Estamos esperando você!", selo: "" }, novidade: { titulo: "Chegou novidade!", texto: "Venha conhecer a nova coleção" }, servico: { itens: "Atendimento personalizado\nEncomendas\nEntregas\nTroca garantida" } },
+    saude: { promocao: { titulo: "Consulta ou avaliação", de: "", por: "Agende já", detalhe: "Vagas limitadas", selo: "AGENDA ABERTA" }, divulgar: { titulo: "Cuide da sua saúde", texto: "Atendimento com hora marcada e acolhimento", detalhe: "Agende pelo WhatsApp", selo: "AGENDE" }, novidade: { titulo: "Novo atendimento!", texto: "Agora com novos horários para você" }, servico: { itens: "Avaliação\nAtendimento individual\nAcompanhamento\nOrientação" } },
+    pets: { promocao: { titulo: "Banho e tosa", de: "80,00", por: "59,90", detalhe: "Agende o horário do seu pet!", selo: "PROMOÇÃO" }, divulgar: { titulo: "Seu pet bem cuidado", texto: "Carinho, higiene e atenção em cada atendimento", detalhe: "Agende pelo WhatsApp", selo: "AGENDE" }, novidade: { titulo: "Novidade para o seu pet!", texto: "Conheça o novo serviço da casa" }, servico: { itens: "Banho\nTosa\nConsulta\nVenda de rações" } },
+    carro: { promocao: { titulo: "Revisão completa", de: "", por: "Sob orçamento", detalhe: "Agende seu horário", selo: "REVISÃO" }, divulgar: { titulo: "Seu carro em boas mãos", texto: "Diagnóstico honesto, peças de qualidade e garantia", detalhe: "Peça seu orçamento!", selo: "ORÇAMENTO GRÁTIS" }, novidade: { titulo: "Novo serviço!", texto: "Agora também fazemos novos serviços para o seu carro" }, servico: { itens: "Revisão\nTroca de óleo\nFreios e suspensão\nAlinhamento" } },
+    negocio: { promocao: { titulo: "Simulação gratuita", de: "", por: "Sem compromisso", detalhe: "Fale com a gente", selo: "GRÁTIS" }, divulgar: { titulo: "Planeje com segurança", texto: "Atendimento personalizado para o seu objetivo", detalhe: "Fale pelo WhatsApp", selo: "ATENDIMENTO" }, novidade: { titulo: "Novidade para você!", texto: "Conheça as novas condições" }, servico: { itens: "Atendimento personalizado\nSimulação\nAcompanhamento\nSuporte" } }
+  };
+  // devolve o exemplo do campo para o ramo (ou undefined = usar o padrão do modelo)
+  function exemploRamo(modelo, campo, ramo) {
+    if (!String(ramo || "").trim()) return undefined;
+    var g = EXEMPLOS_RAMO[grupoRamo(ramo)], m = g && g[modelo];
+    return m && campo in m ? m[campo] : undefined;
   }
   var MODELOS = {
     promocao: { nome: "Promoção", ic: "🔥", fotos: 1, campos: [["selo", "Selo", "PROMOÇÃO"], ["titulo", "Produto ou serviço", "Pizza grande"], ["de", "Preço antes (opcional)", "59,90"], ["por", "Preço agora (número ou texto, ex.: Sob orçamento)", "39,90"], ["detalhe", "Detalhe", "Só até domingo!"]] },
@@ -452,5 +469,5 @@
     return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
   }
 
-  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
+  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
 })();
