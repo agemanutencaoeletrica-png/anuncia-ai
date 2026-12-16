@@ -265,7 +265,9 @@
     if (!S.sug) { c.innerHTML = '<div class="cartao"><h2>Sugestões</h2><div class="aviso">Para receber sugestões dos clientes, rode uma vez o <b>supabase/sugestoes.sql</b> no SQL Editor do Supabase.</div></div>'; return; }
     var emp = function (id) { return S.emp.filter(function (x) { return x.id === id; })[0] || { nome: "—" }; };
     var rot = { sugestao: "💡 sugestão", problema: "⚠️ problema", elogio: "👏 elogio" };
-    c.innerHTML = '<div class="cartao"><h2>Sugestões dos clientes</h2><p class="mudo peq">Chegam pela aba “💡 Sugestões” do app. A resposta aparece para o cliente lá mesmo.</p>' +
+    var avs = S.sug.map(function (x) { var m = /^\[Avaliação [★☆]+ (\d)\/5\]/.exec(x.texto || ""); return m ? Number(m[1]) : 0; }).filter(Boolean), resumo = "";
+    if (avs.length) { var soma = avs.reduce(function (a, b) { return a + b; }, 0); resumo = '<div class="aviso ok" style="margin:8px 0">⭐ Avaliação média do app: <b>' + (soma / avs.length).toFixed(1).replace(".", ",") + ' de 5</b> (' + avs.length + " avaliaç" + (avs.length > 1 ? "ões" : "ão") + ")</div>"; }
+    c.innerHTML = '<div class="cartao"><h2>Sugestões dos clientes</h2><p class="mudo peq">Chegam pela aba “💡 Sugestões” do app. A resposta aparece para o cliente lá mesmo.</p>' + resumo +
       (S.sug.length ? S.sug.map(function (x) {
         var e = emp(x.empresa_id);
         return '<div style="padding:12px 0;border-top:1px solid var(--borda)" data-sug="' + esc(x.id) + '"' + (x.lida ? "" : ' class="sug-nova" data-nova') + '><b>' + esc(e.nome) + '</b> <span class="selo">' + esc(rot[x.tipo] || x.tipo) + "</span> " +
