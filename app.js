@@ -3,7 +3,7 @@
   "use strict";
   var A = window.AN, R = window.AN_ARTES, esc = A.esc, $ = A.$, $$ = A.$$;
   var app = $("#app"), sb = null, E = null, PLANOS = [], logoImg = null, logoDe = null;
-  var ABAS = [["marca", "🏷️ Minha marca"], ["criar", "🎨 Criar arte"], ["pronta", "📎 Arte pronta"], ["carrossel", "🎠 Carrossel"], ["biblioteca", "📚 Biblioteca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["redes", "📲 Como publicar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
+  var ABAS = [["marca", "🏷️ Minha marca"], ["criar", "🎨 Criar arte"], ["semana", "🗓️ Gerar a semana"], ["pronta", "📎 Arte pronta"], ["carrossel", "🎠 Carrossel"], ["biblioteca", "📚 Biblioteca"], ["comunidade", "🤝 Comunidade"], ["indique", "🎁 Indique e ganhe"], ["assinatura", "💳 Assinatura"], ["videos", "🎬 Como usar"], ["redes", "📲 Como publicar"], ["sugestoes", "💡 Sugestões"], ["mais", "✨ Mais apps"]];
   // código de indicação que veio no link (?ind=XXXXXX): fica guardado até a empresa ser criada
   var IND_CHAVE = "anuncia_indicacao";
   (function () { var c = (new URLSearchParams(location.search).get("ind") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12); if (c) try { localStorage.setItem(IND_CHAVE, c); } catch (e) { /* sem armazenamento */ } })();
@@ -15,7 +15,7 @@
   // ---------- 🧪 modo de teste (sem e-mail nem senha): dados só neste aparelho, nada vai ao servidor ----------
   var DEMO = false;
   try { DEMO = /[?&]demo=1/.test(location.search) || sessionStorage.getItem("an_demo") === "1"; } catch (e) { DEMO = /[?&]demo=1/.test(location.search); }
-  var ABAS_DEMO = ["comecar", "marca", "criar", "carrossel", "pronta", "videos", "redes"];
+  var ABAS_DEMO = ["comecar", "marca", "criar", "semana", "carrossel", "pronta", "videos", "redes"];
   function clienteDemo() {
     var CH = "an_demo_empresa", urls = {};
     function ler() { try { return JSON.parse(localStorage.getItem(CH) || "null"); } catch (e) { return null; } }
@@ -292,7 +292,7 @@
     $("#abas").innerHTML = ABAS_V.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
     faixa();
     var c = $("#conteudo");
-    ({ comecar: verComecar, criar: verCriar, pronta: verPronta, carrossel: verCarrossel, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, redes: verRedes, sugestoes: verSugestoes, mais: verMais })[aba](c);
+    ({ comecar: verComecar, criar: verCriar, semana: verSemana, pronta: verPronta, carrossel: verCarrossel, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, redes: verRedes, sugestoes: verSugestoes, mais: verMais })[aba](c);
   }
 
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
@@ -1354,6 +1354,48 @@
   function chaveTxtPronta() { return "anuncia_pronta_txt_" + E.id; }
   // ---------- 🎠 carrossel: várias telas para postar de uma vez ----------
   var CARR = { tipo: "dicas", n: 5, telas: null, estilo: {} };
+  // ---------- 🗓️ Gerar a semana: plano de posts dos próximos dias, pronto para baixar/postar ----------
+  var SEM = { uteis: false };
+  function verSemana(c) {
+    var S = window.AN_SEMANA;
+    if (!S) { c.innerHTML = '<div class="cartao"><p class="aviso">Não consegui carregar. Atualize a página.</p></div>'; return; }
+    var itens = S.plano(E, new Date(), 7, SEM.uteis);
+    c.innerHTML = '<div class="cartao"><h3>🗓️ Gerar a semana</h3><p class="mudo peq">Os próximos 7 dias já planejados: datas comemorativas e uma ideia para cada dia, com o texto do seu ramo e legenda pronta. <b>Os textos são sugestões do seu ramo: confira se valem para o seu negócio</b> (preços, serviços e novidades) e ajuste em ✏️ Editar. Sem foto, a arte sai só com texto; para pôr a foto do seu trabalho, use o ✏️ Editar.</p>' +
+      '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="sm-uteis"' + (SEM.uteis ? " checked" : "") + '> Só dias úteis (segunda a sexta)</label>' +
+      '<div class="acoes"><button class="prim" id="sm-todas">📤 Baixar a semana toda</button><button id="sm-copiar">📋 Copiar legendas da semana</button></div></div>' +
+      '<div id="sm-lista" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px"></div>';
+    var box = $("#sm-lista", c), cvs = [], legs = [];
+    function desenhar(it, cv) { R.desenhar(cv, { modelo: it.modelo, formato: "post", campos: it.campos, fotos: [], empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo }); }
+    function legendaDe(it) { return R.legenda(it.modelo, it.campos, E, linksDaArte()); }
+    function nomeArq(it) { return "anuncia-ai-" + it.data.toISOString().slice(0, 10) + "-" + it.modelo + ".jpg"; }
+    function arquivo(i) { return new Promise(function (ok) { desenhar(itens[i], cvs[i]); cvs[i].toBlob(function (b) { ok(new File([b], nomeArq(itens[i]), { type: "image/jpeg" })); }, "image/jpeg", 0.92); }); }
+    R.garantirQr().catch(function () {}).then(function () {
+      itens.forEach(function (it, i) {
+        var card = document.createElement("div"); card.className = "cartao";
+        card.innerHTML = '<div class="linha" style="justify-content:space-between"><b>' + esc(it.dia) + " " + it.data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + '</b><span class="peq mudo">' + esc(R.MODELOS[it.modelo].nome) + '</span></div><div class="peq mudo" style="margin:2px 0 6px">' + esc(it.motivo) + '</div><canvas style="width:100%;height:auto;border-radius:10px;box-shadow:var(--sombra);background:#ddd"></canvas>' +
+          '<details style="margin-top:6px"><summary class="peq">Legenda pronta</summary><textarea rows="7" data-sm-leg></textarea></details>' +
+          '<div class="acoes"><button class="peq prim" data-sm-baixar>📤 Postar / baixar</button><button class="peq" data-sm-edit>✏️ Editar</button></div>';
+        box.appendChild(card); var cv = $("canvas", card); cvs.push(cv); desenhar(it, cv); legs.push($("[data-sm-leg]", card)); legs[i].value = legendaDe(it);
+        $("[data-sm-baixar]", card).onclick = function () { var b = this; A.ocupado(b, true, "Preparando..."); arquivo(i).then(function (f) { A.ocupado(b, false); registrarUso(true); return entregarArquivo(f, legs[i].value, "Imagem baixada e legenda copiada."); }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); }); };
+        $("[data-sm-edit]", card).onclick = function () {
+          carregarRasc(); var r = arte.por[it.modelo];
+          if (r && r.campos && Object.keys(r.campos).length && !window.confirm("Isto troca o texto atual do modelo " + R.MODELOS[it.modelo].nome + " em Criar arte por o desta sugestão. Continuar?")) return;
+          guardarAtual(); arte.por[it.modelo] = { campos: Object.assign({}, it.campos), fotos: [], fotosURL: [], legenda: "", legendaEditada: false }; abrirModelo(it.modelo); arte.formato = "post"; salvarRasc(); location.hash = "#criar";
+        };
+      });
+    });
+    $("#sm-uteis", c).onchange = function () { SEM.uteis = this.checked; verSemana(c); };
+    $("#sm-copiar", c).onclick = function () { A.copiar(itens.map(function (it, i) { return "=== " + it.dia + " " + it.data.toLocaleDateString("pt-BR") + " · " + R.MODELOS[it.modelo].nome + " ===\n" + (legs[i] ? legs[i].value : legendaDe(it)); }).join("\n\n"), "Legendas da semana copiadas."); };
+    $("#sm-todas", c).onclick = function () {
+      var b = this; A.ocupado(b, true, "Preparando as imagens...");
+      Promise.all(itens.map(function (it, i) { return arquivo(i); })).then(function (fs) {
+        A.ocupado(b, false); registrarUso(true); var leg = itens.map(function (it, i) { return it.dia + ": " + (legs[i] ? legs[i].value : "").split("\n")[0]; }).join("\n");
+        if (navigator.canShare && navigator.canShare({ files: fs })) return navigator.share({ files: fs, text: leg }).catch(function (e) { if (e && e.name === "AbortError") return; fs.forEach(function (f, k) { setTimeout(function () { A.baixar(f, f.name); }, k * 400); }); });
+        fs.forEach(function (f, k) { setTimeout(function () { A.baixar(f, f.name); }, k * 400); }); A.avisar("Imagens baixadas, uma por dia. Use 📋 Copiar legendas da semana para as legendas.", "ok");
+      }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
+    };
+  }
+
   function verCarrossel(c) {
     var C = window.AN_CARR;
     if (!C) { c.innerHTML = '<div class="cartao"><p class="aviso">Não consegui carregar o carrossel. Atualize a página.</p></div>'; return; }
