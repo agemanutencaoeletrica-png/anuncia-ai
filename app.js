@@ -131,7 +131,7 @@
           if (!cod) return;
           return q(sb.rpc("usar_indicacao", { p_codigo: cod })).then(function (quem) { A.avisar("🎁 Indicação registrada: " + quem + " indicou você.", "ok"); try { localStorage.removeItem(IND_CHAVE); } catch (e) { /* sem armazenamento */ } })
             .catch(function (e) { A.avisar("Empresa criada, mas o código de indicação não valeu: " + A.msgErro(e), "erro"); });
-        }).then(function () { location.hash = "#marca"; return carregar(); })
+        }).then(function () { location.hash = "#comecar"; return carregar(); })
         .catch(function (e) { A.ocupado(b, false); $("#pe-msg").innerHTML = '<div class="aviso erro">' + esc(A.msgErro(e)) + "</div>"; });
     };
   }
@@ -182,17 +182,105 @@
     }, function () {});
   }
   function rota() {
-    var aba = location.hash.slice(1) || (E.logo ? "criar" : "marca");   // sem logo ainda: começa por Minha marca
-    if (!ABAS.some(function (a) { return a[0] === aba; })) aba = "criar";
+    var aba = location.hash.slice(1) || (precisaComecar() ? "comecar" : E.logo ? "criar" : "marca");   // conta nova: primeiros passos; sem logo: Minha marca
+    if (aba !== "comecar" && !ABAS.some(function (a) { return a[0] === aba; })) aba = "criar";
     if (A.situacao(E).bloqueada && aba !== "assinatura" && aba !== "sugestoes" && aba !== "mais" && aba !== "videos") aba = "assinatura";
     if (vigiaPix && aba !== "assinatura") { clearInterval(vigiaPix); vigiaPix = null; }
     $("#abas").innerHTML = ABAS.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
     faixa();
     var c = $("#conteudo");
-    ({ criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, redes: verRedes, sugestoes: verSugestoes, mais: verMais })[aba](c);
+    ({ comecar: verComecar, criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, redes: verRedes, sugestoes: verSugestoes, mais: verMais })[aba](c);
   }
 
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
+
+
+  // ---------- 🚀 primeiros passos: marca → primeira arte pronta → compartilhar ----------
+  var PASSO = 1;
+  function chaveComecar() { return "anuncia_comecar_ok_" + E.id; }
+  function comecarFeito() { try { return !!localStorage.getItem(chaveComecar()); } catch (e) { return true; } }
+  function marcarComecar() { try { localStorage.setItem(chaveComecar(), "1"); } catch (e) { /* sem armazenamento */ } }
+  // conta nova (até 3 dias) que ainda não terminou os primeiros passos
+  function precisaComecar() { return E && !comecarFeito() && Date.now() - new Date(E.criado_em).getTime() < 3 * 864e5; }
+  function perfilAtual(extra) {
+    return Object.assign({ nome: E.nome, ramo: E.ramo || "", cidade: E.cidade || "", whatsapp: E.whatsapp || "", instagram: E.instagram || "", site: E.site || "",
+      cor1: E.cor1, cor2: E.cor2, aceita_whatsapp: E.aceita_whatsapp !== false }, extra || {});
+  }
+  // monta no estado da arte a 1ª arte: "Divulgar" com o texto do ramo e a imagem de exemplo (a pessoa troca por foto depois)
+  function prepararPrimeira() {
+    carregarRasc(); guardarAtual();
+    var campos = {}; R.MODELOS.divulgar.campos.forEach(function (f) { var ex = R.exemploRamo("divulgar", f[0], E.ramo); campos[f[0]] = ex !== undefined ? ex : f[2]; });
+    arte.modelo = "divulgar"; arte.formato = "post"; arte.estilo = {}; arte.campos = campos; arte.legendaEditada = false; arte.legenda = "";
+    arte.fotos = []; arte.fotosURL = []; guardarAtual(); salvarRasc();   // sem desenho de exemplo: layout limpo só com texto (a foto real entra depois)
+    return Promise.resolve();
+  }
+  function verComecar(c) {
+    var cab = '<div class="cartao"><h2>🚀 Passo ' + PASSO + ' de 3</h2><div class="linha" style="gap:6px;margin-bottom:6px">' + ["Sua marca", "Sua 1ª arte", "Compartilhar"].map(function (t, i) {
+      return '<span class="selo ' + (i + 1 === PASSO ? "bom" : "") + '">' + (i + 1) + ". " + t + "</span>"; }).join("") + "</div>";
+    var pular = '<p style="text-align:center;margin-top:8px"><button class="texto peq" id="cm-pular">Pular os primeiros passos</button></p>';
+    function sair() { marcarComecar(); location.hash = "#criar"; rota(); }
+    if (PASSO === 1) {
+      c.innerHTML = cab + '<p class="mudo">Envie o seu <b>logo</b> (se tiver). O app sugere as cores a partir dele. Dá para mudar depois em 🏷️ Minha marca.</p>' +
+        '<div class="linha"><img id="cm-logo-v" alt="" style="width:80px;height:80px;object-fit:contain;background:#fff;border-radius:12px;border:1px solid var(--borda)' + (E.logo ? "" : ";display:none") + '">' +
+        '<label class="botao prim" style="margin:0;cursor:pointer">📁 Enviar logo<input type="file" accept="image/png,image/jpeg,image/webp" id="cm-logo" class="oculto"></label></div>' +
+        '<div class="duas"><div><label for="cm-cor1">Cor principal</label><input type="color" id="cm-cor1"></div><div><label for="cm-cor2">Cor de destaque</label><input type="color" id="cm-cor2"></div></div>' +
+        '<div id="cm-msg"></div><div class="acoes"><button class="prim" id="cm-seg">Continuar →</button></div></div>' + pular;
+      $("#cm-cor1").value = E.cor1 || "#7c3aed"; $("#cm-cor2").value = E.cor2 || "#f59e0b";
+      if (E.logo) $("#cm-logo-v").src = urlLogo();
+      $("#cm-logo").onchange = function () {
+        var f = this.files && this.files[0]; if (!f) return;
+        if (f.size > 8 * 1024 * 1024) { A.avisar("Imagem muito grande (máximo 8 MB).", "erro"); return; }
+        var im = new Image();
+        im.onload = function () {
+          var k = Math.min(1, 600 / Math.max(im.width, im.height)), cv = document.createElement("canvas");
+          cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+          var cores = R.coresDoLogo(cv);
+          if (cores) { $("#cm-cor1").value = cores[0]; if (cores[1]) $("#cm-cor2").value = cores[1]; }
+          cv.toBlob(function (b) {
+            var caminho = E.id + "/logo-" + Date.now() + ".png";
+            q(sb.storage.from("logos").upload(caminho, b, { contentType: "image/png", upsert: false })).then(function () {
+              return q(sb.rpc("salvar_perfil", { p: perfilAtual({ logo: caminho, cor1: $("#cm-cor1").value, cor2: $("#cm-cor2").value }) }));
+            }).then(function (n) { E = Array.isArray(n) ? n[0] : n; return carregarLogo(); })
+              .then(function () { $("#cm-logo-v").src = urlLogo(); $("#cm-logo-v").style.display = ""; A.avisar(cores ? "Logo salvo. Sugeri as cores do seu logo: confira." : "Logo salvo.", "ok"); })
+              .catch(function (e) { A.avisar(A.msgErro(e), "erro"); });
+          }, "image/png");
+        };
+        im.src = URL.createObjectURL(f);
+      };
+      $("#cm-seg").onclick = function () {
+        var b = this, c1 = $("#cm-cor1").value, c2 = $("#cm-cor2").value; A.ocupado(b, true, "Salvando...");
+        var p = c1 !== E.cor1 || c2 !== E.cor2 ? q(sb.rpc("salvar_perfil", { p: perfilAtual({ cor1: c1, cor2: c2 }) })).then(function (n) { E = Array.isArray(n) ? n[0] : n; }) : Promise.resolve();
+        p.then(function () { PASSO = 2; verComecar(c); }).catch(function (e) { A.ocupado(b, false); $("#cm-msg").innerHTML = '<div class="aviso erro">' + esc(A.msgErro(e)) + "</div>"; });
+      };
+    } else if (PASSO === 2) {
+      c.innerHTML = cab + '<p class="mudo">Pronto: esta é a sua <b>primeira arte</b>, já com o nome e as cores da sua empresa. Os textos são sugestões do seu ramo: você pode mudar tudo e acrescentar a foto do seu trabalho.</p>' +
+        '<div class="previa" style="text-align:center"><canvas id="cv-primeira" style="max-width:100%;border-radius:12px"></canvas></div>' +
+        '<div class="acoes"><button id="cm-voltar">← Voltar</button><button id="cm-editar">✏️ Mudar texto e foto</button><button class="prim" id="cm-gostei">👍 Gostei, compartilhar →</button></div></div>' + pular;
+      prepararPrimeira().then(function () { return R.garantirQr().catch(function () {}); }).then(function () { var cv = $("#cv-primeira"); if (cv) desenharAgora(cv); });
+      $("#cm-voltar").onclick = function () { PASSO = 1; verComecar(c); };
+      $("#cm-editar").onclick = function () { marcarComecar(); location.hash = "#criar"; rota(); };
+      $("#cm-gostei").onclick = function () { PASSO = 3; verComecar(c); };
+    } else {
+      var leg = R.legenda(arte.modelo, arte.campos, E, linksDaArte());
+      c.innerHTML = cab + '<p class="mudo">Última etapa: poste a sua primeira arte. A legenda já vai copiada.</p>' +
+        '<div class="acoes">' + (podeCompartilhar() ? '<button class="prim" id="cm-postar">📤 Postar (Instagram, Facebook, WhatsApp...)</button>' : "") +
+        '<button' + (podeCompartilhar() ? "" : ' class="prim"') + ' id="cm-baixar">⬇ Baixar imagem</button><button id="cm-copiar">📋 Copiar legenda</button></div>' +
+        '<div class="aviso" style="margin-top:12px">🎬 Dica: em <b>Criar arte</b> toque em <b>Vídeo</b> para fazer um Reels/Status com a mesma arte.</div>' +
+        '<div class="acoes"><button id="cm-voltar">← Voltar</button><button class="prim" id="cm-fim">🎨 Criar mais artes</button></div></div>';
+      var blobArte = function () { return new Promise(function (ok) { var cv = document.createElement("canvas"); desenharAgora(cv); cv.toBlob(ok, "image/jpeg", 0.92); }); };
+      var nomeArq = "anuncia-ai-primeira-arte.jpg";
+      R.garantirQr().catch(function () {});
+      if ($("#cm-postar")) $("#cm-postar").onclick = function () {
+        A.copiar(leg, "Legenda copiada").then(blobArte).then(function (b) { return navigator.share({ files: [new File([b], nomeArq, { type: "image/jpeg" })], text: leg }); })
+          .catch(function (e) { if (!e || e.name !== "AbortError") A.avisar("Não abriu o compartilhar. Use ⬇ Baixar imagem.", "erro"); });
+      };
+      $("#cm-baixar").onclick = function () { blobArte().then(function (b) { A.baixar(b, nomeArq); A.copiar(leg, "Imagem baixada e legenda copiada."); }); };
+      $("#cm-copiar").onclick = function () { A.copiar(leg, "Legenda copiada."); };
+      $("#cm-voltar").onclick = function () { PASSO = 2; verComecar(c); };
+      $("#cm-fim").onclick = sair;
+    }
+    var pl = $("#cm-pular"); if (pl) pl.onclick = sair;
+  }
 
   // ---------- 🎁 indique e ganhe ----------
   var ST_IND = { aguardando: ["⏳ aguardando o 1º pagamento", ""], liberada: ["💰 a receber", "atencao"], paga: ["✅ PG", "bom"], cancelada: ["cancelada", "critico"] };

@@ -244,6 +244,27 @@
   }
 
 
+
+  // cores sugeridas a partir do logo: [principal, destaque] em #rrggbb (ignora fundo branco/transparente e prefere cores vivas)
+  function coresDoLogo(img) {
+    try {
+      var cv = document.createElement("canvas"), n = 64; cv.width = n; cv.height = n; var cx = cv.getContext("2d");
+      cx.drawImage(img, 0, 0, n, n); var d = cx.getImageData(0, 0, n, n).data, b = {};
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 128) continue;
+        var r = d[i], g = d[i + 1], bl = d[i + 2], mx = Math.max(r, g, bl), mn = Math.min(r, g, bl);
+        if (mn > 225) continue;                      // quase branco: é o fundo
+        var sat = mx ? (mx - mn) / mx : 0, k = (r >> 4) + "," + (g >> 4) + "," + (bl >> 4);
+        b[k] = (b[k] || 0) + 1 + sat * 3;            // cores vivas pesam mais que cinzas
+      }
+      var lista = Object.keys(b).map(function (k) { var p = k.split(",").map(Number); return { r: p[0] * 16 + 8, g: p[1] * 16 + 8, b: p[2] * 16 + 8, w: b[k] }; }).sort(function (x, y) { return y.w - x.w; });
+      if (!lista.length) return null;
+      function hex(c) { return "#" + [c.r, c.g, c.b].map(function (v) { return ("0" + Math.min(255, v).toString(16)).slice(-2); }).join(""); }
+      var a = lista[0], o = lista.filter(function (c) { return Math.abs(c.r - a.r) + Math.abs(c.g - a.g) + Math.abs(c.b - a.b) > 140; })[0];
+      return [hex(a), o ? hex(o) : null];
+    } catch (e) { return null; }   // imagem de outro domínio sem permissão, etc.
+  }
+
   // ---------- imagem de exemplo por ramo: ilustração desenhada no aparelho (sem arquivo externo, sem direitos autorais), nas cores da marca ----------
   function misturar(hex, f) {   // f = quanto de branco (0..1)
     var n = parseInt(String(hex || "#7c3aed").slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
@@ -519,5 +540,5 @@
     return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
   }
 
-  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, ilustracao: ilustracao, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
+  window.AN_ARTES = { FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, ilustracao: ilustracao, coresDoLogo: coresDoLogo, desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
 })();
