@@ -299,7 +299,7 @@
 
   // ---------- uso do app e opinião do cliente ----------
   // registra (só datas) que o cliente abriu o app / criou uma arte; sem o supabase/atividade.sql a chamada falha em silêncio
-  function registrarUso(arte) { if (arte && E) { try { localStorage.setItem("anuncia_ult_arte_" + E.id, hojeStr()); } catch (e) { /* ok */ } } if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!arte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
+  function registrarUso(ehArte) { if (ehArte && E) { lembrarUltimo(); try { localStorage.setItem("anuncia_ult_arte_" + E.id, hojeStr()); } catch (e) { /* ok */ } } if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!ehArte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
   function chaveOpiniao() { return "anuncia_opiniao_" + E.id; }
   // pergunta uma vez, depois da 1ª arte: 😀 / 😐 / 😕 (+ o que melhorar). Vai para 💡 Sugestões do painel do dono (enviar_sugestao)
   function pedirOpiniao() {
@@ -486,6 +486,33 @@
     arte.modelo = m; arte.campos = r.campos || {}; arte.fotos = r.fotos || []; arte.fotosURL = r.fotosURL || [];
     arte.legenda = r.legenda || ""; arte.legendaEditada = !!r.legendaEditada;
   }
+  // ---------- último post: o que foi usado na última arte (baixar/postar/vídeo) vira ponto de partida das próximas, neste aparelho ----------
+  function chaveUltimo() { return "anuncia_ultimo_" + E.id; }
+  function lembrarUltimo() {
+    try {
+      if (!E || !arte || arte.emp !== E.id || !arte.campos || arte.modelo === "frase") return;
+      var campos = {}; Object.keys(arte.campos).forEach(function (k) { if (["tema", "auto", "dia", "salto"].indexOf(k) < 0 && arte.campos[k] !== undefined) campos[k] = arte.campos[k]; });
+      var u = { em: Date.now(), modelo: arte.modelo, campos: campos, fotoURL: (arte.fotosURL && arte.fotosURL[0]) || "" };
+      arte.ultimo = u;
+      try { localStorage.setItem(chaveUltimo(), JSON.stringify(u)); } catch (e) { u.fotoURL = ""; try { localStorage.setItem(chaveUltimo(), JSON.stringify(u)); } catch (e2) { /* armazenamento bloqueado */ } }
+    } catch (e) { /* não atrapalha o post */ }
+  }
+  // preenche o modelo aberto com o último post: só campos ainda vazios ou iguais ao exemplo (o que a pessoa já escreveu nunca é trocado); devolve true se mudou algo
+  function semear() {
+    var u = arte.ultimo, M = R.MODELOS[arte.modelo]; if (!u || !M || arte.modelo === "frase") return false;
+    if (arte.semLembrar && arte.semLembrar[arte.modelo]) return false;
+    var mudou = false;
+    M.campos.forEach(function (f) {
+      var k = f[0], v = u.campos[k]; if (v === undefined || v === "") return;
+      var ex = R.exemploRamo(arte.modelo, k, E.ramo); if (ex === undefined) ex = f[2];
+      var cur = arte.campos[k]; if ((cur === undefined || cur === "" || cur === ex) && v !== cur) { arte.campos[k] = v; mudou = true; }
+    });
+    if (M.fotos === 1 && u.fotoURL && !arte.fotos[0]) {
+      var im = new Image(); im.onload = function () { redesenhar(); }; im.src = u.fotoURL; arte.fotos[0] = im; arte.fotosURL[0] = u.fotoURL; mudou = true;
+    }
+    if (mudou) arte.legendaEditada = false;
+    return mudou;
+  }
   function salvarRasc() {
     guardarAtual();
     var por = {};
@@ -513,6 +540,7 @@
       if (R.FORMATOS[d.formato]) arte.formato = d.formato;
       if (d.estilo && typeof d.estilo === "object") arte.estilo = d.estilo;
     }
+    try { arte.ultimo = JSON.parse(localStorage.getItem(chaveUltimo()) || "null"); } catch (e) { arte.ultimo = null; }
     abrirModelo(arte.modelo);
   }
   // frase do dia: escolhe pelo tema (ou pelo ramo da empresa) e troca sozinha quando o dia muda
@@ -605,6 +633,7 @@
     // ao trocar de modelo, os campos novos começam com o exemplo; os já preenchidos continuam
     M.campos.forEach(function (f) { if (!(f[0] in arte.campos)) { var ex = R.exemploRamo(arte.modelo, f[0], E.ramo); arte.campos[f[0]] = ex !== undefined ? ex : f[2]; } });
     if (arte.modelo === "frase") fraseAutomatica();
+    if (semear()) arte.avisoSemear = true;
     // boas-vindas: mostra uma vez que existem outros projetos (aba ✨ Mais apps)
     var chaveMais = "anuncia_mais_visto_" + E.id, verAviso = false;
     try { verAviso = (A.CFG.OUTROS_PROJETOS || []).length > 0 && !localStorage.getItem(chaveMais); } catch (e) { verAviso = false; }
@@ -691,9 +720,10 @@
       seguir();
     }
     dicaFoto(); cartaoDatas(c);
+    if (arte.avisoSemear) { arte.avisoSemear = false; salvarRasc(); A.avisar("Já preenchi com o seu último post. Mude o que quiser.", "ok"); }
     $("#ar-limpar", c).onclick = function () {
       if (!window.confirm("Apagar o que foi escrito neste modelo e voltar ao exemplo?")) return;
-      delete arte.por[arte.modelo]; abrirModelo(arte.modelo); salvarRasc(); verCriar(c);
+      delete arte.por[arte.modelo]; (arte.semLembrar = arte.semLembrar || {})[arte.modelo] = true; abrirModelo(arte.modelo); salvarRasc(); verCriar(c);
     };
     if (arte.legendaEditada) $("#ar-leg", c).value = arte.legenda;
     $$("[data-foto]", c).forEach(function (inp) {
