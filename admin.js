@@ -142,6 +142,8 @@
       '<p><b>' + esc(e.email) + "</b>" + (e.whatsapp ? " · " + esc(e.whatsapp) : "") + (e.instagram ? " · " + esc(e.instagram) : "") + "<br>" + esc([e.ramo, e.cidade].filter(Boolean).join(" · ")) + "</p>" +
       '<p>Válido até <b>' + A.dataHora(e.valido_ate) + "</b> · plano " + esc(nomePlano(e.plano)) + " · " + (e.metodo === "cartao" ? "cartão (automático)" : e.metodo === "pix" ? "Pix" : "sem forma de pagamento") + "</p>" +
       '<div class="acoes"><button data-dias="7">+7 dias</button><button data-dias="30">+30 dias</button><button class="bom" id="em-lib">Liberar</button><button id="em-perm" title="Libera sem cobrança, sem data para acabar e sem avisos de vencimento">♾ Cortesia permanente</button><button class="perigo" id="em-blq">Bloquear</button></div>' +
+      '<div class="linha" style="margin-top:8px;flex-wrap:wrap;gap:8px;align-items:end"><div><label for="em-data" class="peq">Definir vencimento</label><input type="date" id="em-data" value="' + (new Date(e.valido_ate).getFullYear() < 2090 ? new Date(new Date(e.valido_ate).getTime() - 3 * 3600000).toISOString().slice(0, 10) : "") + '"></div>' +
+      '<div><label for="em-st" class="peq">Situação</label><select id="em-st"><option value="teste"' + (e.status === "teste" ? " selected" : "") + '>Teste grátis</option><option value="ativa"' + (e.status !== "teste" ? " selected" : "") + '>Ativa</option></select></div><button id="em-def">Definir</button></div>' +
       '<label for="em-obs">Anotação (só você vê)</label><textarea id="em-obs" rows="2">' + esc(e.observacao || "") + '</textarea><button class="peq" id="em-sobs" style="margin-top:6px">Salvar anotação</button>' +
       "<h3 style='margin-top:16px'>Pagamentos</h3>" + (pags.length ? '<div class="tabela"><table><tbody>' + pags.map(function (p) {
         return "<tr><td>" + A.dataHora(p.pago_em || p.criado_em) + "</td><td>" + esc(p.tipo) + "</td><td>" + A.dinheiro(p.valor) + "</td><td>" + esc(p.status) + (p.aplicado ? " ✔" : "") + "</td></tr>";
@@ -163,6 +165,17 @@
       };
     });
     $("#em-lib", el).onclick = function () { salvar({ status: "ativa", valido_ate: new Date(Math.max(Date.now() + A.DIA, new Date(e.valido_ate).getTime())).toISOString() }, "Liberada"); };
+    $("#em-def", el).onclick = function () {
+      var d = $("#em-data", el).value, st = $("#em-st", el).value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { A.avisar("Escolha a data de vencimento.", "erro"); return; }
+      var fim = new Date(d + "T23:59:59-03:00");
+      if (isNaN(fim.getTime())) { A.avisar("Data inválida.", "erro"); return; }
+      if (fim.getTime() < Date.now() && !window.confirm("Essa data já passou: " + e.nome + " ficará BLOQUEADA agora. Continuar?")) return;
+      if (!window.confirm("Definir o vencimento de " + e.nome + " para " + d.split("-").reverse().join("/") + " (" + (st === "teste" ? "teste grátis" : "ativa") + ")?")) return;
+      var dados = { status: st, valido_ate: fim.toISOString() };
+      if (fim.getFullYear() < 2090 && e.observacao && e.observacao.indexOf("Cortesia permanente") >= 0) dados.observacao = e.observacao.replace(/\s*\|?\s*Cortesia permanente \(dono, [0-9\/]+\)/, "").trim() || null;
+      salvar(dados, "Vencimento definido");
+    };
     $("#em-perm", el).onclick = function () {
       if (!window.confirm("Deixar " + e.nome + " como CORTESIA PERMANENTE (sem cobrança e sem data para acabar)? Para desfazer depois use Bloquear ou dê uma nova data.")) return;
       var nota = "Cortesia permanente (dono, " + new Date().toLocaleDateString("pt-BR") + ")";
@@ -265,7 +278,9 @@
     if (!S.sug) { c.innerHTML = '<div class="cartao"><h2>Sugestões</h2><div class="aviso">Para receber sugestões dos clientes, rode uma vez o <b>supabase/sugestoes.sql</b> no SQL Editor do Supabase.</div></div>'; return; }
     var emp = function (id) { return S.emp.filter(function (x) { return x.id === id; })[0] || { nome: "—" }; };
     var rot = { sugestao: "💡 sugestão", problema: "⚠️ problema", elogio: "👏 elogio" };
-    c.innerHTML = '<div class="cartao"><h2>Sugestões dos clientes</h2><p class="mudo peq">Chegam pela aba “💡 Sugestões” do app. A resposta aparece para o cliente lá mesmo.</p>' +
+    var avs = S.sug.map(function (x) { var m = /^\[Avaliação [★☆]+ (\d)\/5\]/.exec(x.texto || ""); return m ? Number(m[1]) : 0; }).filter(Boolean), resumo = "";
+    if (avs.length) { var soma = avs.reduce(function (a, b) { return a + b; }, 0); resumo = '<div class="aviso ok" style="margin:8px 0">⭐ Avaliação média do app: <b>' + (soma / avs.length).toFixed(1).replace(".", ",") + ' de 5</b> (' + avs.length + " avaliaç" + (avs.length > 1 ? "ões" : "ão") + ")</div>"; }
+    c.innerHTML = '<div class="cartao"><h2>Sugestões dos clientes</h2><p class="mudo peq">Chegam pela aba “💡 Sugestões” do app. A resposta aparece para o cliente lá mesmo.</p>' + resumo +
       (S.sug.length ? S.sug.map(function (x) {
         var e = emp(x.empresa_id);
         return '<div style="padding:12px 0;border-top:1px solid var(--borda)" data-sug="' + esc(x.id) + '"' + (x.lida ? "" : ' class="sug-nova" data-nova') + '><b>' + esc(e.nome) + '</b> <span class="selo">' + esc(rot[x.tipo] || x.tipo) + "</span> " +

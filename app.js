@@ -301,12 +301,41 @@
 
   // ---------- uso do app e opinião do cliente ----------
   // registra (só datas) que o cliente abriu o app / criou uma arte; sem o supabase/atividade.sql a chamada falha em silêncio
-  function registrarUso(ehArte) { if (DEMO && ehArte) A.evento("demo_arte"); if (ehArte && E) { lembrarUltimo(); try { localStorage.setItem("anuncia_ult_arte_" + E.id, hojeStr()); } catch (e) { /* ok */ } } if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!ehArte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
+  function registrarUso(ehArte) { if (DEMO && ehArte) A.evento("demo_arte"); if (ehArte && E) { lembrarUltimo(); contarArte(); try { localStorage.setItem("anuncia_ult_arte_" + E.id, hojeStr()); } catch (e) { /* ok */ } } if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!ehArte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
+  // ⭐ avaliação do app (estrelas + comentário): pede uma vez depois da 3ª arte e fica disponível em 💡 Sugestões. Vai por enviar_sugestao (sem SQL novo)
+  function chaveAval() { return "anuncia_aval_" + E.id; }
+  function contarArte() { try { var k = "anuncia_n_artes_" + E.id; localStorage.setItem(k, String((Number(localStorage.getItem(k)) || 0) + 1)); } catch (e) { /* sem armazenamento */ } }
+  function talvezAvaliar() {
+    if (DEMO || !E) return;
+    try { if (localStorage.getItem(chaveAval()) || (Number(localStorage.getItem("anuncia_n_artes_" + E.id)) || 0) < 3) return; localStorage.setItem(chaveAval(), "pediu"); } catch (e) { return; }
+    avaliarApp();
+  }
+  function avaliarApp(aoEnviar) {
+    if (DEMO || !E || !sb) return;
+    var nota = 0, rot = ["", "Muito ruim", "Ruim", "Mais ou menos", "Bom", "Excelente"];
+    var j = A.janela('<p class="mudo">Quantas estrelas você dá para o Anuncia Aí?</p><div id="av-est" class="linha" style="gap:6px;justify-content:center;margin:8px 0">' +
+      [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" class="peq" data-n="' + n + '" aria-label="' + n + ' estrela' + (n > 1 ? "s" : "") + '" style="font-size:30px;line-height:1;padding:4px 8px;background:none;border:0;cursor:pointer;color:#cbd5e1">★</button>'; }).join("") + '</div>' +
+      '<p id="av-rot" class="peq mudo" style="text-align:center;min-height:1.2em"></p>' +
+      '<label for="av-txt">Comentário (opcional)</label><textarea id="av-txt" rows="3" maxlength="600" placeholder="O que você gostou? O que podemos melhorar? A gente lê tudo."></textarea>' +
+      '<div id="av-msg"></div><div class="acoes"><button class="prim" id="av-env" disabled>Enviar avaliação</button><button id="av-x">Agora não</button></div>', { titulo: "⭐ Avalie o Anuncia Aí" });
+    function pinta() { $$("#av-est button", j.el).forEach(function (b) { b.style.color = Number(b.dataset.n) <= nota ? "#f59e0b" : "#cbd5e1"; }); $("#av-rot", j.el).textContent = nota ? nota + " de 5 · " + rot[nota] : ""; $("#av-env", j.el).disabled = !nota; }
+    $$("#av-est button", j.el).forEach(function (b) { b.onclick = function () { nota = Number(b.dataset.n); pinta(); }; });
+    $("#av-x", j.el).onclick = j.fechar;
+    $("#av-env", j.el).onclick = function () {
+      var b = this, t = ($("#av-txt", j.el).value || "").trim(), est = new Array(nota + 1).join("★") + new Array(6 - nota).join("☆");
+      A.ocupado(b, true, "Enviando...");
+      q(sb.rpc("enviar_sugestao", { p_tipo: nota >= 4 ? "elogio" : nota === 3 ? "sugestao" : "problema", p_texto: "[Avaliação " + est + " " + nota + "/5] " + (t || "(sem comentário)") })).then(function () {
+        try { localStorage.setItem(chaveAval(), "nota:" + nota); } catch (e) { /* ok */ }
+        $("#av-msg", j.el).innerHTML = '<div class="aviso ok">Obrigado pela avaliação! ' + (nota >= 4 ? "Que bom que você está gostando. 🎉" : "Vamos usar isso para melhorar.") + "</div>"; b.classList.add("oculto");
+        if (aoEnviar) aoEnviar(); setTimeout(j.fechar, 1800);
+      }).catch(function (e) { A.ocupado(b, false); $("#av-msg", j.el).innerHTML = '<div class="aviso erro">' + esc(A.msgErro(e)) + "</div>"; });
+    };
+  }
   function chaveOpiniao() { return "anuncia_opiniao_" + E.id; }
   // pergunta uma vez, depois da 1ª arte: 😀 / 😐 / 😕 (+ o que melhorar). Vai para 💡 Sugestões do painel do dono (enviar_sugestao)
   function pedirOpiniao() {
     if (DEMO || !E) return;
-    try { if (localStorage.getItem(chaveOpiniao())) return; localStorage.setItem(chaveOpiniao(), "1"); } catch (e) { return; }
+    try { if (localStorage.getItem(chaveOpiniao())) { talvezAvaliar(); return; } localStorage.setItem(chaveOpiniao(), "1"); } catch (e) { return; }
     var j = A.janela('<p class="mudo">Como foi criar a sua primeira arte?</p><div class="linha" style="gap:8px;justify-content:center;margin:8px 0">' +
       '<button class="peq" data-nota="bom" style="font-size:18px">😀 Gostei</button><button class="peq" data-nota="medio" style="font-size:18px">😐 Mais ou menos</button><button class="peq" data-nota="ruim" style="font-size:18px">😕 Não gostei</button></div>' +
       '<div id="op-box" class="oculto"><label for="op-txt">O que podemos melhorar? (opcional)</label><textarea id="op-txt" rows="3" maxlength="600" placeholder="Escreva aqui. A gente lê tudo."></textarea>' +
@@ -1931,7 +1960,7 @@
     c.innerHTML = '<div class="cartao"><h2>💡 Sugestões</h2><p class="mudo peq">Ideia de modelo novo, algo que não funcionou ou um elogio: a mensagem chega direto para a equipe do Anuncia Aí.</p>' +
       '<label for="sg-tipo">Tipo</label><select id="sg-tipo">' + Object.keys(TIPOS_SUG).map(function (k) { return '<option value="' + k + '">' + TIPOS_SUG[k] + "</option>"; }).join("") + "</select>" +
       '<label for="sg-texto">Mensagem</label><textarea id="sg-texto" rows="4" maxlength="1000" placeholder="Ex.: queria um modelo de cardápio da semana"></textarea>' +
-      '<div id="sg-msg"></div><div class="acoes"><button class="prim" id="sg-enviar">Enviar</button>' +
+      '<div id="sg-msg"></div><div class="acoes"><button class="prim" id="sg-enviar">Enviar</button><button id="sg-aval">⭐ Avaliar o app</button>' +
       (zap ? '<a class="botao" id="sg-zap" target="_blank" rel="noopener" href="#">📲 Falar no WhatsApp</a>' : "") + "</div></div>" +
       '<div class="cartao"><h2>Minhas mensagens</h2><div id="sg-lista" class="mudo peq">Carregando...</div></div>';
     function textoZap() { return "Olá! Sou da " + E.nome + " (Anuncia Aí). " + TIPOS_SUG[$("#sg-tipo").value].replace(/^\S+ /, "") + ": " + $("#sg-texto").value.trim(); }
@@ -1952,6 +1981,7 @@
         if (RESP_NOVAS) { RESP_NOVAS = 0; var ab = $('#abas a[href="#sugestoes"] .bolinha'); if (ab) ab.remove(); }
       }).catch(function () { $("#sg-lista").textContent = "As sugestões ainda não estão ativas. Use o WhatsApp acima."; });
     }
+    $("#sg-aval").onclick = function () { avaliarApp(lista); };
     $("#sg-enviar").onclick = function () {
       var b = this, t = $("#sg-texto").value.trim();
       if (t.length < 3) { $("#sg-msg").innerHTML = '<div class="aviso erro">Escreva a sua mensagem.</div>'; return; }
