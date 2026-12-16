@@ -663,7 +663,7 @@
       '<div class="duas"><div><label for="ar-c1">Cor do fundo</label><input type="color" id="ar-c1"></div><div><label for="ar-c2">Cor de destaque</label><input type="color" id="ar-c2"></div></div>' +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="ar-ct-auto"> Texto automático (claro ou escuro conforme o fundo)</label><label for="ar-ct">Cor do texto</label><input type="color" id="ar-ct">' +
       '<div class="duas"><div><label for="ar-aj">Foto</label><select id="ar-aj"><option value="preencher">Automático (recomendado)</option><option value="cortar">Sempre preencher (corta as bordas)</option><option value="inteira">Mostrar inteira (sem cortar)</option></select></div>' +
-      '<div><label for="ar-ft">Tamanho da foto</label><select id="ar-ft"><option value="">Normal</option><option value="grande">Grande (texto menor)</option></select></div></div>' +
+      '<div><label for="ar-ft">Tamanho da foto</label><select id="ar-ft"><option value="">Automático (recomendado)</option><option value="normal">Normal</option><option value="grande">Grande (texto menor)</option></select></div></div>' +
       '<p class="mudo peq" style="margin:4px 0">A letra usa as fontes do aparelho: no celular e no computador o desenho pode mudar um pouco. No formato Quadrado sobra pouco espaço para a foto; o <b>Post (feed)</b> deixa a foto maior.</p>' +
       '<button class="texto peq" id="ar-est-limpa">↺ Voltar ao estilo da minha marca</button></details>' +
       '<label for="ar-leg">Legenda do post</label><textarea id="ar-leg" rows="7"></textarea><button class="texto peq" id="ar-regera">↻ Gerar a legenda de novo</button>' + htmlRedesLeg("ar-redes") +
