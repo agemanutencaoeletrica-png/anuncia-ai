@@ -141,7 +141,7 @@
     }).then(function (r) {
       PLANOS = r[1] || [];
       if (!r[0] || !r[0].length) { telaPrimeiroAcesso(); return; }
-      E = r[0][0]; carregarLogo(); montar(); conferirRespostas(); conferirIndicacoes();
+      E = r[0][0]; carregarLogo(); montar(); conferirRespostas(); conferirIndicacoes(); registrarUso(false);
     }).catch(function (e) { telaLogin(A.msgErro(e)); });
   }
   function urlLogo() { return E.logo ? sb.storage.from("logos").getPublicUrl(E.logo).data.publicUrl : null; }
@@ -252,6 +252,31 @@
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
 
 
+
+  // ---------- uso do app e opinião do cliente ----------
+  // registra (só datas) que o cliente abriu o app / criou uma arte; sem o supabase/atividade.sql a chamada falha em silêncio
+  function registrarUso(arte) { if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!arte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
+  function chaveOpiniao() { return "anuncia_opiniao_" + E.id; }
+  // pergunta uma vez, depois da 1ª arte: 😀 / 😐 / 😕 (+ o que melhorar). Vai para 💡 Sugestões do painel do dono (enviar_sugestao)
+  function pedirOpiniao() {
+    if (DEMO || !E) return;
+    try { if (localStorage.getItem(chaveOpiniao())) return; localStorage.setItem(chaveOpiniao(), "1"); } catch (e) { return; }
+    var j = A.janela('<p class="mudo">Como foi criar a sua primeira arte?</p><div class="linha" style="gap:8px;justify-content:center;margin:8px 0">' +
+      '<button class="peq" data-nota="bom" style="font-size:18px">😀 Gostei</button><button class="peq" data-nota="medio" style="font-size:18px">😐 Mais ou menos</button><button class="peq" data-nota="ruim" style="font-size:18px">😕 Não gostei</button></div>' +
+      '<div id="op-box" class="oculto"><label for="op-txt">O que podemos melhorar? (opcional)</label><textarea id="op-txt" rows="3" maxlength="600" placeholder="Escreva aqui. A gente lê tudo."></textarea>' +
+      '<div class="acoes"><button class="prim" id="op-env">Enviar</button></div></div><div id="op-msg"></div>', { titulo: "Sua opinião vale muito" });
+    var nota = "";
+    function enviar() {
+      var rot = { bom: "😀 Gostei", medio: "😐 Mais ou menos", ruim: "😕 Não gostei" }[nota], t = ($("#op-txt", j.el).value || "").trim();
+      q(sb.rpc("enviar_sugestao", { p_tipo: nota === "bom" ? "elogio" : "problema", p_texto: "[Opinião sobre a 1ª arte] " + rot + (t ? ": " + t : "") })).then(function () {
+        $("#op-msg", j.el).innerHTML = '<div class="aviso ok">Obrigado! ' + (nota === "bom" ? "Que bom que você gostou. 🎉" : "Vamos usar isso para melhorar.") + "</div>"; $("#op-box", j.el).classList.add("oculto");
+        setTimeout(j.fechar, 1800);
+      }).catch(function () { $("#op-msg", j.el).innerHTML = '<div class="aviso">Não consegui enviar agora. Você também pode escrever em 💡 Sugestões.</div>'; });
+    }
+    $$("[data-nota]", j.el).forEach(function (b) { b.onclick = function () { nota = b.dataset.nota; if (nota === "bom") { enviar(); } else { $("#op-box", j.el).classList.remove("oculto"); $("#op-txt", j.el).focus(); } }; });
+    $("#op-env", j.el).onclick = enviar;
+  }
+
   // ---------- 🚀 primeiros passos: marca → primeira arte pronta → compartilhar ----------
   var PASSO = 1;
   function chaveComecar() { return "anuncia_comecar_ok_" + E.id; }
@@ -328,13 +353,13 @@
       var nomeArq = "anuncia-ai-primeira-arte.jpg";
       R.garantirQr().catch(function () {});
       if ($("#cm-postar")) $("#cm-postar").onclick = function () {
-        A.copiar(leg, "Legenda copiada").then(blobArte).then(function (b) { return navigator.share({ files: [new File([b], nomeArq, { type: "image/jpeg" })], text: leg }); })
+        A.copiar(leg, "Legenda copiada").then(blobArte).then(function (b) { registrarUso(true); return navigator.share({ files: [new File([b], nomeArq, { type: "image/jpeg" })], text: leg }); })
           .catch(function (e) { if (!e || e.name !== "AbortError") A.avisar("Não abriu o compartilhar. Use ⬇ Baixar imagem.", "erro"); });
       };
-      $("#cm-baixar").onclick = function () { blobArte().then(function (b) { A.baixar(b, nomeArq); A.copiar(leg, "Imagem baixada e legenda copiada."); }); };
+      $("#cm-baixar").onclick = function () { blobArte().then(function (b) { A.baixar(b, nomeArq); registrarUso(true); A.copiar(leg, "Imagem baixada e legenda copiada."); }); };
       $("#cm-copiar").onclick = function () { A.copiar(leg, "Legenda copiada."); };
       $("#cm-voltar").onclick = function () { PASSO = 2; verComecar(c); };
-      $("#cm-fim").onclick = sair;
+      $("#cm-fim").onclick = function () { sair(); setTimeout(pedirOpiniao, 1200); };
     }
     var pl = $("#cm-pular"); if (pl) pl.onclick = sair;
   }
@@ -516,7 +541,7 @@
     var ds = R.datasProximas(new Date(), 21).slice(0, 3), id = R.ideiaDoDia(), M = R.MODELOS[id.modelo];
     box.innerHTML = '<div class="cartao"><h3 style="margin-bottom:8px">📅 Para postar agora</h3>' + ds.map(function (d, i) {
       return '<div class="linha" style="justify-content:space-between;margin-bottom:6px"><span>' + d.ic + " <b>" + esc(d.nome) + "</b> · " + (d.em === 0 ? "é hoje" : d.em === 1 ? "amanhã" : "em " + d.em + " dias") + '</span><button class="peq prim" data-data="' + i + '">Criar arte</button></div>';
-    }).join("") + '<div class="linha" style="justify-content:space-between"><span>💡 <b>Ideia de ' + esc(id.dia.toLowerCase()) + ":</b> " + esc(id.texto) + '</span><button class="peq" id="ar-ideia">Usar ' + esc(M.nome) + "</button></div></div>";
+    }).join("") + '<div class="linha" style="justify-content:space-between"><span>💡 <b>Ideia de ' + esc(id.dia.toLowerCase()) + ":</b> " + esc(id.texto) + '</span><button class="peq" id="ar-ideia">Usar ' + esc(M.nome) + "</button></div>" + (A.CFG.SUPORTE_WHATSAPP ? '<p class="peq mudo" style="margin:10px 0 0">💬 Dúvida ou problema? <a target="_blank" rel="noopener" href="' + esc(A.linkZap(A.CFG.SUPORTE_WHATSAPP, "Olá! Sou da " + E.nome + " (Anuncia Aí) e preciso de ajuda.")) + '">Fale com a gente no WhatsApp</a></p>' : "") + "</div>";
     $$("[data-data]", box).forEach(function (b) {
       b.onclick = function () {
         var d = ds[Number(b.dataset.data)];
@@ -648,7 +673,7 @@
     $("#ar-regera", c).onclick = function () { arte.legendaEditada = false; redesenhar(); };
     function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
     function nome() { return "anuncia-ai-" + arte.modelo + "-" + Date.now() + ".jpg"; }
-    $("#ar-baixar", c).onclick = function () { antesDeSair(function () { blob().then(function (b) { A.baixar(b, nome()); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); }); }); };
+    $("#ar-baixar", c).onclick = function () { antesDeSair(function () { blob().then(function (b) { A.baixar(b, nome()); registrarUso(true); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); setTimeout(pedirOpiniao, 1500); }); }); };
     function fazerVideo() {
       var b = $("#ar-video", c), leg = $("#ar-leg").value;
       A.ocupado(b, true, "Gravando 8 s — não saia desta tela...");
@@ -729,7 +754,8 @@
     function postarAgora() {
       var t = $("#ar-leg").value;
       A.copiar(t, "Legenda copiada").then(blob).then(function (b) {
-        return navigator.share({ files: [new File([b], nome(), { type: "image/jpeg" })], text: t });
+        registrarUso(true);
+        return navigator.share({ files: [new File([b], nome(), { type: "image/jpeg" })], text: t }).then(function () { setTimeout(pedirOpiniao, 1500); });
       }).catch(function (e) { if (!e || e.name !== "AbortError") A.avisar("Não abriu o compartilhar. Use ⬇ Baixar imagem.", "erro"); });
     };
     // carrega o QR da faixa e o código de indicação; ao chegar, redesenha (a arte sempre sai com a faixa)
@@ -825,7 +851,7 @@
       if (!isFinite(d)) { info.textContent = "Assista e confira: o vídeo deve ter cerca de 8 segundos."; return; }
       info.innerHTML = d < 6.5 ? '⚠️ <b>O vídeo saiu com ' + d.toFixed(1).replace(".", ",") + ' segundos</b> (o esperado é 8). Toque em <b>Refazer</b> e fique nesta tela até terminar.' : "✅ Duração: " + d.toFixed(1).replace(".", ",") + " segundos.";
     }
-    $("#vp-ok", j.el).onclick = function () { j.fechar(); entregarArquivo(f, leg, "Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM." : "")); };
+    $("#vp-ok", j.el).onclick = function () { j.fechar(); registrarUso(true); entregarArquivo(f, leg, "Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM." : "")); };
     $("#vp-de-novo", j.el).onclick = function () { j.fechar(); if (refazer) refazer(); };
     $("#vp-x", j.el).onclick = j.fechar;
   }

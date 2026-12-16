@@ -33,12 +33,44 @@ export function mensagem(e: any) {
     "Cadastro: " + new Date(e.criado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
 }
 
+export function mensagemParado(e: any) {
+  const l = (r: string, v: unknown) => (String(v || "").trim() ? r + ": " + String(v).trim().slice(0, 80) + "\n" : "");
+  return "⚠️ Cliente parado no Anuncia Aí\n\nSe cadastrou há mais de 1 dia e ainda não criou nenhuma arte. Vale chamar no WhatsApp.\n\n" +
+    l("Empresa", e.nome) + l("Ramo", e.ramo) + l("Cidade", e.cidade) + l("WhatsApp", e.whatsapp) + l("Instagram", e.instagram) +
+    "Cadastro: " + new Date(e.criado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+}
+
+// clientes que se cadastraram há 1 a 7 dias e nunca criaram arte (precisa do supabase/atividade.sql; sem ele, não avisa nada)
+async function avisarParados(token: string, chat: string, agora: Date) {
+  let emps: any[] = [];
+  try {
+    const ate = new Date(agora.getTime() - 24 * 3600 * 1000).toISOString(), desde = new Date(agora.getTime() - 7 * 24 * 3600 * 1000).toISOString();
+    emps = (await db("empresas?select=id,nome,ramo,cidade,whatsapp,instagram,status,criado_em&primeira_arte_em=is.null&status=eq.teste&criado_em=lte." + encodeURIComponent(ate) + "&criado_em=gte." + encodeURIComponent(desde) + "&order=criado_em.asc&limit=30")) || [];
+  } catch (e) { console.error("aviso-cliente-novo parados (rode atividade.sql?)", String((e as Error).message).slice(0, 120)); return 0; }
+  if (!emps.length) return 0;
+  const ja: any[] = (await db("avisos?select=empresa_id&tipo=eq.parado&canal=eq.dono&empresa_id=in.(" + emps.map((e) => e.id).join(",") + ")")) || [];
+  const feito = new Set(ja.map((a) => a.empresa_id));
+  let n = 0;
+  for (const e of emps) {
+    if (feito.has(e.id)) continue;
+    const r = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chat, text: mensagemParado(e), disable_web_page_preview: true }),
+    });
+    if (!r.ok) { console.error("aviso-cliente-novo parado telegram", r.status); continue; }
+    await db("avisos?on_conflict=empresa_id,tipo,canal,referencia", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: { empresa_id: e.id, tipo: "parado", canal: "dono", referencia: String(e.criado_em).slice(0, 10) } });
+    n++;
+  }
+  return n;
+}
+
 export async function rodar(agora = new Date()) {
   const token = env("DONO_TELEGRAM_TOKEN"), chat = env("DONO_TELEGRAM_CHAT_ID");
   if (!token || !chat) throw new Error("Faltam os segredos DONO_TELEGRAM_TOKEN e DONO_TELEGRAM_CHAT_ID.");
   const desde = new Date(agora.getTime() - JANELA_H * 3600 * 1000).toISOString();
   const emps: any[] = (await db("empresas?select=id,nome,ramo,cidade,whatsapp,instagram,status,criado_em&criado_em=gte." + encodeURIComponent(desde) + "&order=criado_em.asc&limit=50")) || [];
-  if (!emps.length) return { novas: 0, avisadas: 0 };
+  const parados = await avisarParados(token, chat, agora);
+  if (!emps.length) return { novas: 0, avisadas: 0, parados };
   const ja: any[] = (await db("avisos?select=empresa_id&tipo=eq.novo&canal=eq.dono&empresa_id=in.(" + emps.map((e) => e.id).join(",") + ")")) || [];
   const feito = new Set(ja.map((a) => a.empresa_id));
   let avisadas = 0;
@@ -52,7 +84,7 @@ export async function rodar(agora = new Date()) {
     await db("avisos?on_conflict=empresa_id,tipo,canal,referencia", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: { empresa_id: e.id, tipo: "novo", canal: "dono", referencia: String(e.criado_em).slice(0, 10) } });
     avisadas++;
   }
-  return { novas: emps.length, avisadas };
+  return { novas: emps.length, avisadas, parados };
 }
 
 export async function handler(req: Request): Promise<Response> {
