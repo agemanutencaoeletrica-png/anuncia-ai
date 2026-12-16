@@ -686,6 +686,7 @@
       (M.fotos ? '<label>' + (M.fotos === 2 ? "Fotos (antes e depois)" : "Foto") + '</label><div id="ar-dica-foto" class="aviso" style="display:none;margin:0 0 8px">💡 Com a foto do seu trabalho a arte fica bem melhor. Toque em <b>📷 Escolher foto</b>.</div><div class="linha">' + [0, 1].slice(0, M.fotos).map(function (i) {
         return '<label class="botao peq" style="margin:0;cursor:pointer">📷 ' + (M.fotos === 2 ? (i ? "Depois" : "Antes") : "Escolher foto") + '<input type="file" accept="image/*" data-foto="' + i + '" class="oculto"></label>';
       }).join("") + "</div>" +
+      (M.fotos === 1 && R.fotosExemplo(E.ramo).length ? '<div style="margin-top:6px"><button type="button" id="ar-exfoto" class="botao peq sec">🖼️ Usar foto de exemplo (telhado pintado)</button></div>' : "") +
       (M.fotos === 1 ? '<div class="mudo peq" style="margin-top:4px">Sem foto agora? A arte fica só com texto, limpa e profissional. Quando tiver, coloque a foto do seu trabalho.</div>' : "") : "") +
       (!E.logo ? '<div class="aviso peq">Dica: coloque o seu logo em <a href="#marca">Minha marca</a> para ele aparecer nas artes.</div>' : "") +
       '<details id="ar-est" style="margin-top:10px"' + (Object.keys(arte.estilo || {}).length ? " open" : "") + '><summary class="forte">🎨 Estilo: letra, tamanho, cores e foto</summary>' +
@@ -769,6 +770,16 @@
         im.src = URL.createObjectURL(f);
       };
     });
+    var bx = $("#ar-exfoto", c), exI = 0;
+    if (bx) bx.onclick = function () {
+      var L = R.fotosExemplo(E.ramo), im = new Image(); if (!L.length) return;
+      im.onload = function () {
+        var u = fotoReduzida(im), red = new Image();
+        red.onload = function () { arte.fotos[0] = red; arte.fotosURL[0] = u; redesenhar(); dicaFoto(); A.avisar("Foto de exemplo colocada. Troque pela foto do seu trabalho quando tiver.", "ok"); }; red.src = u;
+      };
+      im.onerror = function () { A.avisar("Não consegui carregar a foto de exemplo (sem internet?).", "erro"); };
+      im.src = L[exI++ % L.length];
+    };
     $("#ar-leg", c).oninput = function () { arte.legendaEditada = true; arte.legenda = this.value; salvarRasc(); };
     $("#ar-regera", c).onclick = function () { arte.legendaEditada = false; redesenhar(); };
     function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
