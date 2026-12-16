@@ -11,11 +11,61 @@
   var arte = { modelo: "promocao", formato: "post", estilo: {}, campos: {}, fotos: [], fotosURL: [], legenda: "", legendaEditada: false, por: {}, emp: null };
   var vigiaPix = null;
 
+
+  // ---------- 🧪 modo de teste (sem e-mail nem senha): dados só neste aparelho, nada vai ao servidor ----------
+  var DEMO = false;
+  try { DEMO = /[?&]demo=1/.test(location.search) || sessionStorage.getItem("an_demo") === "1"; } catch (e) { DEMO = /[?&]demo=1/.test(location.search); }
+  var ABAS_DEMO = ["comecar", "marca", "criar", "pronta", "videos", "redes"];
+  function clienteDemo() {
+    var CH = "an_demo_empresa", urls = {};
+    function ler() { try { return JSON.parse(localStorage.getItem(CH) || "null"); } catch (e) { return null; } }
+    function gravar(e) { try { localStorage.setItem(CH, JSON.stringify(e)); } catch (x) { /* sem armazenamento */ } }
+    var user = { id: "demo", email: "teste@exemplo.com" };
+    function qb(t) {
+      var one = false;
+      var b = {};
+      ["select", "eq", "order", "limit", "insert", "update", "delete", "in", "gte", "is", "neq", "lt"].forEach(function (m) { b[m] = function () { return b; }; });
+      b.single = b.maybeSingle = function () { one = true; return b; };
+      b.then = function (ok, er) {
+        var d = t === "empresas" ? (ler() ? [ler()] : []) : [];
+        return Promise.resolve({ data: one ? (d[0] || null) : d, error: null }).then(ok, er);
+      };
+      return b;
+    }
+    return {
+      auth: {
+        onAuthStateChange: function () { return { data: { subscription: { unsubscribe: function () {} } } }; },
+        getSession: function () { return Promise.resolve({ data: { session: { user: user, access_token: "demo" } } }); },
+        getUser: function () { return Promise.resolve({ data: { user: user } }); },
+        signOut: function () { try { sessionStorage.removeItem("an_demo"); } catch (e) { /* ok */ } location.href = location.pathname; return Promise.resolve({}); }
+      },
+      from: qb,
+      rpc: function (n, p) {
+        var e = ler();
+        if (n === "criar_empresa") {
+          e = { id: "demo", dono: "demo", nome: p.p_nome, ramo: p.p_ramo || "", cidade: p.p_cidade || "", whatsapp: p.p_whatsapp || "", instagram: p.p_instagram || "", site: "", cor1: "#7c3aed", cor2: "#f59e0b",
+            logo: null, status: "teste", valido_ate: new Date(Date.now() + 30 * 864e5).toISOString(), criado_em: new Date().toISOString(), aceita_whatsapp: true, aceita_comunicados: true };
+          gravar(e); return Promise.resolve({ data: [e], error: null });
+        }
+        if (n === "salvar_perfil" && e) { e = Object.assign(e, p.p); gravar(e); return Promise.resolve({ data: [e], error: null }); }
+        if (n === "minhas_indicacoes") return Promise.resolve({ data: { lista: [] }, error: null });
+        if (n === "meu_codigo_indicacao") return Promise.resolve({ data: "", error: null });
+        return Promise.resolve({ data: null, error: null });
+      },
+      storage: { from: function () { return {
+        upload: function (caminho, blob) { urls[caminho] = URL.createObjectURL(blob); return Promise.resolve({ data: {}, error: null }); },
+        getPublicUrl: function (caminho) { return { data: { publicUrl: urls[caminho] || "" } }; },
+        createSignedUrls: function () { return Promise.resolve({ data: [], error: null }); }, remove: function () { return Promise.resolve({ data: [], error: null }); }
+      }; } }
+    };
+  }
+  function sairDemo() { try { sessionStorage.removeItem("an_demo"); localStorage.removeItem("an_demo_empresa"); Object.keys(localStorage).filter(function (k) { return /_demo$/.test(k) || k === "anuncia_rascunho_demo"; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* ok */ } location.href = location.pathname; }
+
   function q(p) { return p.then(function (r) { if (r.error) throw r.error; return r.data; }); }
 
   function iniciar() {
-    if (!A.configurado()) { A.telaSemConfig(app); return; }
-    try { sb = A.cliente(); } catch (e) { app.innerHTML = '<div class="entrada"><div class="aviso erro">' + esc(A.msgErro(e)) + "</div></div>"; return; }
+    if (!DEMO && !A.configurado()) { A.telaSemConfig(app); return; }
+    try { sb = DEMO ? clienteDemo() : A.cliente(); } catch (e) { app.innerHTML = '<div class="entrada"><div class="aviso erro">' + esc(A.msgErro(e)) + "</div></div>"; return; }
     var recuperando = /type=recovery/.test(location.hash);
     sb.auth.onAuthStateChange(function (ev) {
       if (ev === "SIGNED_OUT") telaLogin();
@@ -36,8 +86,10 @@
       '<label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>' +
       A.campoSenha("l-senha", criar ? "Crie uma senha (mínimo 8)" : "Senha", criar ? "new-password" : "current-password") +
       '<div id="l-msg">' + (msg ? '<div class="aviso">' + esc(msg) + "</div>" : "") + '</div>' + (criar ? '<p class="mudo peq" style="margin:8px 0 0">Ao criar a conta, você aceita os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>' : "") + '<div class="acoes"><button class="prim" type="submit">' + (criar ? "Criar conta grátis" : "Entrar") + "</button></div>" +
-      (criar ? "" : '<button type="button" class="texto peq" id="l-esqueci" style="margin-top:8px">Esqueci a senha</button>') + "</form></div>";
+      (criar ? "" : '<button type="button" class="texto peq" id="l-esqueci" style="margin-top:8px">Esqueci a senha</button>') + "</form>" +
+      '<div class="cartao" style="text-align:center"><b>Quer só conhecer?</b><p class="mudo peq" style="margin:4px 0 10px">Teste o app agora, sem e-mail e sem senha. Nada fica guardado em servidor.</p><button type="button" class="prim" id="l-demo">🧪 Testar sem cadastro</button></div></div>';
     A.ligarVerSenha(app);
+    $("#l-demo").onclick = function () { try { sessionStorage.setItem("an_demo", "1"); } catch (e) { /* ok */ } location.href = location.pathname + "?demo=1"; };
     $("#l-entrar").onclick = function () { telaLogin(null, false); };
     $("#l-criar").onclick = function () { telaLogin(null, true); };
     var erro = function (m, tipo) { $("#l-msg").innerHTML = '<div class="aviso ' + (tipo || "erro") + '">' + m + "</div>"; };
@@ -89,7 +141,7 @@
     }).then(function (r) {
       PLANOS = r[1] || [];
       if (!r[0] || !r[0].length) { telaPrimeiroAcesso(); return; }
-      E = r[0][0]; carregarLogo(); montar(); conferirRespostas(); conferirIndicacoes();
+      E = r[0][0]; carregarLogo(); montar(); conferirRespostas(); conferirIndicacoes(); registrarUso(false);
     }).catch(function (e) { telaLogin(A.msgErro(e)); });
   }
   function urlLogo() { return E.logo ? sb.storage.from("logos").getPublicUrl(E.logo).data.publicUrl : null; }
@@ -154,10 +206,13 @@
     var s = A.situacao(E), h = "";
     if (s.bloqueada) h = '<div class="aviso erro" style="margin:12px 16px 0"><b>Acesso pausado.</b> ' + (E.status === "teste" || s.teste ? "O teste grátis terminou." : "Não identificamos o pagamento.") +
       ' <a href="#assinatura">Pague aqui</a> e o acesso volta na hora.</div>';
-    else if (s.teste) h = '<div class="aviso" style="margin:12px 16px 0">🎁 Teste grátis: <b>' + (s.dias <= 1 ? "termina hoje" : s.dias + " dias restantes") + '</b>. <a href="#assinatura">Assinar</a></div>';
+    else if (s.teste && !DEMO) h = '<div class="aviso" style="margin:12px 16px 0">🎁 Teste grátis: <b>' + (s.dias <= 1 ? "termina hoje" : s.dias + " dias restantes") + '</b>. <a href="#assinatura">Assinar</a></div>';
     else if (s.dias <= 5 && !s.cartao) h = '<div class="aviso" style="margin:12px 16px 0">Sua assinatura vence em <b>' + A.data(E.valido_ate) + '</b>. <a href="#assinatura">Pagar agora</a></div>';
     if (IND_NOVAS && location.hash.slice(1) !== "indique") h += '<div class="aviso ok" style="margin:12px 16px 0">' + esc(IND_MSG) + ' <a href="#indique">Ver</a></div>';
+    if (DEMO) h = '<div class="aviso" style="margin:12px 16px 0;border:1px solid #f59e0b">🧪 <b>Modo de teste.</b> Nada é enviado nem guardado em servidor; Telegram, Biblioteca e assinatura ficam desligados. ' +
+      '<button class="peq prim" id="dm-criar">Criar minha conta</button> <button class="peq" id="dm-recomecar">🔄 Recomeçar o teste</button></div>' + h;
     $("#faixa").innerHTML = h;
+    if (DEMO) { $("#dm-criar").onclick = function () { try { sessionStorage.removeItem("an_demo"); } catch (e) { /* ok */ } location.href = location.pathname; }; $("#dm-recomecar").onclick = sairDemo; }
     comunicadosNoApp();
   }
   // comunicados do dono (tabela "comunicados"); some sozinho se o SQL ainda não foi rodado
@@ -186,7 +241,9 @@
     if (aba !== "comecar" && !ABAS.some(function (a) { return a[0] === aba; })) aba = "criar";
     if (A.situacao(E).bloqueada && aba !== "assinatura" && aba !== "sugestoes" && aba !== "mais" && aba !== "videos") aba = "assinatura";
     if (vigiaPix && aba !== "assinatura") { clearInterval(vigiaPix); vigiaPix = null; }
-    $("#abas").innerHTML = ABAS.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
+    var ABAS_V = DEMO ? ABAS.filter(function (a) { return ABAS_DEMO.indexOf(a[0]) >= 0; }) : ABAS;
+    if (DEMO && ABAS_DEMO.indexOf(aba) < 0) aba = "criar";
+    $("#abas").innerHTML = ABAS_V.map(function (a) { return '<a href="#' + a[0] + '" class="' + (a[0] === aba ? "ativa" : "") + '">' + a[1] + bolinha(a[0] === "sugestoes" ? RESP_NOVAS : a[0] === "indique" ? IND_NOVAS : 0) + "</a>"; }).join("");
     faixa();
     var c = $("#conteudo");
     ({ comecar: verComecar, criar: verCriar, pronta: verPronta, biblioteca: verBiblioteca, marca: verMarca, comunidade: verComunidade, indique: verIndique, assinatura: verAssinatura, videos: verVideos, redes: verRedes, sugestoes: verSugestoes, mais: verMais })[aba](c);
@@ -194,6 +251,31 @@
 
   function bolinha(n) { return n ? '<span class="bolinha">' + n + "</span>" : ""; }
 
+
+
+  // ---------- uso do app e opinião do cliente ----------
+  // registra (só datas) que o cliente abriu o app / criou uma arte; sem o supabase/atividade.sql a chamada falha em silêncio
+  function registrarUso(arte) { if (DEMO || !sb) return; try { Promise.resolve(sb.rpc("registrar_uso", { p_arte: !!arte })).then(function () {}, function () {}); } catch (e) { /* sem o SQL */ } }
+  function chaveOpiniao() { return "anuncia_opiniao_" + E.id; }
+  // pergunta uma vez, depois da 1ª arte: 😀 / 😐 / 😕 (+ o que melhorar). Vai para 💡 Sugestões do painel do dono (enviar_sugestao)
+  function pedirOpiniao() {
+    if (DEMO || !E) return;
+    try { if (localStorage.getItem(chaveOpiniao())) return; localStorage.setItem(chaveOpiniao(), "1"); } catch (e) { return; }
+    var j = A.janela('<p class="mudo">Como foi criar a sua primeira arte?</p><div class="linha" style="gap:8px;justify-content:center;margin:8px 0">' +
+      '<button class="peq" data-nota="bom" style="font-size:18px">😀 Gostei</button><button class="peq" data-nota="medio" style="font-size:18px">😐 Mais ou menos</button><button class="peq" data-nota="ruim" style="font-size:18px">😕 Não gostei</button></div>' +
+      '<div id="op-box" class="oculto"><label for="op-txt">O que podemos melhorar? (opcional)</label><textarea id="op-txt" rows="3" maxlength="600" placeholder="Escreva aqui. A gente lê tudo."></textarea>' +
+      '<div class="acoes"><button class="prim" id="op-env">Enviar</button></div></div><div id="op-msg"></div>', { titulo: "Sua opinião vale muito" });
+    var nota = "";
+    function enviar() {
+      var rot = { bom: "😀 Gostei", medio: "😐 Mais ou menos", ruim: "😕 Não gostei" }[nota], t = ($("#op-txt", j.el).value || "").trim();
+      q(sb.rpc("enviar_sugestao", { p_tipo: nota === "bom" ? "elogio" : "problema", p_texto: "[Opinião sobre a 1ª arte] " + rot + (t ? ": " + t : "") })).then(function () {
+        $("#op-msg", j.el).innerHTML = '<div class="aviso ok">Obrigado! ' + (nota === "bom" ? "Que bom que você gostou. 🎉" : "Vamos usar isso para melhorar.") + "</div>"; $("#op-box", j.el).classList.add("oculto");
+        setTimeout(j.fechar, 1800);
+      }).catch(function () { $("#op-msg", j.el).innerHTML = '<div class="aviso">Não consegui enviar agora. Você também pode escrever em 💡 Sugestões.</div>'; });
+    }
+    $$("[data-nota]", j.el).forEach(function (b) { b.onclick = function () { nota = b.dataset.nota; if (nota === "bom") { enviar(); } else { $("#op-box", j.el).classList.remove("oculto"); $("#op-txt", j.el).focus(); } }; });
+    $("#op-env", j.el).onclick = enviar;
+  }
 
   // ---------- 🚀 primeiros passos: marca → primeira arte pronta → compartilhar ----------
   var PASSO = 1;
@@ -271,13 +353,13 @@
       var nomeArq = "anuncia-ai-primeira-arte.jpg";
       R.garantirQr().catch(function () {});
       if ($("#cm-postar")) $("#cm-postar").onclick = function () {
-        A.copiar(leg, "Legenda copiada").then(blobArte).then(function (b) { return navigator.share({ files: [new File([b], nomeArq, { type: "image/jpeg" })], text: leg }); })
+        A.copiar(leg, "Legenda copiada").then(blobArte).then(function (b) { registrarUso(true); return navigator.share({ files: [new File([b], nomeArq, { type: "image/jpeg" })], text: leg }); })
           .catch(function (e) { if (!e || e.name !== "AbortError") A.avisar("Não abriu o compartilhar. Use ⬇ Baixar imagem.", "erro"); });
       };
-      $("#cm-baixar").onclick = function () { blobArte().then(function (b) { A.baixar(b, nomeArq); A.copiar(leg, "Imagem baixada e legenda copiada."); }); };
+      $("#cm-baixar").onclick = function () { blobArte().then(function (b) { A.baixar(b, nomeArq); registrarUso(true); A.copiar(leg, "Imagem baixada e legenda copiada."); }); };
       $("#cm-copiar").onclick = function () { A.copiar(leg, "Legenda copiada."); };
       $("#cm-voltar").onclick = function () { PASSO = 2; verComecar(c); };
-      $("#cm-fim").onclick = sair;
+      $("#cm-fim").onclick = function () { sair(); setTimeout(pedirOpiniao, 1200); };
     }
     var pl = $("#cm-pular"); if (pl) pl.onclick = sair;
   }
@@ -452,6 +534,27 @@
       };
     });
   }
+
+  // 📅 datas comemorativas próximas + ideia de post do dia
+  function cartaoDatas(c) {
+    var box = $("#ar-datas", c); if (!box) return;
+    var ds = R.datasProximas(new Date(), 21).slice(0, 3), id = R.ideiaDoDia(), M = R.MODELOS[id.modelo];
+    box.innerHTML = '<div class="cartao"><h3 style="margin-bottom:8px">📅 Para postar agora</h3>' + ds.map(function (d, i) {
+      return '<div class="linha" style="justify-content:space-between;margin-bottom:6px"><span>' + d.ic + " <b>" + esc(d.nome) + "</b> · " + (d.em === 0 ? "é hoje" : d.em === 1 ? "amanhã" : "em " + d.em + " dias") + '</span><button class="peq prim" data-data="' + i + '">Criar arte</button></div>';
+    }).join("") + '<div class="linha" style="justify-content:space-between"><span>💡 <b>Ideia de ' + esc(id.dia.toLowerCase()) + ":</b> " + esc(id.texto) + '</span><button class="peq" id="ar-ideia">Usar ' + esc(M.nome) + "</button></div>" + (A.CFG.SUPORTE_WHATSAPP ? '<p class="peq mudo" style="margin:10px 0 0">💬 Dúvida ou problema? <a target="_blank" rel="noopener" href="' + esc(A.linkZap(A.CFG.SUPORTE_WHATSAPP, "Olá! Sou da " + E.nome + " (Anuncia Aí) e preciso de ajuda.")) + '">Fale com a gente no WhatsApp</a></p>' : "") + "</div>";
+    $$("[data-data]", box).forEach(function (b) {
+      b.onclick = function () {
+        var d = ds[Number(b.dataset.data)];
+        guardarAtual(); var atual = arte.por.divulgar && arte.por.divulgar.campos || {};
+        var ex = R.exemploRamo("divulgar", "titulo", E.ramo); if (ex === undefined) ex = R.MODELOS.divulgar.campos[1][2];
+        if (atual.titulo && atual.titulo !== ex && atual.titulo !== d.titulo && !window.confirm("Trocar o texto atual do modelo Divulgar pelo de " + d.nome + "?")) return;
+        abrirModelo("divulgar"); Object.assign(arte.campos, { selo: d.selo, titulo: d.titulo, texto: d.texto, detalhe: d.detalhe }); arte.legendaEditada = false;
+        salvarRasc(); verCriar(c); window.scrollTo(0, 0);
+      };
+    });
+    $("#ar-ideia", box).onclick = function () { guardarAtual(); abrirModelo(id.modelo); salvarRasc(); verCriar(c); window.scrollTo(0, 0); };
+  }
+
   function verCriar(c) {
     carregarRasc();
     var M = R.MODELOS[arte.modelo];
@@ -463,7 +566,7 @@
     try { verAviso = (A.CFG.OUTROS_PROJETOS || []).length > 0 && !localStorage.getItem(chaveMais); } catch (e) { verAviso = false; }
     c.innerHTML = (verAviso ? '<div class="aviso linha" id="ar-mais" style="justify-content:space-between"><span>✨ Conheça também os outros projetos da AGE.</span>' +
       '<span><a class="botao peq prim" href="#mais" id="ar-mais-ver">Ver</a> <button class="peq" id="ar-mais-x" aria-label="Fechar">✕</button></span></div>' : "") +
-      '<div class="cartao"><h3 style="margin-bottom:10px">1. Escolha o modelo</h3><div class="modelos">' +
+      '<div id="ar-datas"></div><div class="cartao"><h3 style="margin-bottom:10px">1. Escolha o modelo</h3><div class="modelos">' +
       Object.keys(R.MODELOS).map(function (k) { var m = R.MODELOS[k]; return '<button data-modelo="' + k + '" class="' + (k === arte.modelo ? "ativo" : "") + '"><span class="ic">' + m.ic + "</span>" + esc(m.nome) + "</button>"; }).join("") +
       '</div></div><div class="editor"><div class="cartao"><h3>2. Preencha</h3><label for="ar-fmt">Formato</label><select id="ar-fmt">' +
       Object.keys(R.FORMATOS).map(function (k) { return '<option value="' + k + '"' + (k === arte.formato ? " selected" : "") + ">" + R.FORMATOS[k][2] + "</option>"; }).join("") + "</select>" +
@@ -543,7 +646,7 @@
       }
       seguir();
     }
-    dicaFoto();
+    dicaFoto(); cartaoDatas(c);
     if ($("#ar-exemplo", c)) $("#ar-exemplo", c).onclick = function () {
       var cv = R.ilustracao(R.grupoRamo(E.ramo), arte.estilo.cor1 || E.cor1, arte.estilo.cor2 || E.cor2), u = cv.toDataURL("image/jpeg", 0.85), im = new Image();
       im.onload = function () { arte.fotos[0] = im; arte.fotosURL[0] = u; redesenhar(); dicaFoto(); salvarRasc(); A.avisar("Imagem de exemplo colocada. Troque pela sua foto quando tiver.", "ok"); };
@@ -570,7 +673,7 @@
     $("#ar-regera", c).onclick = function () { arte.legendaEditada = false; redesenhar(); };
     function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
     function nome() { return "anuncia-ai-" + arte.modelo + "-" + Date.now() + ".jpg"; }
-    $("#ar-baixar", c).onclick = function () { antesDeSair(function () { blob().then(function (b) { A.baixar(b, nome()); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); }); }); };
+    $("#ar-baixar", c).onclick = function () { antesDeSair(function () { blob().then(function (b) { A.baixar(b, nome()); registrarUso(true); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); setTimeout(pedirOpiniao, 1500); }); }); };
     function fazerVideo() {
       var b = $("#ar-video", c), leg = $("#ar-leg").value;
       A.ocupado(b, true, "Gravando 8 s — não saia desta tela...");
@@ -651,7 +754,8 @@
     function postarAgora() {
       var t = $("#ar-leg").value;
       A.copiar(t, "Legenda copiada").then(blob).then(function (b) {
-        return navigator.share({ files: [new File([b], nome(), { type: "image/jpeg" })], text: t });
+        registrarUso(true);
+        return navigator.share({ files: [new File([b], nome(), { type: "image/jpeg" })], text: t }).then(function () { setTimeout(pedirOpiniao, 1500); });
       }).catch(function (e) { if (!e || e.name !== "AbortError") A.avisar("Não abriu o compartilhar. Use ⬇ Baixar imagem.", "erro"); });
     };
     // carrega o QR da faixa e o código de indicação; ao chegar, redesenha (a arte sempre sai com a faixa)
@@ -747,7 +851,7 @@
       if (!isFinite(d)) { info.textContent = "Assista e confira: o vídeo deve ter cerca de 8 segundos."; return; }
       info.innerHTML = d < 6.5 ? '⚠️ <b>O vídeo saiu com ' + d.toFixed(1).replace(".", ",") + ' segundos</b> (o esperado é 8). Toque em <b>Refazer</b> e fique nesta tela até terminar.' : "✅ Duração: " + d.toFixed(1).replace(".", ",") + " segundos.";
     }
-    $("#vp-ok", j.el).onclick = function () { j.fechar(); entregarArquivo(f, leg, "Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM." : "")); };
+    $("#vp-ok", j.el).onclick = function () { j.fechar(); registrarUso(true); entregarArquivo(f, leg, "Vídeo baixado e legenda copiada." + (v.ext === "webm" ? " Atenção: formato WEBM." : "")); };
     $("#vp-de-novo", j.el).onclick = function () { j.fechar(); if (refazer) refazer(); };
     $("#vp-x", j.el).onclick = j.fechar;
   }

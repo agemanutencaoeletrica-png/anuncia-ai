@@ -93,7 +93,15 @@
     var mes = new Date(); mes.setDate(1); mes.setHours(0, 0, 0, 0);
     var recebido = S.pag.filter(function (p) { return p.status === "approved" && new Date(p.pago_em || p.criado_em) >= mes; }).reduce(function (t, p) { return t + Number(p.valor || 0); }, 0);
     var vencendo = S.emp.filter(function (e) { var s = A.situacao(e); return s.liberado && s.dias <= 5; });
-    c.innerHTML = '<div class="grade">' +
+    // clientes parados: cadastrados há 1 a 14 dias, em teste, que nunca criaram arte (precisa do supabase/atividade.sql)
+    var temAtiv = S.emp.some(function (e) { return "primeira_arte_em" in e; });
+    var parados = temAtiv ? S.emp.filter(function (e) { var d = (agora - new Date(e.criado_em)) / 86400000; return e.status === "teste" && !e.primeira_arte_em && d >= 1 && d <= 14; }) : [];
+    var avisoParados = parados.length ? '<div class="aviso">⚠️ <b>' + parados.length + " cliente(s) parado(s)</b>: se cadastraram e ainda não criaram nenhuma arte. Chame no WhatsApp para ajudar:<br>" +
+      parados.map(function (e) {
+        var t = "Olá, " + (e.nome || "") + "! Aqui é do Anuncia Aí. Vi que você já fez o cadastro. Posso te ajudar a criar a sua primeira arte? É rápido: me diga o que você quer divulgar que eu te oriento. 😊";
+        return (e.whatsapp ? '<a class="botao peq zap" target="_blank" rel="noopener" href="' + esc(A.linkZap(e.whatsapp, t)) + '">📲 ' + esc(e.nome || "") + "</a> " : "<span>" + esc(e.nome || "") + " (sem WhatsApp)</span> ");
+      }).join("") + "</div>" : (temAtiv ? "" : '<div class="aviso peq">Para ver os clientes que se cadastraram e não criaram arte, rode o <b>supabase/atividade.sql</b> no SQL Editor.</div>');
+    c.innerHTML = avisoParados + '<div class="grade">' +
       lad("Empresas", S.emp.length, "cadastradas") + lad("Pagantes", ativos.length, "ativas") + (cortesias ? lad("Cortesia", cortesias, "sem cobrança") : "") + lad("Em teste", S.emp.filter(function (e) { return A.situacao(e).liberado && e.status === "teste"; }).length, "grátis") +
       lad("Bloqueadas", S.emp.filter(function (e) { return A.situacao(e).bloqueada; }).length, "sem pagar") + lad("Receita/mês", A.dinheiro(receita), "estimada") + lad("Recebido", A.dinheiro(recebido), "neste mês") + "</div>" +
       (vencendo.length ? '<div class="aviso">⏰ <b>' + vencendo.length + "</b> empresa(s) vencem nos próximos 5 dias. Os avisos automáticos saem por e-mail/WhatsApp; use 📲 para mandar um lembrete seu.</div>" : "") +
@@ -167,7 +175,7 @@
   }
   function verAvisos(c) {
     var nome = function (id) { var e = S.emp.filter(function (x) { return x.id === id; })[0]; return e ? e.nome : "—"; };
-    var rot = { d5: "5 dias antes", d3: "3 dias antes", d1: "véspera", bloqueio: "bloqueio", cartao_falhou: "cartão não passou", novo: "cliente novo (aviso ao dono)" };
+    var rot = { d5: "5 dias antes", d3: "3 dias antes", d1: "véspera", bloqueio: "bloqueio", cartao_falhou: "cartão não passou", novo: "cliente novo (aviso ao dono)", parado: "cliente parado (aviso ao dono)" };
     c.innerHTML = '<div class="cartao"><h2>Avisos enviados</h2><p class="mudo peq">A cobrança diária avisa 5, 3 e 1 dia antes do vencimento e no bloqueio, por e-mail e WhatsApp (se configurado).</p>' +
       '<div class="tabela"><table><thead><tr><th>Quando</th><th>Empresa</th><th>Aviso</th><th>Canal</th><th>Resultado</th></tr></thead><tbody>' +
       (S.av.length ? S.av.map(function (a) {
