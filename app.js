@@ -390,7 +390,8 @@
       }).join("") +
       (M.fotos ? '<label>' + (M.fotos === 2 ? "Fotos (antes e depois)" : "Foto") + '</label><div id="ar-dica-foto" class="aviso" style="display:none;margin:0 0 8px">💡 Com a foto do seu trabalho a arte fica bem melhor. Toque em <b>📷 Escolher foto</b>.</div><div class="linha">' + [0, 1].slice(0, M.fotos).map(function (i) {
         return '<label class="botao peq" style="margin:0;cursor:pointer">📷 ' + (M.fotos === 2 ? (i ? "Depois" : "Antes") : "Escolher foto") + '<input type="file" accept="image/*" data-foto="' + i + '" class="oculto"></label>';
-      }).join("") + "</div>" : "") +
+      }).join("") + (M.fotos === 1 ? '<button type="button" class="peq" id="ar-exemplo" title="Desenho de exemplo do seu ramo, nas cores da sua marca">🖼️ Usar imagem de exemplo</button>' : "") + "</div>" +
+      (M.fotos === 1 ? '<div class="mudo peq" style="margin-top:4px">Sem foto agora? A imagem de exemplo é um desenho do seu ramo (não é foto). Troque pela foto do seu trabalho quando tiver.</div>' : "") : "") +
       (!E.logo ? '<div class="aviso peq">Dica: coloque o seu logo em <a href="#marca">Minha marca</a> para ele aparecer nas artes.</div>' : "") +
       '<details id="ar-est" style="margin-top:10px"' + (Object.keys(arte.estilo || {}).length ? " open" : "") + '><summary class="forte">🎨 Estilo: letra, tamanho, cores e foto</summary>' +
       '<div class="duas"><div><label for="ar-fonte">Tipo de letra</label><select id="ar-fonte">' + R.FONTES.map(function (f) { return '<option value="' + f[0] + '">' + esc(f[1]) + "</option>"; }).join("") + '</select></div>' +
@@ -455,6 +456,11 @@
       seguir();
     }
     dicaFoto();
+    if ($("#ar-exemplo", c)) $("#ar-exemplo", c).onclick = function () {
+      var cv = R.ilustracao(R.grupoRamo(E.ramo), arte.estilo.cor1 || E.cor1, arte.estilo.cor2 || E.cor2), u = cv.toDataURL("image/jpeg", 0.85), im = new Image();
+      im.onload = function () { arte.fotos[0] = im; arte.fotosURL[0] = u; redesenhar(); dicaFoto(); salvarRasc(); A.avisar("Imagem de exemplo colocada. Troque pela sua foto quando tiver.", "ok"); };
+      im.src = u;
+    };
     $("#ar-limpar", c).onclick = function () {
       if (!window.confirm("Apagar o que foi escrito neste modelo e voltar ao exemplo?")) return;
       delete arte.por[arte.modelo]; abrirModelo(arte.modelo); salvarRasc(); verCriar(c);
