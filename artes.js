@@ -52,6 +52,13 @@
     "Costura / Ajustes": "#costura #ajustes #costureira #sobmedida",
     "Imobiliária / Corretor": "#imoveis #casapropria #aluguel #corretor",
     "Consórcio / Seguros / Crédito": "#consorcio #seguros #credito #casapropria #carronovo",
+    "Marketing / Artes e design": "#marketing #design #artes #redessociais #negociolocal",
+    "Arquitetura / Design de interiores": "#arquitetura #designdeinteriores #projeto #decoracao #reforma",
+    "Tecnologia / Sites e aplicativos": "#tecnologia #site #aplicativo #negociodigital",
+    "Transporte / Entregas / Motorista": "#transporte #entregas #motorista #frete",
+    "Cosméticos / Perfumaria": "#cosmeticos #perfumaria #beleza #cuidados",
+    "Móveis / Decoração (loja)": "#moveis #decoracao #casa #lojadecoracao",
+    "Igreja / ONG / Associação": "#igreja #ong #comunidade #solidariedade",
     "Contabilidade / Escritório": "#contabilidade #contador #mei #empresas",
     "Advocacia": "#advocacia #advogado #direito #consultajuridica",
     "Turismo / Viagens": "#turismo #viagens #passeios #ferias",
@@ -141,13 +148,13 @@
   };
   function grupoRamo(ramo) {
     var r = String(ramo || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    if (/pint|eletric|reform|constru|obra|gesso|drywall|encan|hidraul|ar-cond|refriger|marcen|serralh|vidrac|fachad|corda|pedreir|jardin|dedetiz|limpeza|chaveir|mudan|assistencia|prestador/.test(r)) return "obra";
+    if (/pint|eletric|reform|constru|obra|arquitet|interior|gesso|drywall|encan|hidraul|ar-cond|refriger|marcen|serralh|vidrac|fachad|corda|pedreir|jardin|dedetiz|limpeza|chaveir|mudan|assistencia|prestador/.test(r)) return "obra";
     if (/restaur|lanch|pizz|hamburg|acai|sorvet|marmit|padar|confeit|doce|bolo|bar|bebida|hortifr|acougue/.test(r)) return "comida";
     if (/salao|beleza|barbear|manicur|sobrancel|cilio|estetic|drenagem|massag|depil|maquiag|cabele/.test(r)) return "beleza";
     if (/saude|clinic|farmac|drogar|otica|academ|esport|fisio|nutri|psicolog|dentis|odont/.test(r)) return "saude";
     if (/pet|veterin/.test(r)) return "pets";
     if (/oficin|auto|lava|carro/.test(r)) return "carro";
-    if (/consorc|seguro|credit|contab|advoc|imobil|corretor/.test(r)) return "negocio";
+    if (/consorc|seguro|credit|contab|advoc|imobil|corretor|marketing|design|tecnolog|site/.test(r)) return "negocio";
     return "comercio";
   }
   function frasesDoTema(tema, ramo) { return tema === "ramo" || !FRASES[tema] ? FRASES_RAMO[grupoRamo(ramo)] : FRASES[tema]; }
@@ -486,7 +493,7 @@
   function legenda(modelo, c, e, links) {
     e = e || {}; c = c || {}; links = links || {};
     var tags = tagsRamo(e.ramo) + (e.cidade ? " #" + String(e.cidade).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]/g, "").toLowerCase() : "");
-    var contato = [e.whatsapp ? "📲 WhatsApp: " + e.whatsapp : "", e.cidade ? "📍 " + e.cidade : ""].filter(Boolean).join("\n");
+    var contato = [e.whatsapp ? "📲 WhatsApp: " + e.whatsapp : "", e.endereco ? "📍 " + e.endereco + (e.cidade ? " - " + e.cidade : "") : (e.cidade ? "📍 " + e.cidade : ""), e.horario ? "🕒 " + e.horario : "", e.site ? "🌐 " + e.site : ""].filter(Boolean).join("\n");
     var t;
     if (modelo === "promocao") t = (c.selo === "" ? "" : "🔥 " + String(c.selo || "PROMOÇÃO").toUpperCase() + ": ") + (c.titulo || "") + (c.por ? "\n" + (ehValor(c.por) ? (c.de ? "De " + preco(c.de) + " por " : "Por ") + preco(c.por) + "!" : (c.de ? "De " + preco(c.de) + " · " : "") + c.por) : "") + (c.detalhe ? "\n" + c.detalhe : "");
     else if (modelo === "divulgar") t = "📣 " + (c.titulo || "") + (c.texto ? "\n" + c.texto : "") + (c.selo ? "\n✅ " + c.selo : "") + (c.detalhe ? "\n👉 " + c.detalhe : "");
