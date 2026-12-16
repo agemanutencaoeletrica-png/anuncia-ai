@@ -626,7 +626,7 @@
       (M.fotos ? '<label>' + (M.fotos === 2 ? "Fotos (antes e depois)" : "Foto") + '</label><div id="ar-dica-foto" class="aviso" style="display:none;margin:0 0 8px">💡 Com a foto do seu trabalho a arte fica bem melhor. Toque em <b>📷 Escolher foto</b>.</div><div class="linha">' + [0, 1].slice(0, M.fotos).map(function (i) {
         return '<label class="botao peq" style="margin:0;cursor:pointer">📷 ' + (M.fotos === 2 ? (i ? "Depois" : "Antes") : "Escolher foto") + '<input type="file" accept="image/*" data-foto="' + i + '" class="oculto"></label>';
       }).join("") + "</div>" +
-      (M.fotos === 1 ? '<div class="mudo peq" style="margin-top:4px">Sem foto agora? A imagem de exemplo é um desenho do seu ramo (não é foto). Troque pela foto do seu trabalho quando tiver.</div>' : "") : "") +
+      (M.fotos === 1 ? '<div class="mudo peq" style="margin-top:4px">Sem foto agora? A arte fica só com texto, limpa e profissional. Quando tiver, coloque a foto do seu trabalho.</div>' : "") : "") +
       (!E.logo ? '<div class="aviso peq">Dica: coloque o seu logo em <a href="#marca">Minha marca</a> para ele aparecer nas artes.</div>' : "") +
       '<details id="ar-est" style="margin-top:10px"' + (Object.keys(arte.estilo || {}).length ? " open" : "") + '><summary class="forte">🎨 Estilo: letra, tamanho, cores e foto</summary>' +
       '<div class="duas"><div><label for="ar-fonte">Tipo de letra</label><select id="ar-fonte">' + R.FONTES.map(function (f) { return '<option value="' + f[0] + '">' + esc(f[1]) + "</option>"; }).join("") + '</select></div>' +
@@ -719,7 +719,7 @@
       R.garantirQr().catch(function () {}).then(function () {
         var st = document.createElement("canvas");   // o vídeo é sempre vertical 9:16, mesmo que a arte esteja em outro formato
         R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
-        return gerarVideo(st, 8);
+        return gerarVideo(st, 8, R.temaDaArte(arte.campos));
       }).then(function (v) {
         var f = new File([v.blob], "anuncia-ai-" + arte.modelo + "-" + Date.now() + "." + v.ext, { type: v.blob.type });
         A.ocupado(b, false); previaVideo(v, f, leg, fazerVideo);
@@ -819,9 +819,14 @@
     } catch (e) { return direita ? "#4c1d95" : "#7c3aed"; }
   }
   // cena 1080x1920: fundo com as cores da arte e a arte inteira dentro da área segura (sem ficar atrás dos botões do Reels/Story)
-  function cenaVertical(fonte, topo, base) {
+  function cenaVertical(fonte, topo, base, parte) {   // parte: "fundo" (sem a arte) ou "arte" (só a arte, fundo transparente); sem parte = tudo junto
     var W = 1080, H = 1920, fw = fonte.naturalWidth || fonte.width, fh = fonte.naturalHeight || fonte.height;
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var cx = cv.getContext("2d");
+    var area = H - topo - base, k = Math.min(W / fw, area / fh), w = fw * k, h = fh * k;
+    if (parte === "arte") {
+      cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 30; cx.shadowOffsetY = 8; cx.imageSmoothingQuality = "high";
+      cx.drawImage(fonte, (W - w) / 2, topo + (area - h) / 2, w, h); cx.restore(); return cv;
+    }
     var g = cx.createLinearGradient(0, 0, W, H); g.addColorStop(0, corCanto(fonte, fw, fh, false)); g.addColorStop(1, corCanto(fonte, fw, fh, true));
     cx.fillStyle = g; cx.fillRect(0, 0, W, H);
     // fundo: a própria arte ampliada e desfocada (miniatura 9x16 esticada, funciona em qualquer navegador), para as bordas da arte não ficarem cortadas contra um fundo chapado
@@ -830,13 +835,13 @@
       mx.imageSmoothingQuality = "high"; mx.drawImage(fonte, (9 - fw * kc) / 2, (16 - fh * kc) / 2, fw * kc, fh * kc);
       cx.imageSmoothingQuality = "high"; cx.drawImage(mn, 0, 0, W, H); cx.fillStyle = "rgba(0,0,0,.22)"; cx.fillRect(0, 0, W, H);
     } catch (e) { /* fica o degradê */ }
-    var area = H - topo - base, k = Math.min(W / fw, area / fh), w = fw * k, h = fh * k;
+    if (parte === "fundo") return cv;
     cx.save(); cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 30; cx.shadowOffsetY = 8; cx.imageSmoothingQuality = "high";
     cx.drawImage(fonte, (W - w) / 2, topo + (area - h) / 2, w, h); cx.restore();
     return cv;
   }
   // fonte: canvas ou imagem qualquer; vai para a área segura (topo 140, base 320) e devolve { blob, ext }
-  function gerarVideo(fonte, segundos) {
+  function gerarVideo(fonte, segundos, tema) {
     return new Promise(function (ok, falha) {
       var t = tipoVideo(), W = 1080, H = 1920;
       if (!t) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
@@ -852,23 +857,55 @@
         if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Toque em 🎬 Vídeo de novo e fique nesta tela até terminar (8 segundos)."));
         var b = new Blob(parts, { type: t.mime.split(";")[0] }); b.size > 1000 ? ok({ blob: b, ext: t.ext }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
       };
-      var cena = cenaVertical(fonte, 140, 320);
+      var fundo = cenaVertical(fonte, 140, 320, "fundo"), arteC = cenaVertical(fonte, 140, 320, "arte");
+      // retângulo da arte dentro da cena (para o brilho passar só por cima dela)
+      var fw0 = fonte.naturalWidth || fonte.width, fh0 = fonte.naturalHeight || fonte.height, area0 = H - 140 - 320, k0 = Math.min(W / fw0, area0 / fh0), aw = fw0 * k0, ah = fh0 * k0, ax = (W - aw) / 2, ay = 140 + (area0 - ah) / 2;
+      // bolhas de luz suaves que sobem atrás da arte (posições fixas, sem sorteio: o vídeo sai igual a cada gravação)
+      var bolhas = []; for (var bi = 0; bi < 14; bi++) bolhas.push({ x: ((bi * 197) % 1080), y0: 400 + ((bi * 331) % 1500), r: 26 + ((bi * 53) % 70), v: 70 + ((bi * 41) % 110), a: 0.12 + ((bi * 13) % 8) / 100, f: bi * 1.3 });
       var ini = performance.now(), dur = segundos * 1000, saiu = false;
       function vis() { if (document.hidden) saiu = true; }
       document.addEventListener("visibilitychange", vis);
       function limpa() { document.removeEventListener("visibilitychange", vis); }
+      // data comemorativa (Natal / Ano Novo): neve e estrelas que caem ou brilham; posições fixas
+      var pecas = []; if (tema) for (var pi = 0; pi < 26; pi++) pecas.push({ x: (pi * 211 + 60) % 1000 + 40, y0: (pi * 373) % 2000, v: 90 + (pi * 37) % 130, r: 14 + (pi * 11) % 26, f: pi * 0.9, frente: pi % 3 === 0, est: tema === "anonovo" || pi % 7 === 0 });
+      function desenhaPecas(t, frente) {
+        for (var k = 0; k < pecas.length; k++) {
+          var pc = pecas[k]; if (pc.frente !== frente) continue;
+          var px = pc.x + Math.sin(t * 0.9 + pc.f) * 40, py = tema === "anonovo" ? 1900 - (((pc.y0 + pc.v * t) % 2000 + 2000) % 2000) : ((pc.y0 + pc.v * t) % 2000) - 40;
+          if (pc.est) R.estrela(cx, px, py, pc.r * 0.9, "#fde68a", 0.55 + 0.4 * Math.sin(t * 3 + pc.f)); else R.floco(cx, px, py, pc.r, t * 0.8 + pc.f, "#ffffff", 0.85);
+        }
+      }
+      function emTodo(p0, p1, x) { return Math.max(0, Math.min(1, (x - p0) / (p1 - p0))); }
       function quadro(agora) {
-        var p = Math.min(1, (agora - ini) / dur), t = p * segundos, z = 1 + 0.05 * p, w = W * z, h = H * z;
-        var e = Math.min(1, t / 0.9); e = 1 - Math.pow(1 - e, 3);   // entrada: a arte sobe e aparece em ~0,9 s
+        var p = Math.min(1, (agora - ini) / dur), t = p * segundos;
+        // fundo: arte desfocada que se aproxima devagar e balança de lado (fica atrás, mexe diferente da arte = profundidade)
+        var zb = 1.14 + 0.06 * p, wb = W * zb, hb = H * zb;
         cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
-        cx.globalAlpha = Math.min(1, e * 1.4);
-        cx.drawImage(cena, (W - w) / 2, (H - h) / 2 + (1 - e) * 90 - 26 * p, w, h);   // sobe na entrada e depois desliza de leve
+        cx.drawImage(fundo, (W - wb) / 2 + Math.sin(t * 0.9) * 28, (H - hb) / 2 - 30 * p, wb, hb);
+        // bolhas de luz subindo
+        for (var q = 0; q < bolhas.length; q++) {
+          var bo = bolhas[q], by = ((bo.y0 - bo.v * t) % 1900 + 1900) % 1900 - 60, bx = bo.x + Math.sin(t * 0.8 + bo.f) * 36, al = bo.a * (0.6 + 0.4 * Math.sin(t * 1.4 + bo.f));
+          var gb = cx.createRadialGradient(bx, by, 0, bx, by, bo.r); gb.addColorStop(0, "rgba(255,255,255," + al.toFixed(3) + ")"); gb.addColorStop(1, "rgba(255,255,255,0)");
+          cx.fillStyle = gb; cx.beginPath(); cx.arc(bx, by, bo.r, 0, 7); cx.fill();
+        }
+        if (tema) desenhaPecas(t, false);
+        // arte: entra subindo com leve "pulinho" (0 a 1,1 s), depois aproxima devagar e flutua
+        var e = emTodo(0, 1.1, t), c1 = 1.70158, c3 = c1 + 1, eb = 1 + c3 * Math.pow(e - 1, 3) + c1 * Math.pow(e - 1, 2);   // easeOutBack
+        var zoom = (0.9 + 0.1 * eb) * (1 + 0.07 * p), flut = Math.sin(t * 1.6) * 9 * emTodo(1, 1.6, t);
+        var dy = (1 - eb) * 160 - 22 * p + flut, wa = W * zoom, ha = H * zoom;
+        cx.globalAlpha = Math.min(1, e * 2.2);
+        cx.drawImage(arteC, (W - wa) / 2, (H - ha) / 2 + dy, wa, ha);
         cx.globalAlpha = 1;
-        // brilho que passa na diagonal, de 2,2 s a 3,6 s
-        var s = (t - 2.2) / 1.4;
-        if (s > 0 && s < 1) { var gx = -400 + s * (W + 800), br = cx.createLinearGradient(gx - 140, 0, gx + 140, 360);
-          br.addColorStop(0, "rgba(255,255,255,0)"); br.addColorStop(0.5, "rgba(255,255,255,.16)"); br.addColorStop(1, "rgba(255,255,255,0)");
-          cx.fillStyle = br; cx.fillRect(0, 0, W, H); }
+        if (tema) desenhaPecas(t, true);
+        // brilho diagonal sobre a arte, duas vezes (1,6–3,0 s e 5,2–6,6 s)
+        [1.6, 5.2].forEach(function (b0) {
+          var s = (t - b0) / 1.4; if (s <= 0 || s >= 1) return;
+          var cxA = (W - wa) / 2 + ax * zoom, cyA = (H - ha) / 2 + dy + ay * zoom, wA = aw * zoom, hA = ah * zoom;
+          cx.save(); cx.beginPath(); cx.rect(cxA, cyA, wA, hA); cx.clip();
+          var gx = cxA - 300 + s * (wA + 600), br = cx.createLinearGradient(gx - 160, cyA, gx + 160, cyA + hA * 0.35);
+          br.addColorStop(0, "rgba(255,255,255,0)"); br.addColorStop(0.5, "rgba(255,255,255,.24)"); br.addColorStop(1, "rgba(255,255,255,0)");
+          cx.fillStyle = br; cx.fillRect(cxA, cyA, wA, hA); cx.restore();
+        });
         if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e2) { limpa(); falha(e2); } }, 200);
       }
       rec.start(500); requestAnimationFrame(quadro);
