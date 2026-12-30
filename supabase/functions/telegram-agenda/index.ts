@@ -262,6 +262,8 @@ const TEXTOS_DIVULGA = [
 ];
 // 6 horários por dia (Brasília): 2 de manhã, 2 à tarde, 2 à noite. Nas 8h, 13h e 19h vai o carrossel; nas outras, uma imagem.
 export const HORAS_DIVULGA = [8, 10, 13, 16, 19, 21];
+// artes da Biblioteca no modo "6 por dia": 1 hora depois de cada divulgação, para os posts irem intercalados (2 de manhã, 2 à tarde, 2 à noite)
+export const HORAS_ARTE = [9, 11, 14, 17, 20, 22];
 export function textoDivulga(dia: string, slot = 0) {
   const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5) * HORAS_DIVULGA.length + slot;
   return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "\n\n👉 <a href=\"" + APP_URL_DIVULGA + "\">Testar o Anuncia Aí grátis</a>\n👥 <a href=\"" + GRUPO_DIVULGA + "\">Entrar no grupo do Telegram</a>\n📸 <a href=\"" + INSTAGRAM_DIVULGA + "\">Siga a AGE no Instagram</a>";
@@ -316,11 +318,15 @@ async function processarDivulgacao(r: any, hoje: string, agora: number, slot: nu
   }
 }
 
-async function processarRotina(r: any, hoje: string, agora: number) {
-  // reserva o dia: só quem conseguir gravar "hoje" publica
-  const claim = await db("telegram_rotina?empresa_id=eq." + r.empresa_id + "&ativa=eq.true&or=(ultimo_dia.is.null,ultimo_dia.lt." + hoje + ")", { method: "PATCH", body: { ultimo_dia: hoje } });
+async function processarRotina(r: any, hoje: string, agora: number, slot: number | null = null) {
+  // slot = nº do horário (0..5) no modo "6 por dia"; null = modo normal (1 por dia)
+  // reserva o dia (ou o horário): só quem conseguir gravar publica
+  const filtroRot = slot === null
+    ? "&or=(ultimo_dia.is.null,ultimo_dia.lt." + hoje + ")"
+    : "&or=(ultimo_dia.is.null,ultimo_dia.lt." + hoje + ",and(ultimo_dia.eq." + hoje + ",or(arte_slot.is.null,arte_slot.lt." + slot + ")))";
+  const claim = await db("telegram_rotina?empresa_id=eq." + r.empresa_id + "&ativa=eq.true" + filtroRot, { method: "PATCH", body: slot === null ? { ultimo_dia: hoje } : { ultimo_dia: hoje, arte_slot: slot } });
   if (!claim || !claim.length) return "ja_rodou";
-  const soltar = () => db("telegram_rotina?empresa_id=eq." + r.empresa_id, { method: "PATCH", prefer: "return=minimal", body: { ultimo_dia: r.ultimo_dia || null } });
+  const soltar = () => db("telegram_rotina?empresa_id=eq." + r.empresa_id, { method: "PATCH", prefer: "return=minimal", body: slot === null ? { ultimo_dia: r.ultimo_dia || null } : { ultimo_dia: r.ultimo_dia || null, arte_slot: r.arte_slot ?? null } });
   const fim = (status: string, arte: string | null, extra: Record<string, unknown> = {}) =>
     db("telegram_rotina?empresa_id=eq." + r.empresa_id, { method: "PATCH", prefer: "return=minimal", body: { ultimo_status: status.slice(0, 300), ultima_arte: arte, ultimo_em: new Date().toISOString(), ...extra } });
   let escolha: any = null, fotoSaiu = false;
@@ -387,6 +393,20 @@ async function rodarRotinas(agora: number) {
       }
     }
     const naJanela = hora >= r.hora && hora < r.hora + JANELA_ROTINA_H;
+    // modo "6 artes por dia" (precisa do SQL artes-seis-por-dia): a frase sai uma vez na janela e a arte nos horários de HORAS_ARTE
+    if (r.ativa && r.artes_6x && "arte_slot" in r) {
+      let fraseSaiu6 = false;
+      if (naJanela && r.frase_ativa && r.frase_ultimo_dia !== dia) {
+        const s = await processarFrase(r, dia, agora); res["frase_" + s] = (res["frase_" + s] || 0) + 1;
+        fraseSaiu6 = s === "enviada";
+      }
+      const slotA = HORAS_ARTE.indexOf(hora);
+      if (slotA >= 0 && (r.ultimo_dia !== dia || (r.arte_slot ?? -1) < slotA)) {
+        if (fraseSaiu6) await new Promise((ok) => setTimeout(ok, ESPERA_FRASE_MS));
+        const s = await processarRotina(r, dia, agora, slotA); res[s] = (res[s] || 0) + 1;
+      }
+      continue;
+    }
     if (!naJanela) continue;
     let fraseSaiu = false;
     // frase do dia: antes da arte; se a arte do dia já saiu, a frase de hoje não sai mais
