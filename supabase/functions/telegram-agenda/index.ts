@@ -10,6 +10,7 @@
 //   * se passou mais de 6 horas do horário escolhido, espera o dia seguinte.
 // 3) frase do dia (opcional, telegram_rotina.frase_ativa): uma mensagem de texto por dia, no mesmo horário da rotina,
 //    ~30 segundos ANTES da arte. No máximo 1 por empresa por dia; não sai se a arte do dia já saiu.
+// 4) divulgação do Anuncia Aí nos grupos (opcional, telegram_rotina.divulga_ativa): imagem + texto do dia, só nos grupos extras, em horário próprio.
 // Configuração em "Verify JWT": DESLIGADO (protegida pelo CRON_SECRET).
 
 const env = (k: string) => (globalThis as any).Deno ? (globalThis as any).Deno.env.get(k) : (globalThis as any).process?.env?.[k];
@@ -232,6 +233,62 @@ async function processarFrase(r: any, hoje: string, agora: number) {
   }
 }
 
+// ---------- divulgação do Anuncia Aí nos grupos (opcional, telegram_rotina.divulga_ativa) ----------
+// Todo dia, no horário divulga_hora (Brasília), manda aos grupos de canais_extra (NUNCA ao canal principal) uma imagem + um texto
+// que muda a cada dia, com o link do app. No máximo 1 por empresa por dia. Sem grupo configurado, não envia.
+const APP_URL_DIVULGA = "https://agemanutencaoeletrica-png.github.io/anuncia-ai/";
+const IMAGEM_DIVULGA = APP_URL_DIVULGA + "divulgacao-grupo.jpg";
+const TEXTOS_DIVULGA = [
+  "🎨 Quer artes profissionais para o seu negócio, sem saber desenhar? No Anuncia Aí você escolhe o modelo, põe a sua logo e pronto.",
+  "✍️ Cansou de ficar sem ideia de legenda? O Anuncia Aí já entrega a arte com a legenda pronta para copiar e postar.",
+  "📲 Faça a arte e publique no Telegram, Instagram e WhatsApp em poucos toques, direto do celular.",
+  "🎬 Do post ao vídeo para Reels e Status: o Anuncia Aí cria os dois a partir da mesma arte.",
+  "🗓️ Sem tempo de pensar no que postar? O Anuncia Aí monta uma semana inteira de posts para você revisar e publicar.",
+  "🏷️ A sua marca em todas as artes: logo, cores, telefone e Instagram já saem certinhos, sem digitar de novo.",
+  "🎠 Carrossel com dicas do seu ramo em minutos: boa forma de mostrar que você entende do que faz.",
+  "📅 Dia das Mães, Black Friday, Natal... o Anuncia Aí lembra as datas e já sugere a arte do período.",
+  "🆓 Quer conhecer antes de decidir? Dá para testar o Anuncia Aí sem cadastro, direto no celular.",
+  "🤝 Divulgue o seu negócio com artes bonitas e constantes. Quem posta com frequência é lembrado na hora de contratar.",
+];
+export function textoDivulga(dia: string) {
+  const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5);
+  return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length] + "\n\n👉 Teste grátis: " + APP_URL_DIVULGA;
+}
+async function processarDivulgacao(r: any, hoje: string, agora: number) {
+  const claim = await db("telegram_rotina?empresa_id=eq." + r.empresa_id + "&divulga_ativa=eq.true&or=(divulga_ultimo_dia.is.null,divulga_ultimo_dia.lt." + hoje + ")", { method: "PATCH", body: { divulga_ultimo_dia: hoje } });
+  if (!claim || !claim.length) return "ja_rodou";
+  const soltar = () => db("telegram_rotina?empresa_id=eq." + r.empresa_id, { method: "PATCH", prefer: "return=minimal", body: { divulga_ultimo_dia: r.divulga_ultimo_dia || null } });
+  const fim = (status: string) =>
+    db("telegram_rotina?empresa_id=eq." + r.empresa_id, { method: "PATCH", prefer: "return=minimal", body: { divulga_status: status.slice(0, 300), divulga_ultimo_em: new Date().toISOString() } });
+  try {
+    const empresa = (await db("empresas?select=*&id=eq." + r.empresa_id))[0];
+    if (!empresa || !liberada(empresa, agora)) { await fim("Acesso pausado: regularize a assinatura. A divulgação volta amanhã."); return "bloqueada"; }
+    const t = (await db("telegram?select=canal,token&empresa_id=eq." + r.empresa_id))[0];
+    if (!t) { await fim("Telegram não está configurado em Minha marca."); return "sem_telegram"; }
+    const grupos = destinosExtras(r.canais_extra, t.canal);
+    if (!grupos.length) { await fim("Informe o grupo em “Enviar também para o grupo”. A divulgação não vai para o canal principal."); return "sem_grupo"; }
+    const texto = textoDivulga(hoje), falhas: string[] = [];
+    for (const g of grupos) {
+      try {
+        try { await tg(t.token, "sendPhoto", { chat_id: g, photo: IMAGEM_DIVULGA, caption: texto }); }
+        catch (e) {
+          // a imagem só falha por problema da imagem (ex.: ainda não publicada); se for permissão/grupo, o texto também falharia
+          if (/n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e as Error).message || e))) throw e;
+          await tg(t.token, "sendMessage", { chat_id: g, text: texto });
+        }
+      } catch (e) { console.error(e); falhas.push(g + ": " + String((e as Error).message || e).slice(0, 120)); }
+    }
+    if (falhas.length === grupos.length) { await fim("Não saiu (nova tentativa em até 10 min): " + falhas.join("; ")); await soltar().catch(() => {}); return "erro"; }
+    await fim(falhas.length ? "Saiu em parte. Falhou em: " + falhas.join("; ") : "ok");
+    return "enviada";
+  } catch (e) {
+    console.error(e);
+    await fim("Não saiu (nova tentativa em até 10 min): " + String((e as Error).message || e).slice(0, 250)).catch(() => {});
+    await soltar().catch(() => {});
+    return "erro";
+  }
+}
+
 async function processarRotina(r: any, hoje: string, agora: number) {
   // reserva o dia: só quem conseguir gravar "hoje" publica
   const claim = await db("telegram_rotina?empresa_id=eq." + r.empresa_id + "&ativa=eq.true&or=(ultimo_dia.is.null,ultimo_dia.lt." + hoje + ")", { method: "PATCH", body: { ultimo_dia: hoje } });
@@ -285,8 +342,16 @@ async function rodarRotinas(agora: number) {
   try {
     for (const x of await db("telegram_rotina?select=*&frase_ativa=eq.true") || []) if (!lista.some((y: any) => y.empresa_id === x.empresa_id)) lista.push(x);
   } catch (e) { console.error(e); }
+  // empresas só com a divulgação nos grupos ligada (se o SQL ainda não rodou, a consulta falha e é ignorada)
+  try {
+    for (const x of await db("telegram_rotina?select=*&divulga_ativa=eq.true") || []) if (!lista.some((y: any) => y.empresa_id === x.empresa_id)) lista.push(x);
+  } catch (e) { console.error(e); }
   const res: Record<string, number> = {};
   for (const r of lista) {
+    // divulgação do app nos grupos: horário próprio (divulga_hora), independente da arte e da frase
+    if (r.divulga_ativa && r.divulga_ultimo_dia !== dia && hora >= (r.divulga_hora ?? 12) && hora < (r.divulga_hora ?? 12) + JANELA_ROTINA_H) {
+      const s = await processarDivulgacao(r, dia, agora); res["divulga_" + s] = (res["divulga_" + s] || 0) + 1;
+    }
     const naJanela = hora >= r.hora && hora < r.hora + JANELA_ROTINA_H;
     if (!naJanela) continue;
     let fraseSaiu = false;
