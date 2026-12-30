@@ -241,6 +241,8 @@ const GRUPO_DIVULGA = "https://t.me/anunciaai_bh";
 const INSTAGRAM_DIVULGA = "https://www.instagram.com/ageeletricaepintura/";
 const IMAGEM_DIVULGA = APP_URL_DIVULGA + "divulgacao-grupo.jpg";
 // 5 imagens que giram por dia (a 1ª é a original; as outras são divulgacao-grupo-2..5.jpg)
+// carrossel (álbum do Telegram): capa + 4 slides + fechamento, na ordem; o texto e os links vão na legenda do 1º
+export const CARROSSEL_DIVULGA = [IMAGEM_DIVULGA, ...[2, 3, 4, 5, 6].map((n) => APP_URL_DIVULGA + "divulgacao-grupo-" + n + ".jpg")];
 const IMAGENS_DIVULGA = [IMAGEM_DIVULGA, ...[2, 3, 4, 5].map((n) => APP_URL_DIVULGA + "divulgacao-grupo-" + n + ".jpg")];
 export function imagemDivulga(dia: string) {
   const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5);
@@ -277,11 +279,17 @@ async function processarDivulgacao(r: any, hoje: string, agora: number) {
     if (!grupos.length) { await fim("Informe o grupo em “Enviar também para o grupo”. A divulgação não vai para o canal principal."); return "sem_grupo"; }
     const texto = textoDivulga(hoje), falhas: string[] = [];
     for (const g of grupos) {
+      let carrosselOk = false;
       try {
         try {
+          // 1º: carrossel (álbum) com todos os slides; se falhar por imagem, cai na imagem do dia, depois no texto
+          try { await tg(t.token, "sendMediaGroup", { chat_id: g, media: CARROSSEL_DIVULGA.map((u, i) => i === 0 ? { type: "photo", media: u, caption: texto, parse_mode: "HTML" } : { type: "photo", media: u }) }); carrosselOk = true; }
+          catch (e0) { if (/n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e0 as Error).message || e0))) throw e0; }
+          if (!carrosselOk) {
           // imagem do dia; se ela falhar (ainda não publicada), tenta a original antes de mandar só o texto
           try { await tg(t.token, "sendPhoto", { chat_id: g, photo: imagemDivulga(hoje), caption: texto, parse_mode: "HTML" }); }
           catch (e1) { if (imagemDivulga(hoje) === IMAGEM_DIVULGA || /n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e1 as Error).message || e1))) throw e1; await tg(t.token, "sendPhoto", { chat_id: g, photo: IMAGEM_DIVULGA, caption: texto, parse_mode: "HTML" }); }
+          }
         }
         catch (e) {
           // a imagem só falha por problema da imagem (ex.: ainda não publicada); se for permissão/grupo, o texto também falharia
