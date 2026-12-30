@@ -1748,8 +1748,8 @@
       '<label for="bb-extra" style="margin-top:12px">📣 Enviar também para o grupo (opcional)</label><input id="bb-extra" maxlength="100" placeholder="@anunciaai_bh" value="' + esc((rot.canais_extra || []).join(", ")) + '">' +
       '<p class="mudo peq" style="margin:2px 0 6px">A frase e a arte do dia vão também para este grupo (até 3, separados por vírgula). <b>O robô do Telegram precisa estar dentro do grupo.</b></p>' +
       '<label style="display:flex;gap:8px;align-items:center;font-weight:800;margin-top:12px"><input type="checkbox" id="bb-div" style="width:auto"' + (rot.divulga_ativa ? " checked" : "") + '> 📢 Divulgar o Anuncia Aí no grupo todo dia</label>' +
-      '<p class="mudo peq" style="margin:2px 0 6px">Manda ao <b>grupo</b> (nunca ao canal) uma imagem do app com um texto que muda a cada dia e o link para testar. Usa o grupo do campo acima.</p>' +
-      '<label for="bb-div-hora">Horário da divulgação (Brasília)</label><select id="bb-div-hora">' + horasDiv + "</select>" +
+      '<p class="mudo peq" style="margin:2px 0 6px">Manda ao <b>grupo</b> (nunca ao canal) o carrossel ou uma imagem do app, com um texto que muda e os links para testar. Usa o grupo do campo acima.</p>' +
+      '<p class="mudo peq" style="margin:2px 0 6px">🕒 Sai <b>6 vezes por dia</b> (Brasília): manhã 8h e 10h · tarde 13h e 16h · noite 19h e 21h. Nas 8h, 13h e 19h vai o carrossel; nas outras, uma imagem.</p><select id="bb-div-hora" style="display:none">' + horasDiv + "</select>" +
       '<label>Categorias da rotina (a ordem é a da rotação)</label><div id="bb-cats">' +
       (ordem.length ? ordem.map(function (cat, i) {
         return '<div class="linha" style="gap:6px;margin:4px 0"><label style="display:flex;gap:8px;align-items:center;flex:1;margin:0"><input type="checkbox" data-bc="' + i + '" style="width:auto"' + (marcadas[normCat(cat)] ? " checked" : "") + "> " + esc(cat) + ' <span class="mudo peq">(' + cont(cat) + " ativa(s))</span></label>" +

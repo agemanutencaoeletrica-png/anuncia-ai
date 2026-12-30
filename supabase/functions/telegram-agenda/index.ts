@@ -244,8 +244,8 @@ const IMAGEM_DIVULGA = APP_URL_DIVULGA + "divulgacao-grupo.jpg";
 // carrossel (álbum do Telegram): capa + 4 slides + fechamento, na ordem; o texto e os links vão na legenda do 1º
 export const CARROSSEL_DIVULGA = [IMAGEM_DIVULGA, ...[2, 3, 4, 5, 6].map((n) => APP_URL_DIVULGA + "divulgacao-grupo-" + n + ".jpg")];
 const IMAGENS_DIVULGA = [IMAGEM_DIVULGA, ...[2, 3, 4, 5].map((n) => APP_URL_DIVULGA + "divulgacao-grupo-" + n + ".jpg")];
-export function imagemDivulga(dia: string) {
-  const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5);
+export function imagemDivulga(dia: string, slot = 0) {
+  const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5) * HORAS_DIVULGA.length + slot;
   return IMAGENS_DIVULGA[((n % IMAGENS_DIVULGA.length) + IMAGENS_DIVULGA.length) % IMAGENS_DIVULGA.length];
 }
 const TEXTOS_DIVULGA = [
@@ -260,14 +260,20 @@ const TEXTOS_DIVULGA = [
   "🆓 Quer conhecer antes de decidir? Dá para testar o Anuncia Aí sem cadastro, direto no celular.",
   "🤝 Divulgue o seu negócio com artes bonitas e constantes. Quem posta com frequência é lembrado na hora de contratar.",
 ];
-export function textoDivulga(dia: string) {
-  const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5);
+// 6 horários por dia (Brasília): 2 de manhã, 2 à tarde, 2 à noite. Nas 8h, 13h e 19h vai o carrossel; nas outras, uma imagem.
+export const HORAS_DIVULGA = [8, 10, 13, 16, 19, 21];
+export function textoDivulga(dia: string, slot = 0) {
+  const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5) * HORAS_DIVULGA.length + slot;
   return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "\n\n👉 <a href=\"" + APP_URL_DIVULGA + "\">Testar o Anuncia Aí grátis</a>\n👥 <a href=\"" + GRUPO_DIVULGA + "\">Entrar no grupo do Telegram</a>\n📸 <a href=\"" + INSTAGRAM_DIVULGA + "\">Siga a AGE no Instagram</a>";
 }
-async function processarDivulgacao(r: any, hoje: string, agora: number) {
-  const claim = await db("telegram_rotina?empresa_id=eq." + r.empresa_id + "&divulga_ativa=eq.true&or=(divulga_ultimo_dia.is.null,divulga_ultimo_dia.lt." + hoje + ")", { method: "PATCH", body: { divulga_ultimo_dia: hoje } });
+async function processarDivulgacao(r: any, hoje: string, agora: number, slot: number | null = null) {
+  // slot = nº do horário (0..5) quando o SQL de vários horários já rodou; null = modo antigo (1 por dia)
+  const filtro = slot === null
+    ? "&or=(divulga_ultimo_dia.is.null,divulga_ultimo_dia.lt." + hoje + ")"
+    : "&or=(divulga_ultimo_dia.is.null,divulga_ultimo_dia.lt." + hoje + ",and(divulga_ultimo_dia.eq." + hoje + ",or(divulga_slot.is.null,divulga_slot.lt." + slot + ")))";
+  const claim = await db("telegram_rotina?empresa_id=eq." + r.empresa_id + "&divulga_ativa=eq.true" + filtro, { method: "PATCH", body: slot === null ? { divulga_ultimo_dia: hoje } : { divulga_ultimo_dia: hoje, divulga_slot: slot } });
   if (!claim || !claim.length) return "ja_rodou";
-  const soltar = () => db("telegram_rotina?empresa_id=eq." + r.empresa_id, { method: "PATCH", prefer: "return=minimal", body: { divulga_ultimo_dia: r.divulga_ultimo_dia || null } });
+  const soltar = () => db("telegram_rotina?empresa_id=eq." + r.empresa_id, { method: "PATCH", prefer: "return=minimal", body: slot === null ? { divulga_ultimo_dia: r.divulga_ultimo_dia || null } : { divulga_ultimo_dia: r.divulga_ultimo_dia || null, divulga_slot: r.divulga_slot ?? null } });
   const fim = (status: string) =>
     db("telegram_rotina?empresa_id=eq." + r.empresa_id, { method: "PATCH", prefer: "return=minimal", body: { divulga_status: status.slice(0, 300), divulga_ultimo_em: new Date().toISOString() } });
   try {
@@ -277,18 +283,19 @@ async function processarDivulgacao(r: any, hoje: string, agora: number) {
     if (!t) { await fim("Telegram não está configurado em Minha marca."); return "sem_telegram"; }
     const grupos = destinosExtras(r.canais_extra, t.canal);
     if (!grupos.length) { await fim("Informe o grupo em “Enviar também para o grupo”. A divulgação não vai para o canal principal."); return "sem_grupo"; }
-    const texto = textoDivulga(hoje), falhas: string[] = [];
+    const sl = slot ?? 0, comCarrossel = slot === null || sl % 2 === 0; // 8h, 13h, 19h = carrossel; 10h, 16h, 21h = imagem
+    const texto = textoDivulga(hoje, sl), falhas: string[] = [];
     for (const g of grupos) {
       let carrosselOk = false;
       try {
         try {
           // 1º: carrossel (álbum) com todos os slides; se falhar por imagem, cai na imagem do dia, depois no texto
-          try { await tg(t.token, "sendMediaGroup", { chat_id: g, media: CARROSSEL_DIVULGA.map((u, i) => i === 0 ? { type: "photo", media: u, caption: texto, parse_mode: "HTML" } : { type: "photo", media: u }) }); carrosselOk = true; }
+          if (comCarrossel) try { await tg(t.token, "sendMediaGroup", { chat_id: g, media: CARROSSEL_DIVULGA.map((u, i) => i === 0 ? { type: "photo", media: u, caption: texto, parse_mode: "HTML" } : { type: "photo", media: u }) }); carrosselOk = true; }
           catch (e0) { if (/n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e0 as Error).message || e0))) throw e0; }
           if (!carrosselOk) {
           // imagem do dia; se ela falhar (ainda não publicada), tenta a original antes de mandar só o texto
-          try { await tg(t.token, "sendPhoto", { chat_id: g, photo: imagemDivulga(hoje), caption: texto, parse_mode: "HTML" }); }
-          catch (e1) { if (imagemDivulga(hoje) === IMAGEM_DIVULGA || /n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e1 as Error).message || e1))) throw e1; await tg(t.token, "sendPhoto", { chat_id: g, photo: IMAGEM_DIVULGA, caption: texto, parse_mode: "HTML" }); }
+          try { await tg(t.token, "sendPhoto", { chat_id: g, photo: imagemDivulga(hoje, sl), caption: texto, parse_mode: "HTML" }); }
+          catch (e1) { if (imagemDivulga(hoje, sl) === IMAGEM_DIVULGA || /n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e1 as Error).message || e1))) throw e1; await tg(t.token, "sendPhoto", { chat_id: g, photo: IMAGEM_DIVULGA, caption: texto, parse_mode: "HTML" }); }
           }
         }
         catch (e) {
@@ -368,9 +375,16 @@ async function rodarRotinas(agora: number) {
   } catch (e) { console.error(e); }
   const res: Record<string, number> = {};
   for (const r of lista) {
-    // divulgação do app nos grupos: horário próprio (divulga_hora), independente da arte e da frase
-    if (r.divulga_ativa && r.divulga_ultimo_dia !== dia && hora >= (r.divulga_hora ?? 12) && hora < (r.divulga_hora ?? 12) + JANELA_ROTINA_H) {
-      const s = await processarDivulgacao(r, dia, agora); res["divulga_" + s] = (res["divulga_" + s] || 0) + 1;
+    // divulgação do app nos grupos: 6 horários por dia (HORAS_DIVULGA). Sem a coluna divulga_slot (SQL não rodado), segue o modo antigo: 1 por dia em divulga_hora
+    if (r.divulga_ativa) {
+      if ("divulga_slot" in r) {
+        const slot = HORAS_DIVULGA.indexOf(hora);
+        if (slot >= 0 && (r.divulga_ultimo_dia !== dia || (r.divulga_slot ?? -1) < slot)) {
+          const s = await processarDivulgacao(r, dia, agora, slot); res["divulga_" + s] = (res["divulga_" + s] || 0) + 1;
+        }
+      } else if (r.divulga_ultimo_dia !== dia && hora >= (r.divulga_hora ?? 12) && hora < (r.divulga_hora ?? 12) + JANELA_ROTINA_H) {
+        const s = await processarDivulgacao(r, dia, agora); res["divulga_" + s] = (res["divulga_" + s] || 0) + 1;
+      }
     }
     const naJanela = hora >= r.hora && hora < r.hora + JANELA_ROTINA_H;
     if (!naJanela) continue;
