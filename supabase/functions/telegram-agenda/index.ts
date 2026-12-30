@@ -238,6 +238,7 @@ async function processarFrase(r: any, hoje: string, agora: number) {
 // que muda a cada dia, com o link do app. No máximo 1 por empresa por dia. Sem grupo configurado, não envia.
 const APP_URL_DIVULGA = "https://agemanutencaoeletrica-png.github.io/anuncia-ai/";
 const GRUPO_DIVULGA = "https://t.me/anunciaai_bh";
+const INSTAGRAM_DIVULGA = "https://www.instagram.com/ageeletricaepintura/";
 const IMAGEM_DIVULGA = APP_URL_DIVULGA + "divulgacao-grupo.jpg";
 const TEXTOS_DIVULGA = [
   "🎨 Quer artes profissionais para o seu negócio, sem saber desenhar? No Anuncia Aí você escolhe o modelo, põe a sua logo e pronto.",
@@ -253,7 +254,7 @@ const TEXTOS_DIVULGA = [
 ];
 export function textoDivulga(dia: string) {
   const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5);
-  return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "\n\n👉 <a href=\"" + APP_URL_DIVULGA + "\">Testar o Anuncia Aí grátis</a>\n👥 <a href=\"" + GRUPO_DIVULGA + "\">Entrar no grupo do Telegram</a>";
+  return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "\n\n👉 <a href=\"" + APP_URL_DIVULGA + "\">Testar o Anuncia Aí grátis</a>\n👥 <a href=\"" + GRUPO_DIVULGA + "\">Entrar no grupo do Telegram</a>\n📸 <a href=\"" + INSTAGRAM_DIVULGA + "\">Siga a AGE no Instagram</a>";
 }
 async function processarDivulgacao(r: any, hoje: string, agora: number) {
   const claim = await db("telegram_rotina?empresa_id=eq." + r.empresa_id + "&divulga_ativa=eq.true&or=(divulga_ultimo_dia.is.null,divulga_ultimo_dia.lt." + hoje + ")", { method: "PATCH", body: { divulga_ultimo_dia: hoje } });
