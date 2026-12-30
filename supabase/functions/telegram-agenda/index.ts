@@ -237,6 +237,7 @@ async function processarFrase(r: any, hoje: string, agora: number) {
 // Todo dia, no horário divulga_hora (Brasília), manda aos grupos de canais_extra (NUNCA ao canal principal) uma imagem + um texto
 // que muda a cada dia, com o link do app. No máximo 1 por empresa por dia. Sem grupo configurado, não envia.
 const APP_URL_DIVULGA = "https://agemanutencaoeletrica-png.github.io/anuncia-ai/";
+const GRUPO_DIVULGA = "https://t.me/anunciaai_bh";
 const IMAGEM_DIVULGA = APP_URL_DIVULGA + "divulgacao-grupo.jpg";
 const TEXTOS_DIVULGA = [
   "🎨 Quer artes profissionais para o seu negócio, sem saber desenhar? No Anuncia Aí você escolhe o modelo, põe a sua logo e pronto.",
@@ -252,7 +253,7 @@ const TEXTOS_DIVULGA = [
 ];
 export function textoDivulga(dia: string) {
   const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5);
-  return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length] + "\n\n👉 Teste grátis: " + APP_URL_DIVULGA;
+  return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "\n\n👉 <a href=\"" + APP_URL_DIVULGA + "\">Testar o Anuncia Aí grátis</a>\n👥 <a href=\"" + GRUPO_DIVULGA + "\">Entrar no grupo do Telegram</a>";
 }
 async function processarDivulgacao(r: any, hoje: string, agora: number) {
   const claim = await db("telegram_rotina?empresa_id=eq." + r.empresa_id + "&divulga_ativa=eq.true&or=(divulga_ultimo_dia.is.null,divulga_ultimo_dia.lt." + hoje + ")", { method: "PATCH", body: { divulga_ultimo_dia: hoje } });
@@ -270,11 +271,11 @@ async function processarDivulgacao(r: any, hoje: string, agora: number) {
     const texto = textoDivulga(hoje), falhas: string[] = [];
     for (const g of grupos) {
       try {
-        try { await tg(t.token, "sendPhoto", { chat_id: g, photo: IMAGEM_DIVULGA, caption: texto }); }
+        try { await tg(t.token, "sendPhoto", { chat_id: g, photo: IMAGEM_DIVULGA, caption: texto, parse_mode: "HTML" }); }
         catch (e) {
           // a imagem só falha por problema da imagem (ex.: ainda não publicada); se for permissão/grupo, o texto também falharia
           if (/n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e as Error).message || e))) throw e;
-          await tg(t.token, "sendMessage", { chat_id: g, text: texto });
+          await tg(t.token, "sendMessage", { chat_id: g, text: texto, parse_mode: "HTML", disable_web_page_preview: true });
         }
       } catch (e) { console.error(e); falhas.push(g + ": " + String((e as Error).message || e).slice(0, 120)); }
     }
