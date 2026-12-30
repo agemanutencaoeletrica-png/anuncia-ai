@@ -3,3 +3,7 @@
 alter table public.telegram_rotina
   add column if not exists artes_6x boolean not null default false,
   add column if not exists arte_slot int;
+
+-- O app grava a opção "6 artes por dia"; as colunas da tabela têm permissão por coluna, então esta também precisa (sem isto dá "permission denied for table telegram_rotina"):
+grant insert (artes_6x) on public.telegram_rotina to authenticated;
+grant update (artes_6x) on public.telegram_rotina to authenticated;
