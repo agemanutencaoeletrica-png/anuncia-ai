@@ -240,6 +240,12 @@ const APP_URL_DIVULGA = "https://agemanutencaoeletrica-png.github.io/anuncia-ai/
 const GRUPO_DIVULGA = "https://t.me/anunciaai_bh";
 const INSTAGRAM_DIVULGA = "https://www.instagram.com/ageeletricaepintura/";
 const IMAGEM_DIVULGA = APP_URL_DIVULGA + "divulgacao-grupo.jpg";
+// 5 imagens que giram por dia (a 1ª é a original; as outras são divulgacao-grupo-2..5.jpg)
+const IMAGENS_DIVULGA = [IMAGEM_DIVULGA, ...[2, 3, 4, 5].map((n) => APP_URL_DIVULGA + "divulgacao-grupo-" + n + ".jpg")];
+export function imagemDivulga(dia: string) {
+  const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5);
+  return IMAGENS_DIVULGA[((n % IMAGENS_DIVULGA.length) + IMAGENS_DIVULGA.length) % IMAGENS_DIVULGA.length];
+}
 const TEXTOS_DIVULGA = [
   "🎨 Quer artes profissionais para o seu negócio, sem saber desenhar? No Anuncia Aí você escolhe o modelo, põe a sua logo e pronto.",
   "✍️ Cansou de ficar sem ideia de legenda? O Anuncia Aí já entrega a arte com a legenda pronta para copiar e postar.",
@@ -272,7 +278,11 @@ async function processarDivulgacao(r: any, hoje: string, agora: number) {
     const texto = textoDivulga(hoje), falhas: string[] = [];
     for (const g of grupos) {
       try {
-        try { await tg(t.token, "sendPhoto", { chat_id: g, photo: IMAGEM_DIVULGA, caption: texto, parse_mode: "HTML" }); }
+        try {
+          // imagem do dia; se ela falhar (ainda não publicada), tenta a original antes de mandar só o texto
+          try { await tg(t.token, "sendPhoto", { chat_id: g, photo: imagemDivulga(hoje), caption: texto, parse_mode: "HTML" }); }
+          catch (e1) { if (imagemDivulga(hoje) === IMAGEM_DIVULGA || /n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e1 as Error).message || e1))) throw e1; await tg(t.token, "sendPhoto", { chat_id: g, photo: IMAGEM_DIVULGA, caption: texto, parse_mode: "HTML" }); }
+        }
         catch (e) {
           // a imagem só falha por problema da imagem (ex.: ainda não publicada); se for permissão/grupo, o texto também falharia
           if (/n[ãa]o pode publicar|n[ãa]o encontrado|c[óo]digo do rob[ôo]/i.test(String((e as Error).message || e))) throw e;
