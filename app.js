@@ -1723,7 +1723,7 @@
   function verBiblioteca(c) {
     c.innerHTML = '<div class="cartao"><h2>📚 Biblioteca de artes</h2><p class="mudo peq">Carregando...</p></div>';
     BIB.rascunho = null;
-    Promise.all([carregarBib(), statusTelegram()]).then(function (r) { montarBiblioteca(c, r[1]); })
+    Promise.all([carregarBib(), statusTelegram()]).then(function (r) { montarBiblioteca(c, r[1]); if (window.AN_DIVULGACAO) { var dv = document.createElement("div"); dv.id = "bb-divulgacao"; c.appendChild(dv); window.AN_DIVULGACAO.ver(dv); } })
       .catch(function (e) { c.innerHTML = '<div class="cartao"><h2>📚 Biblioteca de artes</h2><div class="aviso erro peq">' + esc(erroBib(e)) + "</div></div>"; });
   }
   function montarBiblioteca(c, st) {
