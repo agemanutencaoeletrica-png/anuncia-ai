@@ -73,9 +73,15 @@
       var yy = bloco(cx, tela.t, P, topo + 100, larg, 420, 92, 54, "800", txt, 1.12) + 30;
       yy = bloco(cx, tela.x, P, yy, larg, 200, 46, 30, "500", txt2, 1.3) + 40;
       var cont = [e.whatsapp ? "WhatsApp: " + e.whatsapp : "", e.instagram ? "Instagram: " + (/^@/.test(e.instagram) ? e.instagram : "@" + e.instagram) : "", e.site ? e.site : "", e.cidade ? e.cidade + (e.endereco ? " · " + e.endereco : "") : "", e.horario || ""].filter(Boolean);
-      var bh = cont.length * 62 + 50; cx.fillStyle = "rgba(255,255,255,.16)"; cx.beginPath(); cx.roundRect ? cx.roundRect(P, yy, larg, bh, 28) : cx.rect(P, yy, larg, bh); cx.fill();
+      // cada contato quebra em mais de uma linha se não couber (antes o endereço era cortado na borda)
+      cx.font = "700 40px " + FONTE;
+      var linhas = []; cont.forEach(function (c0) {
+        var cur = ""; String(c0).split(" ").forEach(function (w0) { var t0 = cur ? cur + " " + w0 : w0; if (cx.measureText(t0).width <= larg - 72 || !cur) cur = t0; else { linhas.push(cur); cur = w0; } });
+        if (cur) linhas.push(cur);
+      });
+      var bh = linhas.length * 54 + 50; cx.fillStyle = "rgba(255,255,255,.16)"; cx.beginPath(); cx.roundRect ? cx.roundRect(P, yy, larg, bh, 28) : cx.rect(P, yy, larg, bh); cx.fill();
       cx.font = "700 40px " + FONTE; cx.fillStyle = txt; cx.textBaseline = "middle"; cx.textAlign = "left";
-      cont.forEach(function (c0, q) { cx.fillText(c0.slice(0, 44), P + 36, yy + 25 + 31 + q * 62); });
+      linhas.forEach(function (c0, q) { cx.fillText(c0, P + 36, yy + 25 + 27 + q * 54); });
     }
     // rodapé: pontos de progresso + "arraste"
     var dy = H - 96, dw = 26, gap = 18, tot = n * dw + (n - 1) * gap, dx = P;
