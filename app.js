@@ -1930,12 +1930,19 @@
       if (st.indisponivel) { el.innerHTML = '<h2>📢 Telegram</h2><div class="aviso peq">A publicação no Telegram ainda não foi ativada no servidor.</div>'; return; }
       el.innerHTML = '<h2>📢 Telegram</h2><p class="mudo peq">Publique a arte direto no seu canal ou grupo do Telegram, com um clique em Criar arte.</p>' +
         (st.configurado ? '<div class="aviso ok peq">✅ Ligado ao canal <b>' + esc(st.canal) + "</b></div>" : "") +
-        '<details' + (st.configurado ? "" : " open") + '><summary class="peq" style="cursor:pointer;font-weight:700">Como ligar (uma vez, uns 5 minutos)</summary><ol class="peq">' +
-        '<li>No Telegram, abra o <b>@BotFather</b>, envie <b>/newbot</b> e escolha um nome (ex.: “Minha Empresa Posts”) e um usuário que termine em <b>bot</b>.</li>' +
-        '<li>O @BotFather responde com o <b>código do robô</b> (números, dois-pontos e letras). Copie e cole abaixo.</li>' +
-        '<li>No seu canal: <b>Administradores → Adicionar administrador</b>, procure o robô e deixe ligada a permissão <b>Publicar mensagens</b>.</li>' +
-        '<li>Escreva o @ do canal abaixo, salve e toque em <b>Testar</b>.</li></ol>' +
-        '<p class="peq mudo">🔒 O código do robô fica guardado só no servidor: depois de salvo, nem o app consegue ver. Não mande esse código para ninguém.</p></details>' +
+        (st.configurado ? '<p class="peq mudo" style="margin:6px 0">Canal e código salvos. Para confirmar que o robô consegue publicar, toque em <b>🔎 Testar</b>.</p>' : '<div class="aviso peq">⬜ Ainda não ligado. Siga o passo a passo abaixo (são 5 etapas, uma vez só).</div>') +
+        '<details' + (st.configurado ? "" : " open") + '><summary class="peq" style="cursor:pointer;font-weight:700">Como ligar, passo a passo (uma vez, uns 5 a 10 minutos)</summary><ol class="peq">' +
+        '<li><b>Crie o canal</b> (ou use um grupo que você já tem). No Telegram: toque no lápis ✏️ → <b>Novo canal</b> → escreva o nome → em <b>Tipo do canal</b> escolha <b>Público</b> e crie um endereço (ex.: <b>minhaempresa</b>, vira @minhaempresa). Canal <b>privado</b> também funciona, mas aí é preciso o número do canal; para começar, use público.</li>' +
+        '<li><b>Crie o robô.</b> Abra <a href="https://t.me/BotFather" target="_blank" rel="noopener"><b>@BotFather</b></a>, envie <b>/newbot</b>, escolha um nome (ex.: “Minha Empresa Posts”) e um usuário que termine em <b>bot</b>.</li>' +
+        '<li>O @BotFather responde com o <b>código do robô</b>: números, dois-pontos e letras (ex.: 123456789:ABC…). Toque na mensagem, copie e guarde para o passo 5. <b>Não mande esse código para ninguém.</b></li>' +
+        '<li><b>Coloque o robô como administrador.</b> No canal: nome do canal → <b>Administradores</b> → <b>Adicionar administrador</b> → procure o robô pelo nome do usuário (termina em bot) → deixe ligada a permissão <b>Publicar mensagens</b> → Salvar. <i>Em grupo:</i> <b>Adicionar membro</b> e depois torne-o administrador.</li>' +
+        '<li>Aqui embaixo, escreva o <b>@ do canal</b> e cole o <b>código do robô</b>. Toque em <b>Salvar</b> e depois em <b>🔎 Testar</b>.</li></ol>' +
+        '<p class="peq"><b>Se der erro:</b></p><ul class="peq">' +
+        '<li><b>“O robô não pode publicar no canal”</b>: ele não é administrador do canal, ou falta a permissão <b>Publicar mensagens</b>. Refaça o passo 4.</li>' +
+        '<li><b>“Canal não encontrado”</b>: confira o @ (sem espaço, sem erro de letra). Em canal público, o @ é o endereço que você criou no passo 1.</li>' +
+        '<li><b>“O código do robô não vale mais”</b> ou <b>“Código do robô inválido”</b>: copie de novo a linha inteira que o @BotFather mandou, com os dois-pontos, sem espaço no começo ou no fim.</li>' +
+        '<li>Preencheu e ainda assim falhou? Fale com a gente pelo WhatsApp do suporte (Sugestões).</li></ul>' +
+        '<p class="peq mudo">🔒 O código do robô fica guardado só no servidor: depois de salvo, nem o app consegue ver.</p></details>' +
         '<div class="duas"><div><label for="tg-canal">Canal ou grupo</label><input id="tg-canal" name="tg-canal" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@seucanal ou t.me/seucanal" value="' + esc(st.canal || "") + '"></div>' +
         '<div><label for="tg-token">Código do robô</label><div style="position:relative"><input id="tg-token" name="tg-codigo-robo" type="password" autocomplete="new-password" data-lpignore="true" maxlength="80" style="padding-right:52px" placeholder="' + (st.configurado ? "já salvo (cole só para trocar)" : "123456789:ABC...") + '"><button type="button" class="texto" data-ver-senha="tg-token" aria-label="Mostrar o código" style="position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:20px">👁</button></div></div></div>' +
         '<div id="tg-msg"></div><div class="acoes"><button class="prim" id="tg-salvar">Salvar</button>' + (st.configurado ? '<button id="tg-testar">🔎 Testar</button><button class="perigo" id="tg-remover">Desligar</button>' : "") + "</div>";
