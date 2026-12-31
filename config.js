@@ -10,7 +10,7 @@ window.ANUNCIA_CONFIG = {
 
   // Seu contato de suporte (aparece no app e no site)
   SUPORTE_WHATSAPP: "(31) 98858-9772",
-  SUPORTE_EMAIL: "",
+  SUPORTE_EMAIL: "agemanutencaoeletrica@gmail.com",
 
   // 🤝 Nome da rede de empresas (vitrine, guia, convite). Para trocar, é só mudar aqui.
   NOME_REDE: "AGE Conecta",
