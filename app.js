@@ -701,7 +701,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px">' + zoomHtml() + '<canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-slides" title="Várias fotos em sequência, com zoom lento e a arte no final">🎞 Vídeo com várias fotos</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Cinema"><option value="filme">Rolo de filme (espiral 3D)</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-slides" title="Várias fotos em sequência, com zoom lento e a arte no final">🎞 Vídeo com várias fotos</button><button id="ar-cortina" class="oculto" title="Mostra o antes e uma cortina revela o depois">↔️ Vídeo antes e depois (cortina)</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Cinema"><option value="filme">Rolo de filme (espiral 3D)</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -837,6 +837,21 @@
       };
     }
     $("#ar-slides", c).onclick = abrirSlides;
+    // ↔️ vídeo de antes e depois com cortina: só no modelo "Antes e depois", com as duas fotos colocadas
+    function fazerCortina() {
+      var b = $("#ar-cortina", c), leg = $("#ar-leg").value;
+      if (!arte.fotos[0] || !arte.fotos[1]) { A.avisar("Coloque as duas fotos (Antes e Depois) para gravar a cortina.", "erro"); return; }
+      A.ocupado(b, true, "Gravando " + Math.round(segundosAntesDepois()) + " s — não saia desta tela...");
+      R.garantirQr().catch(function () {}).then(function () {
+        var st = document.createElement("canvas");
+        R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
+        return gerarAntesDepois(arte.fotos[0], arte.fotos[1], st);
+      }).then(function (v) {
+        var f = new File([v.blob], "anuncia-ai-antes-depois-" + Date.now() + "." + v.ext, { type: v.blob.type });
+        A.ocupado(b, false); previaVideo(v, f, leg, fazerCortina);
+      }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
+    }
+    if ($("#ar-cortina", c)) { $("#ar-cortina", c).classList.toggle("oculto", arte.modelo !== "antes_depois"); $("#ar-cortina", c).onclick = fazerCortina; }
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
     ligaRedesLeg(c, "ar-redes", function () { return $("#ar-leg").value; });
     $("#ar-vit", c).onclick = function () {
@@ -1134,15 +1149,12 @@
     });
   }
 
-  // 🎞 Vídeo com várias fotos em sequência: cada foto (2 a 6) aparece em tela cheia com zoom lento (Ken Burns) e some com transição suave (fade);
-  // no fim entra a arte pronta (modelo atual, formato Story). Sem texto sobre as fotos além do nome e WhatsApp da empresa. Mesmo modo leve do gerarVideo.
-  var SL_D = 3.2, SL_X = 0.7, SL_F = 3.5;   // segundos por foto, duração do fade e da arte final
-  function segundosSlides(n) { return Math.round((n * SL_D + SL_F) * 10) / 10; }
-  function gerarSlides(imgs, fonteArte) {
+  // grava um vídeo vertical 1080x1920: a cada quadro chama desenhar(cx, tt) (tt = segundos desde o início; o contexto já vem escalado para 1080x1920).
+  // Usado pelos vídeos de várias fotos e de antes e depois. Mesmo modo leve (720x1280) e mesma regra de ficar na tela do 🎬 Vídeo comum.
+  function gravarQuadros(segundos, desenhar) {
     return new Promise(function (ok, falha) {
-      var t = tipoVideo(), W = 1080, H = 1920, N = imgs.length, segundos = segundosSlides(N);
-      var ERRO_GRAVA = "Este navegador não grava vídeo. Use o Chrome no celular.";
-      if (!t || !N) return falha(new Error(ERRO_GRAVA));
+      var t = tipoVideo(), W = 1080, H = 1920, ERRO_GRAVA = "Este navegador não grava vídeo. Use o Chrome no celular.";
+      if (!t) return falha(new Error(ERRO_GRAVA));
       var ES = (function () { try { return localStorage.getItem("anuncia_video_leve") === "1" ? 2 / 3 : 1; } catch (e) { return 1; } })(), leve = ES < 1, nq = 0, saiu = false;
       var cv = document.createElement("canvas"); cv.width = Math.round(W * ES); cv.height = Math.round(H * ES);
       var cx = cv.getContext("2d"), cap = cv.captureStream ? cv.captureStream(30) : null;
@@ -1156,51 +1168,94 @@
       rec.onerror = function (ev) { limpa(); falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
       rec.onstop = function () {
         limpa();
-        if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Toque em 🎞 de novo e fique nesta tela até terminar (" + Math.round(segundos) + " segundos)."));
+        if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Grave de novo e fique nesta tela até terminar (" + Math.round(segundos) + " segundos)."));
         var b = new Blob(parts, { type: t.mime.split(";")[0] }), fps = nq / (segundos + 0.45);
         if (!leve && fps < 15) { try { localStorage.setItem("anuncia_video_leve", "1"); } catch (e) { /* sem armazenamento */ } }
         b.size > 1000 ? ok({ blob: b, ext: t.ext, seg: Math.round(segundos), fps: fps, leve: leve, travou: !leve && fps < 15 }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
       };
-      // fotos reduzidas (no máximo 2400 px no maior lado) para poupar memória; o zoom corta o retângulo certo da foto, então a nitidez se mantém
-      var ph = imgs.map(function (im) {
-        var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.min(1, 2400 / Math.max(iw, ih));
-        var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
-        var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height); return c;
-      });
-      var cena = cenaVertical(fonteArte, 140, 320);
-      var nome = String(E.nome || ""), zap = String(E.whatsapp || "");
-      function suave(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-      function rotulo() {   // faixa escura embaixo (acima da zona do Reels/Story) com o nome da empresa e o WhatsApp
-        var g = cx.createLinearGradient(0, H - 640, 0, H - 280); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)");
-        cx.fillStyle = g; cx.fillRect(0, H - 640, W, 360);
-        cx.textAlign = "center"; cx.fillStyle = "#fff"; cx.shadowColor = "rgba(0,0,0,.6)"; cx.shadowBlur = 12;
-        var f1 = 58; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; while (f1 > 30 && cx.measureText(nome).width > 920) { f1 -= 2; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; }
-        if (nome) cx.fillText(nome, W / 2, H - 395);
-        if (zap) { cx.font = "600 42px system-ui, Arial, sans-serif"; cx.fillText("WhatsApp " + zap, W / 2, H - 335); }
-        cx.shadowBlur = 0; cx.textAlign = "start";
-      }
-      function fotoNoQuadro(i, tt) {
-        var im = ph[i], iw = im.width, ih = im.height, kc = Math.max(W / iw, H / ih), pr = Math.max(0, Math.min(1, (tt - i * SL_D) / (SL_D + SL_X)));
-        var z = i % 2 === 0 ? 1 + 0.12 * pr : 1.12 - 0.12 * pr, sw = W / (kc * z), sh = H / (kc * z), mx = (iw - sw) / 2, fx = (i % 2 ? -1 : 1) * (pr - 0.5) * 1.2;
-        cx.drawImage(im, mx + fx * mx, (ih - sh) / 2, sw, sh, 0, 0, W, H);
-        rotulo();
-      }
       var ini = performance.now(), dur = segundos * 1000;
       function quadro(agora) {
         var tt = Math.min(segundos, (agora - ini) / 1000); nq++;
-        cx.setTransform(ES, 0, 0, ES, 0, 0); cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
-        for (var i = 0; i <= N; i++) {
-          var ti = i * SL_D; if (tt < ti) break;
-          var al = i === 0 ? 1 : suave((tt - ti) / SL_X);
-          if (i < N && tt >= (i + 1) * SL_D + SL_X) continue;   // já coberta pela seguinte
-          cx.globalAlpha = al;
-          if (i < N) fotoNoQuadro(i, tt);
-          else { var pa = Math.max(0, Math.min(1, (tt - ti) / SL_F)), za = 1 + 0.04 * pa; cx.save(); cx.translate(W / 2, H / 2); cx.scale(za, za); cx.drawImage(cena, -W / 2, -H / 2, W, H); cx.restore(); }
-          cx.globalAlpha = 1;
-        }
+        cx.setTransform(ES, 0, 0, ES, 0, 0); cx.globalAlpha = 1; cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+        desenhar(cx, tt);
+        cx.globalAlpha = 1;
         if (agora - ini < dur) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e2) { limpa(); falha(e2); } }, 450);
       }
       rec.start(500); requestAnimationFrame(quadro);
+    });
+  }
+  function suaveX(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  // reduz a foto (no máximo 2400 px no maior lado) para poupar memória; os vídeos cortam o retângulo certo, então a nitidez se mantém
+  function fotoLeve(im) {
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.min(1, 2400 / Math.max(iw, ih));
+    var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
+    var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height); return c;
+  }
+  // 🎞 Vídeo com várias fotos em sequência: cada foto (2 a 6) aparece em tela cheia com zoom lento (Ken Burns) e some com transição suave (fade);
+  // no fim entra a arte pronta (modelo atual, formato Story). Sem texto sobre as fotos além do nome e WhatsApp da empresa.
+  var SL_D = 3.2, SL_X = 0.7, SL_F = 3.5;   // segundos por foto, duração do fade e da arte final
+  function segundosSlides(n) { return Math.round((n * SL_D + SL_F) * 10) / 10; }
+  function gerarSlides(imgs, fonteArte) {
+    var W = 1080, H = 1920, N = imgs.length;
+    if (!N) return Promise.reject(new Error("Escolha as fotos."));
+    var ph = imgs.map(fotoLeve), cena = cenaVertical(fonteArte, 140, 320), nome = String(E.nome || ""), zap = String(E.whatsapp || "");
+    function rotulo(cx) {   // faixa escura embaixo (acima da zona do Reels/Story) com o nome da empresa e o WhatsApp
+      var g = cx.createLinearGradient(0, H - 640, 0, H - 280); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)");
+      cx.fillStyle = g; cx.fillRect(0, H - 640, W, 360);
+      cx.textAlign = "center"; cx.fillStyle = "#fff"; cx.shadowColor = "rgba(0,0,0,.6)"; cx.shadowBlur = 12;
+      var f1 = 58; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; while (f1 > 30 && cx.measureText(nome).width > 920) { f1 -= 2; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; }
+      if (nome) cx.fillText(nome, W / 2, H - 395);
+      if (zap) { cx.font = "600 42px system-ui, Arial, sans-serif"; cx.fillText("WhatsApp " + zap, W / 2, H - 335); }
+      cx.shadowBlur = 0; cx.textAlign = "start";
+    }
+    function fotoNoQuadro(cx, i, tt) {
+      var im = ph[i], iw = im.width, ih = im.height, kc = Math.max(W / iw, H / ih), pr = Math.max(0, Math.min(1, (tt - i * SL_D) / (SL_D + SL_X)));
+      var z = i % 2 === 0 ? 1 + 0.12 * pr : 1.12 - 0.12 * pr, sw = W / (kc * z), sh = H / (kc * z), mx = (iw - sw) / 2, fx = (i % 2 ? -1 : 1) * (pr - 0.5) * 1.2;
+      cx.drawImage(im, mx + fx * mx, (ih - sh) / 2, sw, sh, 0, 0, W, H);
+      rotulo(cx);
+    }
+    return gravarQuadros(segundosSlides(N), function (cx, tt) {
+      for (var i = 0; i <= N; i++) {
+        var ti = i * SL_D; if (tt < ti) break;
+        var al = i === 0 ? 1 : suaveX((tt - ti) / SL_X);
+        if (i < N && tt >= (i + 1) * SL_D + SL_X) continue;   // já coberta pela seguinte
+        cx.globalAlpha = al;
+        if (i < N) fotoNoQuadro(cx, i, tt);
+        else { var pa = Math.max(0, Math.min(1, (tt - ti) / SL_F)), za = 1 + 0.04 * pa; cx.save(); cx.translate(W / 2, H / 2); cx.scale(za, za); cx.drawImage(cena, -W / 2, -H / 2, W, H); cx.restore(); }
+        cx.globalAlpha = 1;
+      }
+    });
+  }
+  // ↔️ Vídeo de antes e depois com CORTINA: mostra o "antes", uma linha branca varre da esquerda para a direita revelando o "depois", segura, e no fim entra a arte pronta.
+  var AD_PARADO = 1.4, AD_CORTINA = 3.2, AD_DEPOIS = 2.0, AD_X = 0.7, AD_ARTE = 3.5;   // segundos
+  function segundosAntesDepois() { return Math.round((AD_PARADO + AD_CORTINA + AD_DEPOIS + AD_ARTE) * 10) / 10; }
+  function gerarAntesDepois(imgAntes, imgDepois, fonteArte) {
+    var W = 1080, H = 1920, FX = 40, FY = 190, FW = 1000, FH = 1400;   // quadro das fotos (dentro da área segura: topo 140, base 320)
+    var A = fotoLeve(imgAntes), D = fotoLeve(imgDepois), cena = cenaVertical(fonteArte, 140, 320), seg = segundosAntesDepois();
+    var fundo = cenaVertical(imgDepois, 0, 0, "fundo");   // fundo desfocado com as cores da foto do depois
+    var T1 = AD_PARADO, T2 = AD_PARADO + AD_CORTINA, T3 = T2 + AD_DEPOIS;
+    function foto(cx, im, tt) {   // preenche o quadro (corta as bordas) com zoom lento de 6%
+      var kc = Math.max(FW / im.width, FH / im.height), z = 1 + 0.06 * (tt / seg), sw = FW / (kc * z), sh = FH / (kc * z);
+      cx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, FX, FY, FW, FH);
+    }
+    function etiqueta(cx, texto, x, alinha, alfa) {
+      cx.save(); cx.globalAlpha = alfa; cx.font = "800 52px system-ui, Arial, sans-serif"; var w = cx.measureText(texto).width + 56, x0 = alinha === "e" ? x : x - w;
+      cx.fillStyle = "rgba(0,0,0,.62)"; cx.beginPath(); cx.roundRect ? cx.roundRect(x0, FY + 30, w, 84, 42) : cx.rect(x0, FY + 30, w, 84); cx.fill();
+      cx.fillStyle = "#fff"; cx.textBaseline = "middle"; cx.fillText(texto, x0 + 28, FY + 73); cx.restore();
+    }
+    return gravarQuadros(seg, function (cx, tt) {
+      cx.drawImage(fundo, 0, 0, W, H); cx.fillStyle = "rgba(0,0,0,.35)"; cx.fillRect(0, 0, W, H);
+      var p = suaveX((tt - T1) / (T2 - T1)), lx = FX + FW * p;
+      cx.save(); cx.beginPath(); cx.rect(FX, FY, FW, FH); cx.clip();
+      foto(cx, A, tt);
+      if (p > 0) { cx.save(); cx.beginPath(); cx.rect(FX, FY, FW * p, FH); cx.clip(); foto(cx, D, tt); cx.restore(); }
+      cx.restore();
+      if (tt >= T1 && tt <= T2) {   // linha da cortina com a "alça" circular
+        cx.save(); cx.shadowColor = "rgba(0,0,0,.45)"; cx.shadowBlur = 16; cx.fillStyle = "#fff"; cx.fillRect(lx - 4, FY, 8, FH);
+        cx.beginPath(); cx.arc(lx, FY + FH / 2, 44, 0, Math.PI * 2); cx.fill(); cx.shadowBlur = 0; cx.fillStyle = "#222"; cx.font = "800 40px system-ui, Arial, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("↔", lx, FY + FH / 2 + 2); cx.restore();
+      }
+      etiqueta(cx, "ANTES", FX + 24, "e", p < 0.98 ? 1 : 0); etiqueta(cx, "DEPOIS", FX + FW - 24, "d", p > 0.02 ? 1 : 0);
+      if (tt > T3) { cx.globalAlpha = suaveX((tt - T3) / AD_X); var za = 1 + 0.04 * Math.min(1, (tt - T3) / AD_ARTE); cx.save(); cx.translate(W / 2, H / 2); cx.scale(za, za); cx.drawImage(cena, -W / 2, -H / 2, W, H); cx.restore(); cx.globalAlpha = 1; }
     });
   }
 
