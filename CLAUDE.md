@@ -32,7 +32,7 @@ Vídeo só para aprovar: dizer que ainda não entra no app. Mudou o vídeo = nom
 - Faltava: segredos completos (Brevo, `MP_WEBHOOK_SECRET`, `APP_URL`, `CRON_SECRET`), `agendar.sql` (cobrança diária), GitHub Pages,
   teste de ponta a ponta com credenciais de teste, depois token de produção.
 - Ligar "Confirm email" no Supabase depois do Brevo (evita testes grátis em excesso).
-- `SUPORTE_EMAIL` no `config.js` está vazio.
+- `SUPORTE_EMAIL` no `config.js` = e-mail da AGE (preenchido em 31/12/2026, com autorização do dono; aparece em Termos e Privacidade e é público).
 
 - Agendamento no Telegram (opcional, ainda não ligado no servidor até o dono rodar os SQLs): tabela `telegram_agenda` + bucket privado `agendadas`, função `telegram-agenda` (cron */10), botão em Criar arte. Não há publicação automática no Instagram/Facebook (exige revisão da Meta).
 
