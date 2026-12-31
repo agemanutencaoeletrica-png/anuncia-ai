@@ -701,7 +701,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px">' + zoomHtml() + '<canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Cinema"><option value="filme">Rolo de filme (espiral 3D)</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-slides" title="Várias fotos em sequência, com zoom lento e a arte no final">🎞 Vídeo com várias fotos</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Cinema"><option value="filme">Rolo de filme (espiral 3D)</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -789,6 +789,54 @@
     (function () { var sd = $("#ar-dur", c); if (sd) { sd.value = String(duracaoVideo()); sd.onchange = function () { try { localStorage.setItem("anuncia_video_seg", sd.value); } catch (e) {} }; } })();
     (function () { var se = $("#ar-efeito", c); if (!se) return; try { se.value = localStorage.getItem("anuncia_efeito") || "pulo"; } catch (e) {} se.onchange = function () { try { localStorage.setItem("anuncia_efeito", se.value); } catch (e) {} }; })();
     $("#ar-video", c).onclick = function () { antesDeSair(fazerVideo); };
+    // 🎞 vídeo com várias fotos: escolhe de 2 a 6 fotos, grava (fotos com zoom lento + arte no fim) e abre a prévia
+    var slFotos = [];   // { im: Image, url }
+    function abrirSlides() {
+      var j = A.janela('<p class="mudo peq" style="margin:0 0 8px">Escolha de <b>2 a 6 fotos</b>, na ordem em que devem aparecer. Cada uma fica uns 3 segundos, com zoom lento, e no fim entra a sua arte. Fique nesta tela durante a gravação.</p>' +
+        '<label class="botao peq" style="cursor:pointer;display:inline-block">📷 Escolher fotos<input id="sl-arq" type="file" accept="image/*" multiple style="display:none"></label>' +
+        '<div id="sl-lista" class="linha" style="flex-wrap:wrap;gap:8px;margin:10px 0"></div><p id="sl-info" class="peq mudo"></p><div id="sl-msg"></div>' +
+        '<div class="acoes"><button class="prim" id="sl-gravar">🎞 Gravar o vídeo</button><button id="sl-x">Fechar</button></div>', { titulo: "🎞 Vídeo com várias fotos", fixa: true });
+      var el = j.el;
+      function lista() {
+        $("#sl-lista", el).innerHTML = slFotos.map(function (f, i) {
+          return '<div style="position:relative"><img src="' + f.url + '" alt="Foto ' + (i + 1) + '" style="width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--borda)"><button type="button" class="texto" data-sl-x="' + i + '" aria-label="Tirar a foto ' + (i + 1) + '" style="position:absolute;top:-6px;right:-6px;background:#fff;border-radius:50%;width:24px;height:24px;line-height:20px;padding:0">✖</button><span class="peq" style="position:absolute;left:4px;bottom:2px;color:#fff;text-shadow:0 0 3px #000">' + (i + 1) + "</span></div>";
+        }).join("");
+        $$("[data-sl-x]", el).forEach(function (b) { b.onclick = function () { var f = slFotos.splice(Number(b.dataset.slX), 1)[0]; if (f) URL.revokeObjectURL(f.url); lista(); }; });
+        var n = slFotos.length; $("#sl-info", el).textContent = n ? n + " foto" + (n > 1 ? "s" : "") + (n >= 2 ? " · o vídeo terá cerca de " + Math.round(segundosSlides(n)) + " segundos" : " · escolha pelo menos 2") : "Nenhuma foto escolhida ainda.";
+      }
+      lista();
+      $("#sl-arq", el).onchange = function () {
+        var fs = Array.prototype.slice.call(this.files || []).filter(function (f) { return /^image\//.test(f.type); }), livre = 6 - slFotos.length; this.value = "";
+        if (fs.length > livre) $("#sl-msg", el).innerHTML = '<div class="aviso peq">O vídeo aceita no máximo 6 fotos: usei só as primeiras.</div>';
+        // carrega todas e só então coloca na lista, NA ORDEM ESCOLHIDA (cada foto termina de carregar em momentos diferentes)
+        Promise.all(fs.slice(0, Math.max(0, livre)).map(function (f) {
+          return new Promise(function (res) {
+            var u = URL.createObjectURL(f), im = new Image();
+            im.onload = function () { res({ im: im, url: u }); };
+            im.onerror = function () { URL.revokeObjectURL(u); res(null); };
+            im.src = u;
+          });
+        })).then(function (r) {
+          var boas = r.filter(Boolean); boas.forEach(function (x) { slFotos.push(x); }); lista();
+          if (boas.length < r.length) $("#sl-msg", el).innerHTML = '<div class="aviso erro peq">Não consegui abrir ' + (r.length - boas.length) + ' foto(s).</div>';
+        });
+      };
+      $("#sl-x", el).onclick = j.fechar;
+      $("#sl-gravar", el).onclick = function () {
+        if (slFotos.length < 2) { $("#sl-msg", el).innerHTML = '<div class="aviso erro peq">Escolha pelo menos 2 fotos.</div>'; return; }
+        var b = this, leg = $("#ar-leg").value, imgs = slFotos.map(function (f) { return f.im; });
+        A.ocupado(b, true, "Gravando " + Math.round(segundosSlides(imgs.length)) + " s — não saia desta tela...");
+        R.garantirQr().catch(function () {}).then(function () {
+          var st = document.createElement("canvas");
+          R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
+          return gerarSlides(imgs, st);
+        }).then(function (v) {
+          var f = new File([v.blob], "anuncia-ai-fotos-" + Date.now() + "." + v.ext, { type: v.blob.type });
+          A.ocupado(b, false); j.fechar(); previaVideo(v, f, leg, abrirSlides);
+        }).catch(function (e) { A.ocupado(b, false); $("#sl-msg", el).innerHTML = '<div class="aviso erro">' + esc(A.msgErro(e)) + "</div>"; });
+      };
+    }
+    $("#ar-slides", c).onclick = abrirSlides;
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
     ligaRedesLeg(c, "ar-redes", function () { return $("#ar-leg").value; });
     $("#ar-vit", c).onclick = function () {
@@ -1081,6 +1129,76 @@
           cx.save(); cx.setTransform(ES, 0, 0, ES, 0, 0); cx.globalAlpha = fa; cx.drawImage(fc, 0, 0, W, H); cx.restore();
         }
         if (p < 1) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e2) { limpa(); falha(e2); } }, 450);
+      }
+      rec.start(500); requestAnimationFrame(quadro);
+    });
+  }
+
+  // 🎞 Vídeo com várias fotos em sequência: cada foto (2 a 6) aparece em tela cheia com zoom lento (Ken Burns) e some com transição suave (fade);
+  // no fim entra a arte pronta (modelo atual, formato Story). Sem texto sobre as fotos além do nome e WhatsApp da empresa. Mesmo modo leve do gerarVideo.
+  var SL_D = 3.2, SL_X = 0.7, SL_F = 3.5;   // segundos por foto, duração do fade e da arte final
+  function segundosSlides(n) { return Math.round((n * SL_D + SL_F) * 10) / 10; }
+  function gerarSlides(imgs, fonteArte) {
+    return new Promise(function (ok, falha) {
+      var t = tipoVideo(), W = 1080, H = 1920, N = imgs.length, segundos = segundosSlides(N);
+      var ERRO_GRAVA = "Este navegador não grava vídeo. Use o Chrome no celular.";
+      if (!t || !N) return falha(new Error(ERRO_GRAVA));
+      var ES = (function () { try { return localStorage.getItem("anuncia_video_leve") === "1" ? 2 / 3 : 1; } catch (e) { return 1; } })(), leve = ES < 1, nq = 0, saiu = false;
+      var cv = document.createElement("canvas"); cv.width = Math.round(W * ES); cv.height = Math.round(H * ES);
+      var cx = cv.getContext("2d"), cap = cv.captureStream ? cv.captureStream(30) : null;
+      if (!cap) return falha(new Error(ERRO_GRAVA));
+      var parts = [], rec;
+      try { rec = new MediaRecorder(cap, { mimeType: t.mime, videoBitsPerSecond: Math.round(6000000 * ES * ES) }); } catch (e) { return falha(e); }
+      function vis() { if (document.hidden) saiu = true; }
+      document.addEventListener("visibilitychange", vis);
+      function limpa() { document.removeEventListener("visibilitychange", vis); }
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) parts.push(ev.data); };
+      rec.onerror = function (ev) { limpa(); falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
+      rec.onstop = function () {
+        limpa();
+        if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Toque em 🎞 de novo e fique nesta tela até terminar (" + Math.round(segundos) + " segundos)."));
+        var b = new Blob(parts, { type: t.mime.split(";")[0] }), fps = nq / (segundos + 0.45);
+        if (!leve && fps < 15) { try { localStorage.setItem("anuncia_video_leve", "1"); } catch (e) { /* sem armazenamento */ } }
+        b.size > 1000 ? ok({ blob: b, ext: t.ext, seg: Math.round(segundos), fps: fps, leve: leve, travou: !leve && fps < 15 }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
+      };
+      // fotos reduzidas (no máximo 2400 px no maior lado) para poupar memória; o zoom corta o retângulo certo da foto, então a nitidez se mantém
+      var ph = imgs.map(function (im) {
+        var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.min(1, 2400 / Math.max(iw, ih));
+        var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
+        var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height); return c;
+      });
+      var cena = cenaVertical(fonteArte, 140, 320);
+      var nome = String(E.nome || ""), zap = String(E.whatsapp || "");
+      function suave(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+      function rotulo() {   // faixa escura embaixo (acima da zona do Reels/Story) com o nome da empresa e o WhatsApp
+        var g = cx.createLinearGradient(0, H - 640, 0, H - 280); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)");
+        cx.fillStyle = g; cx.fillRect(0, H - 640, W, 360);
+        cx.textAlign = "center"; cx.fillStyle = "#fff"; cx.shadowColor = "rgba(0,0,0,.6)"; cx.shadowBlur = 12;
+        var f1 = 58; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; while (f1 > 30 && cx.measureText(nome).width > 920) { f1 -= 2; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; }
+        if (nome) cx.fillText(nome, W / 2, H - 395);
+        if (zap) { cx.font = "600 42px system-ui, Arial, sans-serif"; cx.fillText("WhatsApp " + zap, W / 2, H - 335); }
+        cx.shadowBlur = 0; cx.textAlign = "start";
+      }
+      function fotoNoQuadro(i, tt) {
+        var im = ph[i], iw = im.width, ih = im.height, kc = Math.max(W / iw, H / ih), pr = Math.max(0, Math.min(1, (tt - i * SL_D) / (SL_D + SL_X)));
+        var z = i % 2 === 0 ? 1 + 0.12 * pr : 1.12 - 0.12 * pr, sw = W / (kc * z), sh = H / (kc * z), mx = (iw - sw) / 2, fx = (i % 2 ? -1 : 1) * (pr - 0.5) * 1.2;
+        cx.drawImage(im, mx + fx * mx, (ih - sh) / 2, sw, sh, 0, 0, W, H);
+        rotulo();
+      }
+      var ini = performance.now(), dur = segundos * 1000;
+      function quadro(agora) {
+        var tt = Math.min(segundos, (agora - ini) / 1000); nq++;
+        cx.setTransform(ES, 0, 0, ES, 0, 0); cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+        for (var i = 0; i <= N; i++) {
+          var ti = i * SL_D; if (tt < ti) break;
+          var al = i === 0 ? 1 : suave((tt - ti) / SL_X);
+          if (i < N && tt >= (i + 1) * SL_D + SL_X) continue;   // já coberta pela seguinte
+          cx.globalAlpha = al;
+          if (i < N) fotoNoQuadro(i, tt);
+          else { var pa = Math.max(0, Math.min(1, (tt - ti) / SL_F)), za = 1 + 0.04 * pa; cx.save(); cx.translate(W / 2, H / 2); cx.scale(za, za); cx.drawImage(cena, -W / 2, -H / 2, W, H); cx.restore(); }
+          cx.globalAlpha = 1;
+        }
+        if (agora - ini < dur) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e2) { limpa(); falha(e2); } }, 450);
       }
       rec.start(500); requestAnimationFrame(quadro);
     });
