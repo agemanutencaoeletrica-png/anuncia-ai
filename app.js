@@ -522,7 +522,7 @@
   function lembrarUltimo() {
     try {
       if (!E || !arte || arte.emp !== E.id || !arte.campos || arte.modelo === "frase") return;
-      var campos = {}; Object.keys(arte.campos).forEach(function (k) { if (["tema", "auto", "dia", "salto"].indexOf(k) < 0 && arte.campos[k] !== undefined) campos[k] = arte.campos[k]; });
+      var campos = {}; Object.keys(arte.campos).forEach(function (k) { if (["tema", "auto", "dia", "salto", "termina"].indexOf(k) < 0 && arte.campos[k] !== undefined) campos[k] = arte.campos[k]; });
       var u = { em: Date.now(), modelo: arte.modelo, campos: campos, fotoURL: (arte.fotosURL && arte.fotosURL[0]) || "" };
       arte.ultimo = u;
       try { localStorage.setItem(chaveUltimo(), JSON.stringify(u)); } catch (e) { u.fotoURL = ""; try { localStorage.setItem(chaveUltimo(), JSON.stringify(u)); } catch (e2) { /* armazenamento bloqueado */ } }
@@ -774,13 +774,21 @@
     function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
     function nome() { return "anuncia-ai-" + arte.modelo + "-" + Date.now() + ".jpg"; }
     $("#ar-baixar", c).onclick = function () { antesDeSair(function () { blob().then(function (b) { A.baixar(b, nome()); registrarUso(true); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); setTimeout(pedirOpiniao, 1500); }); }); };
+    // contagem regressiva (modelo Promoção, campo "Termina em"): devolve { dias } para o vídeo ou null; avisa se a data não vale
+    function contagemDaArte() {
+      var tx = arte.modelo === "promocao" ? String(arte.campos.termina || "").trim() : ""; if (!tx) return null;
+      var tm = R.lerTermina(tx);
+      if (!tm) { A.avisar("Data de “Termina em” inválida (use dd/mm/aaaa): o vídeo sai sem a contagem.", "erro"); return null; }
+      if (tm.passou) { A.avisar("A data de “Termina em” (" + tm.texto + ") já passou: o vídeo sai sem a contagem.", "erro"); return null; }
+      return { dias: tm.dias };
+    }
     function fazerVideo() {
       var b = $("#ar-video", c), leg = $("#ar-leg").value;
       A.ocupado(b, true, "Gravando " + duracaoVideo() + " s — não saia desta tela...");
       R.garantirQr().catch(function () {}).then(function () {
         var st = document.createElement("canvas");   // o vídeo é sempre vertical 9:16, mesmo que a arte esteja em outro formato
         R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
-        return gerarVideo(st, duracaoVideo(), R.temaDaArte(arte.campos));
+        return gerarVideo(st, duracaoVideo(), R.temaDaArte(arte.campos), contagemDaArte());
       }).then(function (v) {
         var f = new File([v.blob], "anuncia-ai-" + arte.modelo + "-" + Date.now() + "." + v.ext, { type: v.blob.type });
         A.ocupado(b, false); previaVideo(v, f, leg, fazerVideo);
@@ -969,7 +977,7 @@
   // fonte: canvas ou imagem qualquer; vai para a área segura (topo 140, base 320) e devolve { blob, ext }
   // duração do vídeo: escolhida em Criar arte (8, 15, 20 ou 30 s) e lembrada neste aparelho; padrão 15 s (8 s ficou curto)
   function duracaoVideo() { try { var n = Number(localStorage.getItem("anuncia_video_seg")); return [8, 15, 20, 30].indexOf(n) >= 0 ? n : 15; } catch (e) { return 15; } }
-  function gerarVideo(fonte, segundos, tema) {
+  function gerarVideo(fonte, segundos, tema, contagem) {
     return new Promise(function (ok, falha) {
       var t = tipoVideo(), W = 1080, H = 1920;
       if (!t) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
@@ -1163,6 +1171,16 @@
           br.addColorStop(0, "rgba(255,255,255,0)"); br.addColorStop(0.5, "rgba(255,255,255,.24)"); br.addColorStop(1, "rgba(255,255,255,0)");
           cx.fillStyle = br; cx.fillRect(cxA, cyA, wA, hA); cx.restore();
         });
+        if (contagem) {   // ⏳ selo da contagem regressiva (dias até o fim da promoção, contados no dia da gravação): entra da direita em 0,9 s e pulsa de leve
+          var cp = emTodo(0.9, 1.5, t), ctxt = contagem.dias === 0 ? "ÚLTIMO DIA!" : contagem.dias === 1 ? "TERMINA AMANHÃ" : "FALTAM " + contagem.dias + " DIAS";
+          if (cp > 0) {
+            cx.save(); cx.font = "900 50px system-ui, Arial, sans-serif"; var cw = cx.measureText("⏳ " + ctxt).width + 64, ch = 92, pul = 1 + 0.045 * Math.sin(t * 5), cxr = W - 48 + (1 - suaveX(cp)) * (cw + 80), cyc = 214;
+            cx.translate(cxr - cw / 2, cyc); cx.scale(pul, pul); cx.globalAlpha = 1;
+            cx.shadowColor = "rgba(0,0,0,.45)"; cx.shadowBlur = 18; cx.fillStyle = contagem.dias <= 1 ? "#dc2626" : "#f59e0b";
+            cx.beginPath(); if (cx.roundRect) cx.roundRect(-cw / 2, -ch / 2, cw, ch, ch / 2); else cx.rect(-cw / 2, -ch / 2, cw, ch); cx.fill(); cx.shadowBlur = 0;
+            cx.fillStyle = contagem.dias <= 1 ? "#fff" : "#1f1300"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("⏳ " + ctxt, 0, 4); cx.restore();
+          }
+        }
         if (glitchOn) {
           var gi = forcaGlitch(t);
           if (gi > 0.02) {   // fantasmas vermelho/azul deslocados e faixas horizontais da arte que "escorregam"
