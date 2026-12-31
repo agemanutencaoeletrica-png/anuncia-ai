@@ -355,6 +355,53 @@
   // ---------- 🚀 primeiros passos: marca → primeira arte pronta → compartilhar ----------
   var PASSO = 1;
   function chaveComecar() { return "anuncia_comecar_ok_" + E.id; }
+  // 🔔 Aviso no celular (Web Push) com o app fechado: o cliente liga em cada aparelho; o servidor (função lembrete-push) manda "faz N dias que você não posta"
+  function pushChave() { return (window.ANUNCIA_CONFIG && window.ANUNCIA_CONFIG.VAPID_PUBLIC_KEY) || ""; }
+  function pushDisponivel() { return !DEMO && !!pushChave(); }
+  function pushSuportado() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function chaveBin(b64) { var p = "=".repeat((4 - b64.length % 4) % 4), r = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/")), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function b64Padrao(buf) { var t = ""; new Uint8Array(buf).forEach(function (x) { t += String.fromCharCode(x); }); return btoa(t); }
+  function desenharPush(el) {
+    if (!el) return;
+    if (!pushSuportado()) { el.innerHTML = '<b>🔔 Aviso no celular</b><p class="mudo peq" style="margin:4px 0 0">Este navegador não aceita aviso com o app fechado. No iPhone: abra o Anuncia Aí pelo ícone instalado na tela de início (iOS 16.4 ou mais novo).</p>'; return; }
+    var perm = Notification.permission;
+    navigator.serviceWorker.getRegistration().then(function (r) { return r && r.pushManager.getSubscription(); }).catch(function () { return null; }).then(function (sub) {
+      var ligado = !!sub && perm === "granted";
+      el.innerHTML = '<b>🔔 Aviso no celular</b><p class="mudo peq" style="margin:4px 0 8px">' + (ligado ? "✔ Ligado neste aparelho: você recebe o lembrete de postar mesmo com o app fechado (no máximo 1 por semana)." : perm === "denied" ? "As notificações estão bloqueadas para este site. Libere nas configurações do navegador e toque em Ligar." : "Receba um lembrete de postar no celular, mesmo com o app fechado (no máximo 1 por semana). Vale para este aparelho.") + '</p>' +
+        (ligado ? '<button class="peq" id="mm-push-off">Desligar neste aparelho</button>' : '<button class="peq prim" id="mm-push-on">🔔 Ligar neste aparelho</button>') + '<div id="mm-push-msg" class="mudo peq"></div>';
+      var on = $("#mm-push-on", el), off = $("#mm-push-off", el);
+      if (on) on.onclick = function () { ligarPush(el, on); };
+      if (off) off.onclick = function () { desligarPush(el, off); };
+    });
+  }
+  function ligarPush(el, btn) {
+    btn.disabled = true;
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== "granted") throw new Error("Permissão negada. Libere as notificações deste site nas configurações do navegador.");
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBin(pushChave()) }); });
+    }).then(function (s) {
+      var j = s.toJSON ? s.toJSON() : {}, k = j.keys || { p256dh: b64Padrao(s.getKey("p256dh")), auth: b64Padrao(s.getKey("auth")) };
+      return q(sb.rpc("registrar_push", { p_endpoint: s.endpoint, p_p256dh: k.p256dh, p_auth: k.auth, p_aparelho: (navigator.userAgent || "").slice(0, 120) }));
+    }).then(function () {
+      try { navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification("✔ Aviso ligado", { body: "Você vai receber o lembrete de postar neste aparelho, mesmo com o app fechado.", icon: "icone-192.png" }); }).catch(function () { /* só enfeite */ }); } catch (e) { /* só enfeite */ }
+      A.avisar("Aviso no celular ligado neste aparelho.", "ok"); desenharPush(el);
+    }).catch(function (e) {
+      btn.disabled = false; var m = $("#mm-push-msg", el);
+      var t = /registrar_push|function|does not exist|schema cache/i.test(String(e && e.message)) ? "O aviso ainda não foi ligado no servidor (falta rodar o lembrete-push.sql)." : (e && e.message ? A.msgErro(e) : "Não consegui ligar o aviso.");
+      if (m) m.textContent = "⚠ " + t; A.avisar(t, "erro");
+    });
+  }
+  function desligarPush(el, btn) {
+    btn.disabled = true;
+    navigator.serviceWorker.getRegistration().then(function (r) { return r && r.pushManager.getSubscription(); }).then(function (s) {
+      if (!s) return null;
+      var ep = s.endpoint;
+      return q(sb.rpc("remover_push", { p_endpoint: ep })).catch(function () { /* se o servidor falhar, o aparelho sai mesmo assim: o servidor limpa quando o envio falhar */ }).then(function () { return s.unsubscribe(); });
+    }).then(function () { A.avisar("Aviso desligado neste aparelho.", "ok"); desenharPush(el); })
+      .catch(function (e) { btn.disabled = false; A.avisar(A.msgErro(e), "erro"); });
+  }
   function comecarFeito() { try { return !!localStorage.getItem(chaveComecar()); } catch (e) { return true; } }
   function marcarComecar() { try { localStorage.setItem(chaveComecar(), "1"); } catch (e) { /* sem armazenamento */ } }
   // conta nova (até 3 dias) que ainda não terminou os primeiros passos
@@ -1386,8 +1433,9 @@
       (E.logo ? '<button class="peq" id="mm-tira">Tirar logo</button>' : "") + "</div>" +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-zapok"> Receber avisos de cobrança no WhatsApp</label>' +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-faixa"> Ajudar a divulgar: mostrar a faixa “Feito com Anuncia Aí” (QR code) nas minhas artes</label><p class="mudo peq" id="mm-faixa-d" style="margin:-4px 0 8px"></p>' +
-      '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-lembretes"> Receber lembretes de postar por e-mail (no máximo 1 por semana)</label>' +
+      '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-lembretes"> Receber lembretes de postar (e-mail e aviso no celular, no máximo 1 por semana)</label>' +
       '<label class="marca-linha" style="font-weight:400"><input type="checkbox" id="mm-novidades"> Receber novidades e comunicados do Anuncia Aí (e-mail, WhatsApp e avisos no app)</label>' +
+      (pushDisponivel() ? '<div class="marca-linha" id="mm-push" style="font-weight:400;display:block"></div>' : "") +
       '<div id="mm-msg"></div><div class="acoes"><button class="prim" id="mm-salvar">Salvar</button></div></div>' +
       '<div class="cartao" id="mm-tg"><h2>📢 Telegram</h2><div class="mudo peq">Carregando...</div></div>';
     verTelegram($("#mm-tg", c));
@@ -1396,9 +1444,10 @@
     completarRamos("mm-ramo");
     $("#mm-novidades").checked = E.aceita_comunicados !== false;
     $("#mm-lembretes").checked = E.aceita_lembretes !== false;
+    if (pushDisponivel()) desenharPush($("#mm-push"));
     $("#mm-lembretes").onchange = function () {
       var cx = this, v = cx.checked;
-      q(sb.rpc("definir_lembretes", { p: v })).then(function () { E.aceita_lembretes = v; A.avisar(v ? "Você vai receber lembretes de postar" : "Pronto, sem lembretes por e-mail", "ok"); })
+      q(sb.rpc("definir_lembretes", { p: v })).then(function () { E.aceita_lembretes = v; A.avisar(v ? "Você vai receber lembretes de postar" : "Pronto, sem lembretes de postar", "ok"); })
         .catch(function (e) { cx.checked = !v; A.avisar(A.msgErro(e), "erro"); });
     };
     // faixa "Feito com Anuncia Aí": por padrão NÃO aparece nas artes de ninguém; o cliente que gostar pode ligar para ajudar a divulgar

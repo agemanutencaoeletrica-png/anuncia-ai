@@ -8,6 +8,9 @@ window.ANUNCIA_CONFIG = {
   SUPABASE_URL: "https://ryxwocuhhrohikaqddvy.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_4Ds5DpzjBfyaAbT0Lwca4g_9gbx7bdD", // chave pública (publishable)
 
+  // 🔔 Chave PÚBLICA dos avisos no celular (gerada em gerar-chaves-push.html). Vazia = o bloco "Avisos no celular" não aparece no app. A chave PRIVADA nunca vem para cá.
+  VAPID_PUBLIC_KEY: "",
+
   // Seu contato de suporte (aparece no app e no site)
   SUPORTE_WHATSAPP: "(31) 98858-9772",
   SUPORTE_EMAIL: "agemanutencaoeletrica@gmail.com",
