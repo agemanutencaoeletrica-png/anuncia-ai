@@ -701,7 +701,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px">' + zoomHtml() + '<canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-slides" title="Várias fotos em sequência, com zoom lento e a arte no final">🎞 Vídeo com várias fotos</button><button id="ar-cortina" class="oculto" title="Mostra o antes e uma cortina revela o depois">↔️ Vídeo antes e depois (cortina)</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Cinema"><option value="filme">Rolo de filme (espiral 3D)</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-slides" title="Várias fotos em sequência, com zoom lento e a arte no final">🎞 Vídeo com várias fotos</button><button id="ar-cortina" class="oculto" title="Mostra o antes e uma cortina revela o depois">↔️ Vídeo antes e depois (cortina)</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Cinema"><option value="filme">Rolo de filme (espiral 3D)</option></optgroup><optgroup label="Estilo"><option value="glitch">Glitch (RGB tremendo)</option><option value="luz">Luz de cinema (light leak)</option><option value="grao">Filme com grão e vinheta</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -1000,6 +1000,27 @@
       var sprB = document.createElement("canvas"); sprB.width = sprB.height = 128; var sbx = sprB.getContext("2d"), sg = sbx.createRadialGradient(64, 64, 0, 64, 64, 64); sg.addColorStop(0, "rgba(255,255,255,1)"); sg.addColorStop(1, "rgba(255,255,255,0)"); sbx.fillStyle = sg; sbx.fillRect(0, 0, 128, 128);
       var cs = { x: Math.max(0, ax - 60), y: Math.max(0, ay - 60) }; cs.w = Math.min(W - cs.x, aw + 120); cs.h = Math.min(H - cs.y, ah + 120);
       var efeito = (function () { try { return localStorage.getItem("anuncia_efeito") || "pulo"; } catch (e) { return "pulo"; } })();
+      // ✨ efeitos de estilo (glitch, luz de cinema, filme com grão): desenhados por cima da cena; posições e formas determinísticas (sem sorteio por gravação)
+      var glitchOn = efeito === "glitch", luzOn = efeito === "luz", graoOn = efeito === "grao", canR = null, canB = null, ruido = null, vinheta = null;
+      function canalCor(src, cor) {   // cópia da arte só com um canal de cor (para o tremido RGB do glitch)
+        var c = document.createElement("canvas"); c.width = W; c.height = H; var g = c.getContext("2d");
+        g.drawImage(src, 0, 0); g.globalCompositeOperation = "multiply"; g.fillStyle = cor; g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = "destination-in"; g.drawImage(src, 0, 0); return c;
+      }
+      if (glitchOn) { canR = canalCor(arteC, "#ff0000"); canB = canalCor(arteC, "#0000ff"); }
+      if (graoOn) {
+        ruido = document.createElement("canvas"); ruido.width = ruido.height = 256; var rg = ruido.getContext("2d"), rd = rg.createImageData(256, 256), sd = 12345;
+        for (var ri = 0; ri < rd.data.length; ri += 4) { sd = (sd * 1664525 + 1013904223) >>> 0; var rv = sd >>> 24; rd.data[ri] = rd.data[ri + 1] = rd.data[ri + 2] = rv; rd.data[ri + 3] = 255; }
+        rg.putImageData(rd, 0, 0);
+        vinheta = document.createElement("canvas"); vinheta.width = 270; vinheta.height = 480; var vg = vinheta.getContext("2d"), vr = vg.createRadialGradient(135, 240, 120, 135, 240, 330);
+        vr.addColorStop(0, "rgba(0,0,0,0)"); vr.addColorStop(1, "rgba(0,0,0,.55)"); vg.fillStyle = vr; vg.fillRect(0, 0, 270, 480);
+      }
+      function alea(x) { return Math.abs(Math.sin(x * 12.9898) * 43758.5453) % 1; }
+      function forcaGlitch(t) {   // forte na entrada (até 1,5 s) e em rajadas curtas a cada ~3,6 s
+        var g = Math.max(0, 1 - t / 1.5);
+        for (var k = 3.2; k < segundos; k += 3.6) if (t >= k && t < k + 0.28) g = Math.max(g, 0.75 * (1 - (t - k) / 0.28));
+        return g;
+      }
       // 🎞 Rolo de filme: fita 3D VERTICAL (desce de cima para baixo) sobre fundo branco, ondulando e torcendo; endireita e aproxima até o quadro central (a arte) preencher a tela.
       // Dura até 7,5 s (60% do vídeo, nos vídeos curtos). Quadros cinza em textura leve; o quadro central usa a arte em tamanho cheio (nítido no zoom final)
       var FILME_T = Math.min(7.5, segundos * 0.6), filmeOn = efeito === "filme", FK = 0.6, FFW = 810, FFH = 1440, FGAP = 40, FBAND = 150, FTW = FFW + 2 * FBAND, FNF = 17, FPITCH = FFH + FGAP, FTL = FNF * FPITCH + FGAP, tex = null, hi = null, fc = null, fcx = null;
@@ -1076,6 +1097,9 @@
         var d = H * 1.05;
         switch (nome) {
           case "fade": return com({ al: e2, sc: 0.96 + 0.04 * eo });
+          case "glitch": return com({ al: Math.min(1, t * 10) });
+          case "luz": return com({ al: e2, sc: 0.96 + 0.04 * eo });
+          case "grao": return com({ al: emTodo(0, 2, t) });
           case "fade_lento": var e3 = emTodo(0, 2.2, t); return com({ al: e3, sc: 0.97 + 0.03 * e3 });
           case "rolar": return com({ dx: (1 - eo) * W * 1.05 });
           case "rolar_esq": return com({ dx: -(1 - eo) * W * 1.05 });
@@ -1139,6 +1163,40 @@
           br.addColorStop(0, "rgba(255,255,255,0)"); br.addColorStop(0.5, "rgba(255,255,255,.24)"); br.addColorStop(1, "rgba(255,255,255,0)");
           cx.fillStyle = br; cx.fillRect(cxA, cyA, wA, hA); cx.restore();
         });
+        if (glitchOn) {
+          var gi = forcaGlitch(t);
+          if (gi > 0.02) {   // fantasmas vermelho/azul deslocados e faixas horizontais da arte que "escorregam"
+            var off = (8 + 24 * (0.5 + 0.5 * Math.sin(t * 47))) * gi;
+            cx.save(); cx.translate(W / 2 + dx, H / 2 + dy); cx.scale(zoom, zoom);
+            cx.globalCompositeOperation = "lighter"; cx.globalAlpha = 0.5 * gi;
+            cx.drawImage(canR, cs.x, cs.y, cs.w, cs.h, cs.x - W / 2 - off, cs.y - H / 2, cs.w, cs.h);
+            cx.drawImage(canB, cs.x, cs.y, cs.w, cs.h, cs.x - W / 2 + off, cs.y - H / 2, cs.w, cs.h);
+            cx.globalCompositeOperation = "source-over"; cx.globalAlpha = 1;
+            for (var gs = 0; gs < 5; gs++) {
+              var ph = Math.floor(t * 14) + gs * 7.3, sy = cs.y + alea(ph) * Math.max(1, cs.h - 90), sh = 24 + alea(ph + 1.7) * 66, sf = (alea(ph + 3.1) - 0.5) * 2 * 90 * gi;
+              cx.drawImage(arteC, cs.x, sy, cs.w, sh, cs.x - W / 2 + sf, sy - H / 2, cs.w, sh);
+            }
+            cx.restore();
+          }
+        }
+        if (luzOn) {   // faixas de luz quente que varrem a tela (a 1ª em 0,2 s, depois a cada ~4,8 s) + brilho suave no canto
+          cx.save(); cx.globalCompositeOperation = "screen";
+          for (var lk = 0.2; lk < segundos; lk += 4.8) {
+            var lp = (t - lk) / 2.4; if (lp <= 0 || lp >= 1) continue;
+            var lx = -500 + lp * (W + 1000), lg = cx.createLinearGradient(lx - 380, 0, lx + 380, 0), la = Math.sin(lp * Math.PI);
+            lg.addColorStop(0, "rgba(255,120,40,0)"); lg.addColorStop(0.45, "rgba(255,170,70," + (0.5 * la).toFixed(3) + ")"); lg.addColorStop(0.7, "rgba(255,70,120," + (0.32 * la).toFixed(3) + ")"); lg.addColorStop(1, "rgba(255,60,120,0)");
+            cx.fillStyle = lg; cx.fillRect(lx - 380, 0, 760, H);
+          }
+          var lc = cx.createRadialGradient(W, 0, 0, W, 0, 760); lc.addColorStop(0, "rgba(255,190,110," + (0.28 + 0.1 * Math.sin(t * 1.3)).toFixed(3) + ")"); lc.addColorStop(1, "rgba(255,190,110,0)");
+          cx.fillStyle = lc; cx.fillRect(0, 0, W, H); cx.restore();
+        }
+        if (graoOn) {   // grão de filme (ruído que muda de posição), vinheta e riscos de poeira esporádicos
+          cx.save(); cx.globalAlpha = 0.09; cx.fillStyle = cx.createPattern(ruido, "repeat");
+          var gq = Math.floor(t * 24), gx0 = Math.floor(alea(gq) * 256), gy0 = Math.floor(alea(gq + 5.5) * 256);
+          cx.translate(-gx0, -gy0); cx.fillRect(0, 0, W + 256, H + 256); cx.restore();
+          cx.globalAlpha = 1; cx.drawImage(vinheta, 0, 0, W, H);
+          if (alea(gq + 9.1) > 0.82) { cx.fillStyle = "rgba(255,255,255,.22)"; cx.fillRect(Math.floor(alea(gq + 2.2) * W), 0, 2, H); }
+        }
         if (filmeOn && t < FILME_T) {
           desenhaFilme(t); var fa = t < FILME_T * 0.88 ? 1 : 1 - (t - FILME_T * 0.88) / (FILME_T * 0.12);
           cx.save(); cx.setTransform(ES, 0, 0, ES, 0, 0); cx.globalAlpha = fa; cx.drawImage(fc, 0, 0, W, H); cx.restore();
