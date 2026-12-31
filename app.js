@@ -522,7 +522,7 @@
   function lembrarUltimo() {
     try {
       if (!E || !arte || arte.emp !== E.id || !arte.campos || arte.modelo === "frase") return;
-      var campos = {}; Object.keys(arte.campos).forEach(function (k) { if (["tema", "auto", "dia", "salto"].indexOf(k) < 0 && arte.campos[k] !== undefined) campos[k] = arte.campos[k]; });
+      var campos = {}; Object.keys(arte.campos).forEach(function (k) { if (["tema", "auto", "dia", "salto", "termina"].indexOf(k) < 0 && arte.campos[k] !== undefined) campos[k] = arte.campos[k]; });
       var u = { em: Date.now(), modelo: arte.modelo, campos: campos, fotoURL: (arte.fotosURL && arte.fotosURL[0]) || "" };
       arte.ultimo = u;
       try { localStorage.setItem(chaveUltimo(), JSON.stringify(u)); } catch (e) { u.fotoURL = ""; try { localStorage.setItem(chaveUltimo(), JSON.stringify(u)); } catch (e2) { /* armazenamento bloqueado */ } }
@@ -701,7 +701,7 @@
       '<p class="mudo peq" style="margin-top:8px">💾 O que você escreve fica salvo neste aparelho, em cada modelo. <button class="texto peq" id="ar-limpar">🧹 Limpar este modelo</button></p></div>' +
       '<div><div class="previa cartao" style="padding:10px">' + zoomHtml() + '<canvas id="cv-arte" aria-label="Prévia da arte"></canvas></div>' +
       '<div class="acoes" style="margin-top:0">' + (podeCompartilhar() ? '<button class="prim" id="ar-postar">📤 Postar (Instagram, Facebook, WhatsApp, Telegram...)</button>' : "") +
-      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-slides" title="Várias fotos em sequência, com zoom lento e a arte no final">🎞 Vídeo com várias fotos</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Cinema"><option value="filme">Rolo de filme (espiral 3D)</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
+      '<button id="ar-baixar"' + (podeCompartilhar() ? "" : ' class="prim"') + '>⬇ Baixar imagem</button><button id="ar-copiar">📋 Copiar legenda</button><button id="ar-video" title="Vídeo vertical para Reels, Story e Status">🎬 Vídeo (Reels/Status)</button><button id="ar-slides" title="Várias fotos em sequência, com zoom lento e a arte no final">🎞 Vídeo com várias fotos</button><button id="ar-cortina" class="oculto" title="Mostra o antes e uma cortina revela o depois">↔️ Vídeo antes e depois (cortina)</button><label class="peq mudo" for="ar-dur" style="align-self:center">Duração: <select id="ar-dur"><option value="8">8 segundos</option><option value="15">15 segundos (recomendado)</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label><label class="peq mudo" for="ar-efeito" style="align-self:center">Efeito de entrada: <select id="ar-efeito"><optgroup label="Entrada suave"><option value="pulo">Surgir com pulinho</option><option value="fade">Aparecer suave (fade)</option><option value="fade_lento">Aparecer bem devagar</option><option value="deslizar_suave">Deslizar leve da lateral</option><option value="zoom">Aproximar (zoom)</option><option value="zoom_fora">Encolher até o lugar</option></optgroup><optgroup label="Rolagem"><option value="rolar">Rolar da direita</option><option value="rolar_esq">Rolar da esquerda</option><option value="rolar_cima">Descer de cima</option><option value="rolar_baixo">Subir de baixo</option></optgroup><optgroup label="Giros"><option value="girar">Chegar girando</option><option value="girar_inv">Chegar girando (outro sentido)</option><option value="girar_lado">Girar vindo de lado</option><option value="espiral">Espiral</option><option value="virar">Virar como carta</option></optgroup><optgroup label="Piscar e luz"><option value="piscar">Piscar e fixar</option><option value="piscar_rapido">Piscar rápido</option><option value="neon">Luz de neon acendendo</option></optgroup><optgroup label="Cinema"><option value="filme">Rolo de filme (espiral 3D)</option></optgroup><optgroup label="Estilo"><option value="glitch">Glitch (RGB tremendo)</option><option value="luz">Luz de cinema (light leak)</option><option value="grao">Filme com grão e vinheta</option></optgroup><optgroup label="Impacto"><option value="pop">Pop (estoura)</option><option value="elastico">Elástico</option><option value="queda">Cair e quicar</option><option value="subir_quica">Subir e quicar</option><option value="tremer">Chegar tremendo</option><option value="balancar">Balançar e parar</option><option value="batida">Batida de coração</option><option value="gangorra">Gangorra</option></optgroup></select></label><button id="ar-vit" title="Mostra esta arte na sua vitrine do Guia">📌 Pôr na minha vitrine</button><a id="ar-tg-ver" class="botao oculto" target="_blank" rel="noopener">👁 Ver publicação no Telegram</a><button id="ar-tg" class="oculto">📢 Publicar no Telegram</button><button id="ar-agd" class="oculto">🗓 Agendar no Telegram</button><button id="ar-bib" class="oculto">📚 Guardar na biblioteca</button></div><div id="ar-agd-box" class="oculto"></div><div id="ar-bib-box" class="oculto"></div>' +
       '<p class="mudo peq">No Instagram a legenda não vai junto automaticamente: ela já fica copiada, é só colar no post.</p></div></div>';
     $$("[data-modelo]", c).forEach(function (b) {
       b.onclick = function () { guardarAtual(); abrirModelo(b.dataset.modelo); salvarRasc(); verCriar(c); };
@@ -774,13 +774,21 @@
     function blob() { return arteProntaParaSalvar().then(function (cv) { return new Promise(function (ok) { cv.toBlob(ok, "image/jpeg", 0.92); }); }); }
     function nome() { return "anuncia-ai-" + arte.modelo + "-" + Date.now() + ".jpg"; }
     $("#ar-baixar", c).onclick = function () { antesDeSair(function () { blob().then(function (b) { A.baixar(b, nome()); registrarUso(true); A.copiar($("#ar-leg").value, "Imagem baixada e legenda copiada."); setTimeout(pedirOpiniao, 1500); }); }); };
+    // contagem regressiva (modelo Promoção, campo "Termina em"): devolve { dias } para o vídeo ou null; avisa se a data não vale
+    function contagemDaArte() {
+      var tx = arte.modelo === "promocao" ? String(arte.campos.termina || "").trim() : ""; if (!tx) return null;
+      var tm = R.lerTermina(tx);
+      if (!tm) { A.avisar("Data de “Termina em” inválida (use dd/mm/aaaa): o vídeo sai sem a contagem.", "erro"); return null; }
+      if (tm.passou) { A.avisar("A data de “Termina em” (" + tm.texto + ") já passou: o vídeo sai sem a contagem.", "erro"); return null; }
+      return { dias: tm.dias };
+    }
     function fazerVideo() {
       var b = $("#ar-video", c), leg = $("#ar-leg").value;
       A.ocupado(b, true, "Gravando " + duracaoVideo() + " s — não saia desta tela...");
       R.garantirQr().catch(function () {}).then(function () {
         var st = document.createElement("canvas");   // o vídeo é sempre vertical 9:16, mesmo que a arte esteja em outro formato
         R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
-        return gerarVideo(st, duracaoVideo(), R.temaDaArte(arte.campos));
+        return gerarVideo(st, duracaoVideo(), R.temaDaArte(arte.campos), contagemDaArte());
       }).then(function (v) {
         var f = new File([v.blob], "anuncia-ai-" + arte.modelo + "-" + Date.now() + "." + v.ext, { type: v.blob.type });
         A.ocupado(b, false); previaVideo(v, f, leg, fazerVideo);
@@ -837,6 +845,21 @@
       };
     }
     $("#ar-slides", c).onclick = abrirSlides;
+    // ↔️ vídeo de antes e depois com cortina: só no modelo "Antes e depois", com as duas fotos colocadas
+    function fazerCortina() {
+      var b = $("#ar-cortina", c), leg = $("#ar-leg").value;
+      if (!arte.fotos[0] || !arte.fotos[1]) { A.avisar("Coloque as duas fotos (Antes e Depois) para gravar a cortina.", "erro"); return; }
+      A.ocupado(b, true, "Gravando " + Math.round(segundosAntesDepois()) + " s — não saia desta tela...");
+      R.garantirQr().catch(function () {}).then(function () {
+        var st = document.createElement("canvas");
+        R.desenhar(st, { modelo: arte.modelo, formato: "story", campos: arte.campos, fotos: arte.fotos, empresa: E, logo: logoImg, codigo: codigoInd, estilo: arte.estilo });
+        return gerarAntesDepois(arte.fotos[0], arte.fotos[1], st);
+      }).then(function (v) {
+        var f = new File([v.blob], "anuncia-ai-antes-depois-" + Date.now() + "." + v.ext, { type: v.blob.type });
+        A.ocupado(b, false); previaVideo(v, f, leg, fazerCortina);
+      }).catch(function (e) { A.ocupado(b, false); A.avisar(A.msgErro(e), "erro"); });
+    }
+    if ($("#ar-cortina", c)) { $("#ar-cortina", c).classList.toggle("oculto", arte.modelo !== "antes_depois"); $("#ar-cortina", c).onclick = fazerCortina; }
     $("#ar-copiar", c).onclick = function () { A.copiar($("#ar-leg").value, "Legenda copiada."); };
     ligaRedesLeg(c, "ar-redes", function () { return $("#ar-leg").value; });
     $("#ar-vit", c).onclick = function () {
@@ -954,7 +977,7 @@
   // fonte: canvas ou imagem qualquer; vai para a área segura (topo 140, base 320) e devolve { blob, ext }
   // duração do vídeo: escolhida em Criar arte (8, 15, 20 ou 30 s) e lembrada neste aparelho; padrão 15 s (8 s ficou curto)
   function duracaoVideo() { try { var n = Number(localStorage.getItem("anuncia_video_seg")); return [8, 15, 20, 30].indexOf(n) >= 0 ? n : 15; } catch (e) { return 15; } }
-  function gerarVideo(fonte, segundos, tema) {
+  function gerarVideo(fonte, segundos, tema, contagem) {
     return new Promise(function (ok, falha) {
       var t = tipoVideo(), W = 1080, H = 1920;
       if (!t) return falha(new Error("Este navegador não grava vídeo. Use o Chrome no celular ou o botão ⬇ Baixar imagem."));
@@ -985,6 +1008,27 @@
       var sprB = document.createElement("canvas"); sprB.width = sprB.height = 128; var sbx = sprB.getContext("2d"), sg = sbx.createRadialGradient(64, 64, 0, 64, 64, 64); sg.addColorStop(0, "rgba(255,255,255,1)"); sg.addColorStop(1, "rgba(255,255,255,0)"); sbx.fillStyle = sg; sbx.fillRect(0, 0, 128, 128);
       var cs = { x: Math.max(0, ax - 60), y: Math.max(0, ay - 60) }; cs.w = Math.min(W - cs.x, aw + 120); cs.h = Math.min(H - cs.y, ah + 120);
       var efeito = (function () { try { return localStorage.getItem("anuncia_efeito") || "pulo"; } catch (e) { return "pulo"; } })();
+      // ✨ efeitos de estilo (glitch, luz de cinema, filme com grão): desenhados por cima da cena; posições e formas determinísticas (sem sorteio por gravação)
+      var glitchOn = efeito === "glitch", luzOn = efeito === "luz", graoOn = efeito === "grao", canR = null, canB = null, ruido = null, vinheta = null;
+      function canalCor(src, cor) {   // cópia da arte só com um canal de cor (para o tremido RGB do glitch)
+        var c = document.createElement("canvas"); c.width = W; c.height = H; var g = c.getContext("2d");
+        g.drawImage(src, 0, 0); g.globalCompositeOperation = "multiply"; g.fillStyle = cor; g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = "destination-in"; g.drawImage(src, 0, 0); return c;
+      }
+      if (glitchOn) { canR = canalCor(arteC, "#ff0000"); canB = canalCor(arteC, "#0000ff"); }
+      if (graoOn) {
+        ruido = document.createElement("canvas"); ruido.width = ruido.height = 256; var rg = ruido.getContext("2d"), rd = rg.createImageData(256, 256), sd = 12345;
+        for (var ri = 0; ri < rd.data.length; ri += 4) { sd = (sd * 1664525 + 1013904223) >>> 0; var rv = sd >>> 24; rd.data[ri] = rd.data[ri + 1] = rd.data[ri + 2] = rv; rd.data[ri + 3] = 255; }
+        rg.putImageData(rd, 0, 0);
+        vinheta = document.createElement("canvas"); vinheta.width = 270; vinheta.height = 480; var vg = vinheta.getContext("2d"), vr = vg.createRadialGradient(135, 240, 120, 135, 240, 330);
+        vr.addColorStop(0, "rgba(0,0,0,0)"); vr.addColorStop(1, "rgba(0,0,0,.55)"); vg.fillStyle = vr; vg.fillRect(0, 0, 270, 480);
+      }
+      function alea(x) { return Math.abs(Math.sin(x * 12.9898) * 43758.5453) % 1; }
+      function forcaGlitch(t) {   // forte na entrada (até 1,5 s) e em rajadas curtas a cada ~3,6 s
+        var g = Math.max(0, 1 - t / 1.5);
+        for (var k = 3.2; k < segundos; k += 3.6) if (t >= k && t < k + 0.28) g = Math.max(g, 0.75 * (1 - (t - k) / 0.28));
+        return g;
+      }
       // 🎞 Rolo de filme: fita 3D VERTICAL (desce de cima para baixo) sobre fundo branco, ondulando e torcendo; endireita e aproxima até o quadro central (a arte) preencher a tela.
       // Dura até 7,5 s (60% do vídeo, nos vídeos curtos). Quadros cinza em textura leve; o quadro central usa a arte em tamanho cheio (nítido no zoom final)
       var FILME_T = Math.min(7.5, segundos * 0.6), filmeOn = efeito === "filme", FK = 0.6, FFW = 810, FFH = 1440, FGAP = 40, FBAND = 150, FTW = FFW + 2 * FBAND, FNF = 17, FPITCH = FFH + FGAP, FTL = FNF * FPITCH + FGAP, tex = null, hi = null, fc = null, fcx = null;
@@ -1061,6 +1105,9 @@
         var d = H * 1.05;
         switch (nome) {
           case "fade": return com({ al: e2, sc: 0.96 + 0.04 * eo });
+          case "glitch": return com({ al: Math.min(1, t * 10) });
+          case "luz": return com({ al: e2, sc: 0.96 + 0.04 * eo });
+          case "grao": return com({ al: emTodo(0, 2, t) });
           case "fade_lento": var e3 = emTodo(0, 2.2, t); return com({ al: e3, sc: 0.97 + 0.03 * e3 });
           case "rolar": return com({ dx: (1 - eo) * W * 1.05 });
           case "rolar_esq": return com({ dx: -(1 - eo) * W * 1.05 });
@@ -1124,6 +1171,50 @@
           br.addColorStop(0, "rgba(255,255,255,0)"); br.addColorStop(0.5, "rgba(255,255,255,.24)"); br.addColorStop(1, "rgba(255,255,255,0)");
           cx.fillStyle = br; cx.fillRect(cxA, cyA, wA, hA); cx.restore();
         });
+        if (contagem) {   // ⏳ selo da contagem regressiva (dias até o fim da promoção, contados no dia da gravação): entra da direita em 0,9 s e pulsa de leve
+          var cp = emTodo(0.9, 1.5, t), ctxt = contagem.dias === 0 ? "ÚLTIMO DIA!" : contagem.dias === 1 ? "TERMINA AMANHÃ" : "FALTAM " + contagem.dias + " DIAS";
+          if (cp > 0) {
+            cx.save(); cx.font = "900 50px system-ui, Arial, sans-serif"; var cw = cx.measureText("⏳ " + ctxt).width + 64, ch = 92, pul = 1 + 0.045 * Math.sin(t * 5), cxr = W - 48 + (1 - suaveX(cp)) * (cw + 80), cyc = 214;
+            cx.translate(cxr - cw / 2, cyc); cx.scale(pul, pul); cx.globalAlpha = 1;
+            cx.shadowColor = "rgba(0,0,0,.45)"; cx.shadowBlur = 18; cx.fillStyle = contagem.dias <= 1 ? "#dc2626" : "#f59e0b";
+            cx.beginPath(); if (cx.roundRect) cx.roundRect(-cw / 2, -ch / 2, cw, ch, ch / 2); else cx.rect(-cw / 2, -ch / 2, cw, ch); cx.fill(); cx.shadowBlur = 0;
+            cx.fillStyle = contagem.dias <= 1 ? "#fff" : "#1f1300"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("⏳ " + ctxt, 0, 4); cx.restore();
+          }
+        }
+        if (glitchOn) {
+          var gi = forcaGlitch(t);
+          if (gi > 0.02) {   // fantasmas vermelho/azul deslocados e faixas horizontais da arte que "escorregam"
+            var off = (8 + 24 * (0.5 + 0.5 * Math.sin(t * 47))) * gi;
+            cx.save(); cx.translate(W / 2 + dx, H / 2 + dy); cx.scale(zoom, zoom);
+            cx.globalCompositeOperation = "lighter"; cx.globalAlpha = 0.5 * gi;
+            cx.drawImage(canR, cs.x, cs.y, cs.w, cs.h, cs.x - W / 2 - off, cs.y - H / 2, cs.w, cs.h);
+            cx.drawImage(canB, cs.x, cs.y, cs.w, cs.h, cs.x - W / 2 + off, cs.y - H / 2, cs.w, cs.h);
+            cx.globalCompositeOperation = "source-over"; cx.globalAlpha = 1;
+            for (var gs = 0; gs < 5; gs++) {
+              var ph = Math.floor(t * 14) + gs * 7.3, sy = cs.y + alea(ph) * Math.max(1, cs.h - 90), sh = 24 + alea(ph + 1.7) * 66, sf = (alea(ph + 3.1) - 0.5) * 2 * 90 * gi;
+              cx.drawImage(arteC, cs.x, sy, cs.w, sh, cs.x - W / 2 + sf, sy - H / 2, cs.w, sh);
+            }
+            cx.restore();
+          }
+        }
+        if (luzOn) {   // faixas de luz quente que varrem a tela (a 1ª em 0,2 s, depois a cada ~4,8 s) + brilho suave no canto
+          cx.save(); cx.globalCompositeOperation = "screen";
+          for (var lk = 0.2; lk < segundos; lk += 4.8) {
+            var lp = (t - lk) / 2.4; if (lp <= 0 || lp >= 1) continue;
+            var lx = -500 + lp * (W + 1000), lg = cx.createLinearGradient(lx - 380, 0, lx + 380, 0), la = Math.sin(lp * Math.PI);
+            lg.addColorStop(0, "rgba(255,120,40,0)"); lg.addColorStop(0.45, "rgba(255,170,70," + (0.5 * la).toFixed(3) + ")"); lg.addColorStop(0.7, "rgba(255,70,120," + (0.32 * la).toFixed(3) + ")"); lg.addColorStop(1, "rgba(255,60,120,0)");
+            cx.fillStyle = lg; cx.fillRect(lx - 380, 0, 760, H);
+          }
+          var lc = cx.createRadialGradient(W, 0, 0, W, 0, 760); lc.addColorStop(0, "rgba(255,190,110," + (0.28 + 0.1 * Math.sin(t * 1.3)).toFixed(3) + ")"); lc.addColorStop(1, "rgba(255,190,110,0)");
+          cx.fillStyle = lc; cx.fillRect(0, 0, W, H); cx.restore();
+        }
+        if (graoOn) {   // grão de filme (ruído que muda de posição), vinheta e riscos de poeira esporádicos
+          cx.save(); cx.globalAlpha = 0.09; cx.fillStyle = cx.createPattern(ruido, "repeat");
+          var gq = Math.floor(t * 24), gx0 = Math.floor(alea(gq) * 256), gy0 = Math.floor(alea(gq + 5.5) * 256);
+          cx.translate(-gx0, -gy0); cx.fillRect(0, 0, W + 256, H + 256); cx.restore();
+          cx.globalAlpha = 1; cx.drawImage(vinheta, 0, 0, W, H);
+          if (alea(gq + 9.1) > 0.82) { cx.fillStyle = "rgba(255,255,255,.22)"; cx.fillRect(Math.floor(alea(gq + 2.2) * W), 0, 2, H); }
+        }
         if (filmeOn && t < FILME_T) {
           desenhaFilme(t); var fa = t < FILME_T * 0.88 ? 1 : 1 - (t - FILME_T * 0.88) / (FILME_T * 0.12);
           cx.save(); cx.setTransform(ES, 0, 0, ES, 0, 0); cx.globalAlpha = fa; cx.drawImage(fc, 0, 0, W, H); cx.restore();
@@ -1134,15 +1225,12 @@
     });
   }
 
-  // 🎞 Vídeo com várias fotos em sequência: cada foto (2 a 6) aparece em tela cheia com zoom lento (Ken Burns) e some com transição suave (fade);
-  // no fim entra a arte pronta (modelo atual, formato Story). Sem texto sobre as fotos além do nome e WhatsApp da empresa. Mesmo modo leve do gerarVideo.
-  var SL_D = 3.2, SL_X = 0.7, SL_F = 3.5;   // segundos por foto, duração do fade e da arte final
-  function segundosSlides(n) { return Math.round((n * SL_D + SL_F) * 10) / 10; }
-  function gerarSlides(imgs, fonteArte) {
+  // grava um vídeo vertical 1080x1920: a cada quadro chama desenhar(cx, tt) (tt = segundos desde o início; o contexto já vem escalado para 1080x1920).
+  // Usado pelos vídeos de várias fotos e de antes e depois. Mesmo modo leve (720x1280) e mesma regra de ficar na tela do 🎬 Vídeo comum.
+  function gravarQuadros(segundos, desenhar) {
     return new Promise(function (ok, falha) {
-      var t = tipoVideo(), W = 1080, H = 1920, N = imgs.length, segundos = segundosSlides(N);
-      var ERRO_GRAVA = "Este navegador não grava vídeo. Use o Chrome no celular.";
-      if (!t || !N) return falha(new Error(ERRO_GRAVA));
+      var t = tipoVideo(), W = 1080, H = 1920, ERRO_GRAVA = "Este navegador não grava vídeo. Use o Chrome no celular.";
+      if (!t) return falha(new Error(ERRO_GRAVA));
       var ES = (function () { try { return localStorage.getItem("anuncia_video_leve") === "1" ? 2 / 3 : 1; } catch (e) { return 1; } })(), leve = ES < 1, nq = 0, saiu = false;
       var cv = document.createElement("canvas"); cv.width = Math.round(W * ES); cv.height = Math.round(H * ES);
       var cx = cv.getContext("2d"), cap = cv.captureStream ? cv.captureStream(30) : null;
@@ -1156,51 +1244,94 @@
       rec.onerror = function (ev) { limpa(); falha((ev && ev.error) || new Error("Falha ao gravar o vídeo.")); };
       rec.onstop = function () {
         limpa();
-        if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Toque em 🎞 de novo e fique nesta tela até terminar (" + Math.round(segundos) + " segundos)."));
+        if (saiu) return falha(new Error("A gravação foi interrompida porque você saiu da tela. Grave de novo e fique nesta tela até terminar (" + Math.round(segundos) + " segundos)."));
         var b = new Blob(parts, { type: t.mime.split(";")[0] }), fps = nq / (segundos + 0.45);
         if (!leve && fps < 15) { try { localStorage.setItem("anuncia_video_leve", "1"); } catch (e) { /* sem armazenamento */ } }
         b.size > 1000 ? ok({ blob: b, ext: t.ext, seg: Math.round(segundos), fps: fps, leve: leve, travou: !leve && fps < 15 }) : falha(new Error("O vídeo saiu vazio. Tente de novo."));
       };
-      // fotos reduzidas (no máximo 2400 px no maior lado) para poupar memória; o zoom corta o retângulo certo da foto, então a nitidez se mantém
-      var ph = imgs.map(function (im) {
-        var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.min(1, 2400 / Math.max(iw, ih));
-        var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
-        var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height); return c;
-      });
-      var cena = cenaVertical(fonteArte, 140, 320);
-      var nome = String(E.nome || ""), zap = String(E.whatsapp || "");
-      function suave(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-      function rotulo() {   // faixa escura embaixo (acima da zona do Reels/Story) com o nome da empresa e o WhatsApp
-        var g = cx.createLinearGradient(0, H - 640, 0, H - 280); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)");
-        cx.fillStyle = g; cx.fillRect(0, H - 640, W, 360);
-        cx.textAlign = "center"; cx.fillStyle = "#fff"; cx.shadowColor = "rgba(0,0,0,.6)"; cx.shadowBlur = 12;
-        var f1 = 58; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; while (f1 > 30 && cx.measureText(nome).width > 920) { f1 -= 2; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; }
-        if (nome) cx.fillText(nome, W / 2, H - 395);
-        if (zap) { cx.font = "600 42px system-ui, Arial, sans-serif"; cx.fillText("WhatsApp " + zap, W / 2, H - 335); }
-        cx.shadowBlur = 0; cx.textAlign = "start";
-      }
-      function fotoNoQuadro(i, tt) {
-        var im = ph[i], iw = im.width, ih = im.height, kc = Math.max(W / iw, H / ih), pr = Math.max(0, Math.min(1, (tt - i * SL_D) / (SL_D + SL_X)));
-        var z = i % 2 === 0 ? 1 + 0.12 * pr : 1.12 - 0.12 * pr, sw = W / (kc * z), sh = H / (kc * z), mx = (iw - sw) / 2, fx = (i % 2 ? -1 : 1) * (pr - 0.5) * 1.2;
-        cx.drawImage(im, mx + fx * mx, (ih - sh) / 2, sw, sh, 0, 0, W, H);
-        rotulo();
-      }
       var ini = performance.now(), dur = segundos * 1000;
       function quadro(agora) {
         var tt = Math.min(segundos, (agora - ini) / 1000); nq++;
-        cx.setTransform(ES, 0, 0, ES, 0, 0); cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
-        for (var i = 0; i <= N; i++) {
-          var ti = i * SL_D; if (tt < ti) break;
-          var al = i === 0 ? 1 : suave((tt - ti) / SL_X);
-          if (i < N && tt >= (i + 1) * SL_D + SL_X) continue;   // já coberta pela seguinte
-          cx.globalAlpha = al;
-          if (i < N) fotoNoQuadro(i, tt);
-          else { var pa = Math.max(0, Math.min(1, (tt - ti) / SL_F)), za = 1 + 0.04 * pa; cx.save(); cx.translate(W / 2, H / 2); cx.scale(za, za); cx.drawImage(cena, -W / 2, -H / 2, W, H); cx.restore(); }
-          cx.globalAlpha = 1;
-        }
+        cx.setTransform(ES, 0, 0, ES, 0, 0); cx.globalAlpha = 1; cx.fillStyle = "#000"; cx.fillRect(0, 0, W, H);
+        desenhar(cx, tt);
+        cx.globalAlpha = 1;
         if (agora - ini < dur) requestAnimationFrame(quadro); else setTimeout(function () { try { rec.stop(); } catch (e2) { limpa(); falha(e2); } }, 450);
       }
       rec.start(500); requestAnimationFrame(quadro);
+    });
+  }
+  function suaveX(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  // reduz a foto (no máximo 2400 px no maior lado) para poupar memória; os vídeos cortam o retângulo certo, então a nitidez se mantém
+  function fotoLeve(im) {
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.min(1, 2400 / Math.max(iw, ih));
+    var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(iw * k)); c.height = Math.max(1, Math.round(ih * k));
+    var g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height); return c;
+  }
+  // 🎞 Vídeo com várias fotos em sequência: cada foto (2 a 6) aparece em tela cheia com zoom lento (Ken Burns) e some com transição suave (fade);
+  // no fim entra a arte pronta (modelo atual, formato Story). Sem texto sobre as fotos além do nome e WhatsApp da empresa.
+  var SL_D = 3.2, SL_X = 0.7, SL_F = 3.5;   // segundos por foto, duração do fade e da arte final
+  function segundosSlides(n) { return Math.round((n * SL_D + SL_F) * 10) / 10; }
+  function gerarSlides(imgs, fonteArte) {
+    var W = 1080, H = 1920, N = imgs.length;
+    if (!N) return Promise.reject(new Error("Escolha as fotos."));
+    var ph = imgs.map(fotoLeve), cena = cenaVertical(fonteArte, 140, 320), nome = String(E.nome || ""), zap = String(E.whatsapp || "");
+    function rotulo(cx) {   // faixa escura embaixo (acima da zona do Reels/Story) com o nome da empresa e o WhatsApp
+      var g = cx.createLinearGradient(0, H - 640, 0, H - 280); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)");
+      cx.fillStyle = g; cx.fillRect(0, H - 640, W, 360);
+      cx.textAlign = "center"; cx.fillStyle = "#fff"; cx.shadowColor = "rgba(0,0,0,.6)"; cx.shadowBlur = 12;
+      var f1 = 58; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; while (f1 > 30 && cx.measureText(nome).width > 920) { f1 -= 2; cx.font = "800 " + f1 + "px system-ui, Arial, sans-serif"; }
+      if (nome) cx.fillText(nome, W / 2, H - 395);
+      if (zap) { cx.font = "600 42px system-ui, Arial, sans-serif"; cx.fillText("WhatsApp " + zap, W / 2, H - 335); }
+      cx.shadowBlur = 0; cx.textAlign = "start";
+    }
+    function fotoNoQuadro(cx, i, tt) {
+      var im = ph[i], iw = im.width, ih = im.height, kc = Math.max(W / iw, H / ih), pr = Math.max(0, Math.min(1, (tt - i * SL_D) / (SL_D + SL_X)));
+      var z = i % 2 === 0 ? 1 + 0.12 * pr : 1.12 - 0.12 * pr, sw = W / (kc * z), sh = H / (kc * z), mx = (iw - sw) / 2, fx = (i % 2 ? -1 : 1) * (pr - 0.5) * 1.2;
+      cx.drawImage(im, mx + fx * mx, (ih - sh) / 2, sw, sh, 0, 0, W, H);
+      rotulo(cx);
+    }
+    return gravarQuadros(segundosSlides(N), function (cx, tt) {
+      for (var i = 0; i <= N; i++) {
+        var ti = i * SL_D; if (tt < ti) break;
+        var al = i === 0 ? 1 : suaveX((tt - ti) / SL_X);
+        if (i < N && tt >= (i + 1) * SL_D + SL_X) continue;   // já coberta pela seguinte
+        cx.globalAlpha = al;
+        if (i < N) fotoNoQuadro(cx, i, tt);
+        else { var pa = Math.max(0, Math.min(1, (tt - ti) / SL_F)), za = 1 + 0.04 * pa; cx.save(); cx.translate(W / 2, H / 2); cx.scale(za, za); cx.drawImage(cena, -W / 2, -H / 2, W, H); cx.restore(); }
+        cx.globalAlpha = 1;
+      }
+    });
+  }
+  // ↔️ Vídeo de antes e depois com CORTINA: mostra o "antes", uma linha branca varre da esquerda para a direita revelando o "depois", segura, e no fim entra a arte pronta.
+  var AD_PARADO = 1.4, AD_CORTINA = 3.2, AD_DEPOIS = 2.0, AD_X = 0.7, AD_ARTE = 3.5;   // segundos
+  function segundosAntesDepois() { return Math.round((AD_PARADO + AD_CORTINA + AD_DEPOIS + AD_ARTE) * 10) / 10; }
+  function gerarAntesDepois(imgAntes, imgDepois, fonteArte) {
+    var W = 1080, H = 1920, FX = 40, FY = 190, FW = 1000, FH = 1400;   // quadro das fotos (dentro da área segura: topo 140, base 320)
+    var A = fotoLeve(imgAntes), D = fotoLeve(imgDepois), cena = cenaVertical(fonteArte, 140, 320), seg = segundosAntesDepois();
+    var fundo = cenaVertical(imgDepois, 0, 0, "fundo");   // fundo desfocado com as cores da foto do depois
+    var T1 = AD_PARADO, T2 = AD_PARADO + AD_CORTINA, T3 = T2 + AD_DEPOIS;
+    function foto(cx, im, tt) {   // preenche o quadro (corta as bordas) com zoom lento de 6%
+      var kc = Math.max(FW / im.width, FH / im.height), z = 1 + 0.06 * (tt / seg), sw = FW / (kc * z), sh = FH / (kc * z);
+      cx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, FX, FY, FW, FH);
+    }
+    function etiqueta(cx, texto, x, alinha, alfa) {
+      cx.save(); cx.globalAlpha = alfa; cx.font = "800 52px system-ui, Arial, sans-serif"; var w = cx.measureText(texto).width + 56, x0 = alinha === "e" ? x : x - w;
+      cx.fillStyle = "rgba(0,0,0,.62)"; cx.beginPath(); cx.roundRect ? cx.roundRect(x0, FY + 30, w, 84, 42) : cx.rect(x0, FY + 30, w, 84); cx.fill();
+      cx.fillStyle = "#fff"; cx.textBaseline = "middle"; cx.fillText(texto, x0 + 28, FY + 73); cx.restore();
+    }
+    return gravarQuadros(seg, function (cx, tt) {
+      cx.drawImage(fundo, 0, 0, W, H); cx.fillStyle = "rgba(0,0,0,.35)"; cx.fillRect(0, 0, W, H);
+      var p = suaveX((tt - T1) / (T2 - T1)), lx = FX + FW * p;
+      cx.save(); cx.beginPath(); cx.rect(FX, FY, FW, FH); cx.clip();
+      foto(cx, A, tt);
+      if (p > 0) { cx.save(); cx.beginPath(); cx.rect(FX, FY, FW * p, FH); cx.clip(); foto(cx, D, tt); cx.restore(); }
+      cx.restore();
+      if (tt >= T1 && tt <= T2) {   // linha da cortina com a "alça" circular
+        cx.save(); cx.shadowColor = "rgba(0,0,0,.45)"; cx.shadowBlur = 16; cx.fillStyle = "#fff"; cx.fillRect(lx - 4, FY, 8, FH);
+        cx.beginPath(); cx.arc(lx, FY + FH / 2, 44, 0, Math.PI * 2); cx.fill(); cx.shadowBlur = 0; cx.fillStyle = "#222"; cx.font = "800 40px system-ui, Arial, sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText("↔", lx, FY + FH / 2 + 2); cx.restore();
+      }
+      etiqueta(cx, "ANTES", FX + 24, "e", p < 0.98 ? 1 : 0); etiqueta(cx, "DEPOIS", FX + FW - 24, "d", p > 0.02 ? 1 : 0);
+      if (tt > T3) { cx.globalAlpha = suaveX((tt - T3) / AD_X); var za = 1 + 0.04 * Math.min(1, (tt - T3) / AD_ARTE); cx.save(); cx.translate(W / 2, H / 2); cx.scale(za, za); cx.drawImage(cena, -W / 2, -H / 2, W, H); cx.restore(); cx.globalAlpha = 1; }
     });
   }
 

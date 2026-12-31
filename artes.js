@@ -182,7 +182,7 @@
     return m && campo in m ? m[campo] : undefined;
   }
   var MODELOS = {
-    promocao: { nome: "Promoção", ic: "🔥", fotos: 1, campos: [["selo", "Selo", "PROMOÇÃO"], ["titulo", "Produto ou serviço", "Pizza grande"], ["de", "Preço antes (opcional)", "59,90"], ["por", "Preço agora (número ou texto, ex.: Sob orçamento)", "39,90"], ["detalhe", "Detalhe", "Só até domingo!"]] },
+    promocao: { nome: "Promoção", ic: "🔥", fotos: 1, campos: [["selo", "Selo", "PROMOÇÃO"], ["titulo", "Produto ou serviço", "Pizza grande"], ["de", "Preço antes (opcional)", "59,90"], ["por", "Preço agora (número ou texto, ex.: Sob orçamento)", "39,90"], ["detalhe", "Detalhe", "Só até domingo!"], ["termina", "Termina em (opcional, dd/mm/aaaa: o vídeo mostra a contagem de dias)", ""]] },
     divulgar: { nome: "Divulgar serviço", ic: "📣", fotos: 1, campos: [["selo", "Selo (opcional)", "ORÇAMENTO GRÁTIS"], ["titulo", "Serviço", "Pintura de fachada"],
       ["texto", "Descrição", "Equipe treinada, material de qualidade e garantia"], ["detalhe", "Chamada", "Peça seu orçamento!"]] },
     novidade: { nome: "Novidade", ic: "✨", fotos: 1, campos: [["titulo", "Título", "Chegou novidade!"], ["texto", "Texto", "Venha conhecer a nova coleção"]] },
@@ -328,6 +328,14 @@
     ["Sexta", "promocao", "Promoção de fim de semana"],
     ["Sábado", "novidade", "Uma novidade para o fim de semana"]
   ];
+  // data de fim da promoção ("dd/mm/aaaa", "dd/mm/aa" ou "dd/mm" = ano atual): { dias (a partir de hoje; 0 = hoje), passou, texto } ou null se não for uma data válida
+  function lerTermina(txt, hoje) {
+    var m = String(txt || "").trim().match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2}|\d{4}))?$/); if (!m) return null;
+    var h = hoje || new Date(), d = +m[1], mo = +m[2] - 1, y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : h.getFullYear();
+    var fim = new Date(y, mo, d); if (fim.getFullYear() !== y || fim.getMonth() !== mo || fim.getDate() !== d) return null;
+    var h0 = new Date(h.getFullYear(), h.getMonth(), h.getDate()), dias = Math.round((fim - h0) / 864e5);
+    return { dias: dias, passou: dias < 0, texto: ("0" + d).slice(-2) + "/" + ("0" + (mo + 1)).slice(-2) + "/" + y };
+  }
   function ideiaDoDia(hoje) { var i = IDEIAS_DIA[(hoje || new Date()).getDay()]; return { dia: i[0], modelo: i[1], texto: i[2] }; }
 
   // ---------- faixa "Feito com Anuncia Aí": endereço, QR e link de indicação ----------
@@ -579,7 +587,7 @@
     var tags = tagsRamo(e.ramo) + (e.cidade ? " #" + String(e.cidade).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]/g, "").toLowerCase() : "");
     var contato = [e.whatsapp ? "📲 WhatsApp: " + e.whatsapp : "", e.endereco ? "📍 " + e.endereco + (e.cidade ? " - " + e.cidade : "") : (e.cidade ? "📍 " + e.cidade : ""), e.horario ? "🕒 " + e.horario : "", e.site ? "🌐 " + e.site : ""].filter(Boolean).join("\n");
     var t;
-    if (modelo === "promocao") t = (c.selo === "" ? "" : "🔥 " + String(c.selo || "PROMOÇÃO").toUpperCase() + ": ") + (c.titulo || "") + (c.por ? "\n" + (ehValor(c.por) ? (c.de ? "De " + preco(c.de) + " por " : "Por ") + preco(c.por) + "!" : (c.de ? "De " + preco(c.de) + " · " : "") + c.por) : "") + (c.detalhe ? "\n" + c.detalhe : "");
+    if (modelo === "promocao") t = (c.selo === "" ? "" : "🔥 " + String(c.selo || "PROMOÇÃO").toUpperCase() + ": ") + (c.titulo || "") + (c.por ? "\n" + (ehValor(c.por) ? (c.de ? "De " + preco(c.de) + " por " : "Por ") + preco(c.por) + "!" : (c.de ? "De " + preco(c.de) + " · " : "") + c.por) : "") + (c.detalhe ? "\n" + c.detalhe : "") + (function () { var tm = lerTermina(c.termina); return tm && !tm.passou ? "\n⏳ Válido até " + tm.texto : ""; })();
     else if (modelo === "divulgar") t = "📣 " + (c.titulo || "") + (c.texto ? "\n" + c.texto : "") + (c.selo ? "\n✅ " + c.selo : "") + (c.detalhe ? "\n👉 " + c.detalhe : "");
     else if (modelo === "novidade") t = "✨ " + (c.titulo || "Novidade!") + "\n" + (c.texto || "");
     else if (modelo === "antes_depois") t = "🔁 Antes e depois: " + (c.titulo || "") + "\nArraste para o lado e veja a diferença! 😍";
@@ -662,5 +670,5 @@
     return r.length > 2000 ? r.slice(0, 1990).replace(/\s+\S*$/, "") + "…" : r;
   }
 
-  window.AN_ARTES = { temaDaArte: temaDaArte, TEMAS: TEMAS, forma: forma, semFaixa: semFaixa, FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
+  window.AN_ARTES = { lerTermina: lerTermina, temaDaArte: temaDaArte, TEMAS: TEMAS, forma: forma, semFaixa: semFaixa, FORMATOS: FORMATOS, RAMOS: RAMOS, MODELOS: MODELOS, TEMAS_FRASE: TEMAS_FRASE, fraseDoDia: fraseDoDia, frasesDoTema: frasesDoTema, exemploRamo: exemploRamo, grupoRamo: grupoRamo, coresDoLogo: coresDoLogo, datasProximas: datasProximas, ideiaDoDia: ideiaDoDia, DATAS_NOMES: DATAS.map(function (d) { return d[0]; }), desenhar: desenhar, legenda: legenda, marcaLink: marcaLink, garantirQr: garantirQr, desenharPronta: desenharPronta, legendaPronta: legendaPronta, legendaRede: legendaRede, contaX: contaX, FONTES: FONTES, REDES_LEG: REDES_LEG };
 })();
