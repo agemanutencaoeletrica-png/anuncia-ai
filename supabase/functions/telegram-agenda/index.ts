@@ -264,9 +264,10 @@ const TEXTOS_DIVULGA = [
 export const HORAS_DIVULGA = [8, 10, 13, 16, 19, 21];
 // artes da Biblioteca no modo "6 por dia": 1 hora depois de cada divulgação, para os posts irem intercalados (2 de manhã, 2 à tarde, 2 à noite)
 export const HORAS_ARTE = [9, 11, 14, 17, 20, 22];
-export function textoDivulga(dia: string, slot = 0) {
+// comInsta: só a conta da AGE leva o link do Instagram da AGE; nas demais empresas o grupo recebe só o app e o grupo do Anuncia Aí
+export function textoDivulga(dia: string, slot = 0, comInsta = false) {
   const n = Math.floor(Date.parse(dia + "T00:00:00Z") / 864e5) * HORAS_DIVULGA.length + slot;
-  return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "\n\n👉 <a href=\"" + APP_URL_DIVULGA + "\">Testar o Anuncia Aí grátis</a>\n👥 <a href=\"" + GRUPO_DIVULGA + "\">Entrar no grupo do Telegram</a>\n📸 <a href=\"" + INSTAGRAM_DIVULGA + "\">Siga a AGE no Instagram</a>";
+  return TEXTOS_DIVULGA[((n % TEXTOS_DIVULGA.length) + TEXTOS_DIVULGA.length) % TEXTOS_DIVULGA.length].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "\n\n👉 <a href=\"" + APP_URL_DIVULGA + "\">Testar o Anuncia Aí grátis</a>\n👥 <a href=\"" + GRUPO_DIVULGA + "\">Entrar no grupo do Telegram</a>" + (comInsta ? "\n📸 <a href=\"" + INSTAGRAM_DIVULGA + "\">Siga a AGE no Instagram</a>" : "");
 }
 async function processarDivulgacao(r: any, hoje: string, agora: number, slot: number | null = null) {
   // slot = nº do horário (0..5) quando o SQL de vários horários já rodou; null = modo antigo (1 por dia)
@@ -286,7 +287,7 @@ async function processarDivulgacao(r: any, hoje: string, agora: number, slot: nu
     const grupos = destinosExtras(r.canais_extra, t.canal);
     if (!grupos.length) { await fim("Informe o grupo em “Enviar também para o grupo”. A divulgação não vai para o canal principal."); return "sem_grupo"; }
     const sl = slot ?? 0, comCarrossel = slot === null || sl % 2 === 0; // 8h, 13h, 19h = carrossel; 10h, 16h, 21h = imagem
-    const texto = textoDivulga(hoje, sl), falhas: string[] = [];
+    const texto = textoDivulga(hoje, sl, /ageeletricaepintura/i.test(String(empresa.instagram || ""))), falhas: string[] = [];
     for (const g of grupos) {
       let carrosselOk = false;
       try {
