@@ -2,7 +2,7 @@
 // Todo dia (pg_cron, ver supabase/agendar-lembrete-postar.sql) manda um e-mail lembrando o cliente de postar, COM O APP FECHADO.
 //   * só para quem já criou alguma arte e está há 3 a 30 dias sem criar outra (ultima_arte_em, preenchida por registrar_uso);
 //   * só conta ativa/em teste ainda dentro do prazo, com e-mail, que NÃO desligou "aceita_lembretes";
-//   * no máximo 1 e-mail a cada 7 dias por cliente (tabela "avisos": tipo "lembrete", canal "email");
+//   * no máximo 1 e-mail a cada 7 dias por cliente (tabela "avisos": tipo "lembrete", canal "email"); quem recebeu o aviso no celular (canal "push", função lembrete-push) nessa semana não recebe o e-mail;
 //   * segredos já existentes: CRON_SECRET, BREVO_API_KEY, EMAIL_FROM, APP_URL. Nada de chave no código.
 // Configuração em "Verify JWT": DESLIGADO (protegida pelo CRON_SECRET).
 
@@ -65,7 +65,7 @@ export async function rodar(agora = new Date()) {
   const cand = emps.filter((e) => e.email && e.aceita_lembretes !== false && new Date(e.valido_ate).getTime() > agora.getTime());
   const res = { candidatos: cand.length, enviados: 0, recentes: 0, erros: [] as string[] };
   if (!cand.length) return res;
-  const rec: any[] = (await db("avisos?select=empresa_id&tipo=eq.lembrete&canal=eq.email&enviado_em=gte." + encodeURIComponent(new Date(agora.getTime() - INTERVALO_DIAS * DIA).toISOString()) + "&empresa_id=in.(" + cand.map((e) => e.id).join(",") + ")")) || [];
+  const rec: any[] = (await db("avisos?select=empresa_id&tipo=eq.lembrete&canal=in.(email,push)&enviado_em=gte." + encodeURIComponent(new Date(agora.getTime() - INTERVALO_DIAS * DIA).toISOString()) + "&empresa_id=in.(" + cand.map((e) => e.id).join(",") + ")")) || [];
   const jaTem = new Set(rec.map((a) => a.empresa_id));
   const app = (env("APP_URL") || "") ? env("APP_URL") + "/app.html#criar" : "", hoje = dataBR(agora), ideia = ideiaDe(agora);
   for (const e of cand) {
